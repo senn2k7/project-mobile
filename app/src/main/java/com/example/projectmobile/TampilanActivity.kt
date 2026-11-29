@@ -14,12 +14,17 @@ import android.content.res.ColorStateList
 class TampilanActivity : AppCompatActivity() {
 
     private var selected = ThemeStore.SISTEM
+
+    // Pengajar mandiri: mode Gelap dan Ikuti Sistem belum tersedia (warna layar masih tetap).
+    private var locked = false
     private val radios = LinkedHashMap<String, ImageView>()
     private val cards = LinkedHashMap<String, LinearLayout>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        selected = ThemeStore.saved(this)
+        locked = ProfileStore.isTeacher(UiKit.roleOf(intent)) &&
+            UiKit.modeOf(intent) == ModePembelajaranActivity.MODE_MANDIRI
+        selected = if (locked) ThemeStore.TERANG else ThemeStore.saved(this)
         setContentView(build())
         refresh()
     }
@@ -35,9 +40,11 @@ class TampilanActivity : AppCompatActivity() {
         addOption(content, ThemeStore.TERANG, "Terang", "Latar putih, nyaman di ruangan terang",
             UiKit.badge(this, R.drawable.ic_sun, Color.parseColor("#F5A623"), Color.WHITE, 40, 10, 24))
         addOption(content, ThemeStore.GELAP, "Gelap", "Hemat baterai, nyaman saat malam hari",
-            UiKit.badge(this, R.drawable.ic_moon, Color.WHITE, UiKit.NAVY, 40, 10, 22))
+            UiKit.badge(this, R.drawable.ic_moon, Color.WHITE, UiKit.NAVY, 40, 10, 22),
+            enabled = !locked)
         addOption(content, ThemeStore.SISTEM, "Ikuti Sistem", "Menyesuaikan pengaturan Android",
-            UiKit.badge(this, R.drawable.ic_phone_android, UiKit.PRIMARY, Color.WHITE, 40, 10, 22))
+            UiKit.badge(this, R.drawable.ic_phone_android, UiKit.PRIMARY, Color.WHITE, 40, 10, 22),
+            enabled = !locked)
 
         // Pratinjau
         content.addView(
@@ -53,9 +60,9 @@ class TampilanActivity : AppCompatActivity() {
         }
         previewHead.addView(UiKit.badge(this, R.drawable.ic_phone_android, Color.WHITE, UiKit.PRIMARY, 40, 10, 22))
         val previewText = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        previewText.addView(UiKit.tv(this, "Pemrograman Mobile", 14f, UiKit.NAVY, true))
+        previewText.addView(UiKit.tv(this, if (locked) "Contoh Kelas" else "Pemrograman Mobile", 14f, UiKit.NAVY, true))
         previewText.addView(
-            UiKit.tv(this, "Pertemuan 5 · Kamis, 29 Okt 2026", 12f, UiKit.MUTED),
+            UiKit.tv(this, if (locked) "Pertemuan 1 · Pratinjau tampilan" else "Pertemuan 5 · Kamis, 29 Okt 2026", 12f, UiKit.MUTED),
             UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 2)
         )
         previewHead.addView(previewText, UiKit.params(this, 0, UiKit.WRAP, start = 12, weight = 1f))
@@ -85,14 +92,22 @@ class TampilanActivity : AppCompatActivity() {
         return root
     }
 
-    private fun addOption(parent: LinearLayout, key: String, title: String, subtitle: String, iconBox: View) {
+    private fun addOption(
+        parent: LinearLayout, key: String, title: String, subtitle: String, iconBox: View,
+        enabled: Boolean = true
+    ) {
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(px(14), px(14), px(14), px(14))
             isClickable = true
             isFocusable = true
+            if (!enabled) alpha = 0.55f
             setOnClickListener {
+                if (!enabled) {
+                    UiKit.toast(this@TampilanActivity, "Segera hadir")
+                    return@setOnClickListener
+                }
                 selected = key
                 refresh()
             }
@@ -106,7 +121,7 @@ class TampilanActivity : AppCompatActivity() {
         val texts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         texts.addView(UiKit.tv(this, title, 15f, UiKit.NAVY, true))
         texts.addView(
-            UiKit.tv(this, subtitle, 12.5f, UiKit.MUTED),
+            UiKit.tv(this, if (enabled) subtitle else "Segera hadir", 12.5f, UiKit.MUTED),
             UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 2)
         )
         card.addView(texts, UiKit.params(this, 0, UiKit.WRAP, start = 12, weight = 1f))
