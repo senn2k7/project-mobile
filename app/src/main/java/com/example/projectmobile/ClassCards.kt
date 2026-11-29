@@ -183,4 +183,50 @@ object ClassCards {
         card.addView(statsRow(activity, nPeserta, nMateri, nTugas, nKuis), UiKit.params(activity, UiKit.MATCH, UiKit.WRAP, top = 12))
         return card
     }
+
+    /** Kartu ringkasan kecil: ikon berwarna, angka, dan label (dua baris agar tinggi seragam). */
+    fun statTile(activity: Activity, iconRes: Int, accent: Int, pastel: Int, value: String, label: String): View {
+        val tile = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(activity.px(10), activity.px(10), activity.px(8), activity.px(10))
+            background = UiKit.rounded(activity, Color.WHITE, 14, Color.rgb(220, 231, 244))
+            elevation = activity.px(2).toFloat()
+        }
+        val iconBox = android.widget.FrameLayout(activity).apply {
+            background = UiKit.rounded(activity, pastel, 8)
+            addView(
+                ImageView(activity).apply {
+                    setImageResource(iconRes)
+                    setColorFilter(accent)
+                },
+                android.widget.FrameLayout.LayoutParams(activity.px(16), activity.px(16), Gravity.CENTER)
+            )
+        }
+        tile.addView(iconBox, LinearLayout.LayoutParams(activity.px(28), activity.px(28)))
+        tile.addView(
+            TextView(activity).apply {
+                text = value
+                textSize = 18f
+                setTextColor(UiKit.NAVY)
+                setTypeface(null, Typeface.BOLD)
+                includeFontPadding = false
+            },
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = activity.px(8)
+            }
+        )
+        tile.addView(
+            TextView(activity).apply {
+                text = label
+                textSize = 10f
+                setTextColor(UiKit.MUTED)
+                minLines = 2
+                maxLines = 2
+            },
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = activity.px(2)
+            }
+        )
+        return tile
+    }
 }

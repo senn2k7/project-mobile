@@ -972,44 +972,9 @@ class HomeActivity : AppCompatActivity() {
         }
     }
 
-    /** Kartu ringkasan kecil: ikon, angka, label. */
-    private fun createTeacherStatTile(iconRes: Int, accent: Int, pastel: Int, value: String, label: String): View {
-        val tile = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(10), dp(10), dp(8), dp(10))
-            background = roundedBackground(Color.WHITE, 14, Color.rgb(220, 231, 244), 1)
-            elevation = dp(2).toFloat()
-        }
-        tile.addView(
-            vectorBox(iconRes, accent, 16, roundedBackground(pastel, 8)),
-            LinearLayout.LayoutParams(dp(28), dp(28))
-        )
-        tile.addView(
-            TextView(this).apply {
-                text = value
-                textSize = 18f
-                setTextColor(Color.rgb(25, 54, 95))
-                setTypeface(null, Typeface.BOLD)
-                includeFontPadding = false
-            },
-            LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = dp(8)
-            }
-        )
-        tile.addView(
-            TextView(this).apply {
-                text = label
-                textSize = 10f
-                setTextColor(Color.rgb(117, 139, 169))
-                minLines = 2
-                maxLines = 2
-            },
-            LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = dp(2)
-            }
-        )
-        return tile
-    }
+    /** Kartu ringkasan kecil: ikon, angka, label (komponen bersama). */
+    private fun createTeacherStatTile(iconRes: Int, accent: Int, pastel: Int, value: String, label: String): View =
+        ClassCards.statTile(this, iconRes, accent, pastel, value, label)
 
     /** Menu aksi kelas (titik tiga): bottom sheet bersama (lihat ClassActionSheet). */
     private fun showClassActionSheet(c: TeacherClass) {
