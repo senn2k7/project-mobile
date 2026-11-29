@@ -247,7 +247,14 @@ object TeacherClassStore {
     /** Nilai kapasitas khusus: 0 berarti jumlah peserta tidak dibatasi. */
     const val CAPACITY_UNLIMITED = 0
 
-    fun isUnlimited(capacity: Int): Boolean = capacity == CAPACITY_UNLIMITED
+    /**
+     * Kapasitas bawaan kelas baru. Pengajar tidak lagi mengisi kapasitas; nilai 200 adalah batas
+     * tertinggi yang diterima Firestore Rules saat ini, sehingga praktis tanpa batas.
+     */
+    const val CAPACITY_DEFAULT = 200
+
+    /** Dianggap "tanpa batas": nilai 0, atau sama dengan/ di atas kapasitas bawaan. */
+    fun isUnlimited(capacity: Int): Boolean = capacity == CAPACITY_UNLIMITED || capacity >= CAPACITY_DEFAULT
 
     fun capacityLabel(capacity: Int): String =
         if (isUnlimited(capacity)) "Tanpa Batas" else "$capacity"

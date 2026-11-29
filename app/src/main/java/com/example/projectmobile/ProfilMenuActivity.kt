@@ -1,7 +1,12 @@
 package com.example.projectmobile
 
 import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.RippleDrawable
+import android.content.res.ColorStateList
 import android.os.Bundle
+import android.text.TextUtils
+import android.view.ViewOutlineProvider
 import android.view.Gravity
 import android.view.View
 import android.widget.ImageView
@@ -35,7 +40,13 @@ class ProfilMenuActivity : AppCompatActivity() {
     }
 
     private fun renderProfileMenu() {
-        setContentView(if (ProfileStore.isTeacher(role)) buildTeacher() else buildStudent())
+        val teacher = ProfileStore.isTeacher(role)
+        val view = when {
+            teacher && mode == ModePembelajaranActivity.MODE_MANDIRI -> buildTeacherMandiri()
+            teacher -> buildTeacher()
+            else -> buildStudent()
+        }
+        setContentView(view)
     }
 
     private fun go(target: Class<*>) = UiKit.open(this, target, role, mode)
@@ -215,6 +226,157 @@ class ProfilMenuActivity : AppCompatActivity() {
         content.addView(
             UiKit.dangerButton(this, "Keluar") { UiKit.showLogoutDialog(this, role, mode) },
             UiKit.params(this, UiKit.MATCH, px(52), top = 16)
+        )
+
+        root.addView(scroll, UiKit.scrollParams())
+        root.addView(UiKit.bottomNav(this, "Profil", role, mode))
+        return root
+    }
+
+    // ------------------------------------------------------- Pengajar (mandiri)
+
+    /** Efek sentuh (ripple) berbatas persegi untuk baris/kartu yang bisa diklik. */
+    private fun ripple() = RippleDrawable(
+        ColorStateList.valueOf(Color.parseColor("#1A1D5EFF")),
+        null,
+        ColorDrawable(Color.WHITE)
+    )
+
+    /** Satu baris menu: ikon biru, judul satu baris, chevron. Judul tidak setebal sebelumnya. */
+    private fun mandiriMenuRow(iconRes: Int, title: String, onClick: () -> Unit): LinearLayout =
+        LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(px(16), px(14), px(16), px(14))
+            isClickable = true
+            isFocusable = true
+            foreground = ripple()
+            setOnClickListener { onClick() }
+            addView(UiKit.icon(this@ProfilMenuActivity, iconRes, 22, UiKit.PRIMARY), LinearLayout.LayoutParams(px(22), px(22)))
+            addView(
+                UiKit.tv(this@ProfilMenuActivity, title, 15f, UiKit.NAVY).apply {
+                    maxLines = 1
+                    ellipsize = TextUtils.TruncateAt.END
+                },
+                UiKit.params(this@ProfilMenuActivity, 0, UiKit.WRAP, start = 16, weight = 1f)
+            )
+            addView(
+                UiKit.icon(this@ProfilMenuActivity, R.drawable.ic_chevron_right, 20, UiKit.MUTED),
+                LinearLayout.LayoutParams(px(20), px(20))
+            )
+        }
+
+    private fun buildTeacherMandiri(): View {
+        val root = UiKit.root(this)
+        val (scroll, content) = UiKit.scroll(this, padH = 20, padTop = 16)
+
+        // Bar atas: logo + nama aplikasi, lonceng, profil
+        val top = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        top.addView(
+            ImageView(this).apply {
+                setImageResource(R.drawable.splash_logo)
+                contentDescription = "Logo TemanStudi"
+            },
+            LinearLayout.LayoutParams(px(32), px(32))
+        )
+        top.addView(
+            UiKit.tv(this, "TemanStudi", 22f, UiKit.NAVY, true),
+            UiKit.params(this, 0, UiKit.WRAP, start = 8, weight = 1f)
+        )
+        top.addView(
+            UiKit.icon(this, R.drawable.ic_bell, 24, UiKit.PRIMARY).apply {
+                contentDescription = "Notifikasi"
+                isClickable = true
+                isFocusable = true
+                setOnClickListener { UiKit.toast(this@ProfilMenuActivity, "Belum ada notifikasi baru") }
+            },
+            LinearLayout.LayoutParams(px(24), px(24))
+        )
+        top.addView(
+            UiKit.icon(this, R.drawable.ic_person, 24, UiKit.PRIMARY).apply {
+                contentDescription = "Profil Saya"
+                isClickable = true
+                isFocusable = true
+                setOnClickListener { go(ProfilSayaActivity::class.java) }
+            },
+            UiKit.params(this, px(24), px(24), start = 16)
+        )
+        content.addView(top)
+
+        val nama = ProfileStore.get(this, role, mode, ProfileStore.NAMA)
+        content.addView(
+            UiKit.tv(this, if (nama.isNotBlank()) "Halo, $nama!" else "Halo!", 22f, UiKit.NAVY, true).apply {
+                maxLines = 1
+                ellipsize = TextUtils.TruncateAt.END
+            },
+            UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 20)
+        )
+        content.addView(
+            UiKit.tv(this, "Selamat mengajar hari ini.", 14f, UiKit.MUTED),
+            UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 4)
+        )
+
+        // Kartu profil ringkas (klik -> Profil Saya)
+        val profileCard = UiKit.card(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(px(16), px(16), px(16), px(16))
+            isClickable = true
+            isFocusable = true
+            foreground = ripple()
+            clipToOutline = true
+            outlineProvider = ViewOutlineProvider.BACKGROUND
+            setOnClickListener { go(ProfilSayaActivity::class.java) }
+        }
+        val avatar = UiKit.avatar(this, 64, withCamera = false)
+        avatar.setPhotoUrl(ProfileStore.get(this, role, mode, ProfileStore.FOTO_PROFIL_URL))
+        profileCard.addView(avatar.view)
+        val pInfo = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        pInfo.addView(
+            UiKit.tv(this, nama.ifBlank { "Pengajar" }, 16f, UiKit.NAVY, true).apply {
+                maxLines = 1
+                ellipsize = TextUtils.TruncateAt.END
+            }
+        )
+        pInfo.addView(
+            UiKit.tv(this, ProfileStore.get(this, role, mode, ProfileStore.EMAIL), 12f, UiKit.MUTED).apply {
+                maxLines = 1
+                ellipsize = TextUtils.TruncateAt.END
+            },
+            UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 2)
+        )
+        pInfo.addView(
+            UiKit.tv(this, "Pengajar", 12f, UiKit.PRIMARY, true).apply {
+                background = UiKit.rounded(this@ProfilMenuActivity, UiKit.SOFT, 12)
+                setPadding(px(12), px(4), px(12), px(4))
+            },
+            UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 8)
+        )
+        profileCard.addView(pInfo, UiKit.params(this, 0, UiKit.WRAP, start = 14, weight = 1f))
+        profileCard.addView(
+            UiKit.icon(this, R.drawable.ic_chevron_right, 22, UiKit.MUTED),
+            UiKit.params(this, px(22), px(22), start = 8)
+        )
+        content.addView(profileCard, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 20))
+
+        // Kartu menu dengan pemisah; sudut ikut membulat saat disentuh
+        val menuCard = UiKit.card(this).apply {
+            clipToOutline = true
+            outlineProvider = ViewOutlineProvider.BACKGROUND
+        }
+        val items = menuItems()
+        items.forEachIndexed { index, (iconRes, title, action) ->
+            menuCard.addView(mandiriMenuRow(iconRes, title, action))
+            if (index < items.lastIndex) menuCard.addView(UiKit.divider(this))
+        }
+        content.addView(menuCard, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 16))
+
+        content.addView(
+            UiKit.dangerButton(this, "Keluar") { UiKit.showLogoutDialog(this, role, mode) },
+            UiKit.params(this, UiKit.MATCH, px(52), top = 16, bottom = 8)
         )
 
         root.addView(scroll, UiKit.scrollParams())

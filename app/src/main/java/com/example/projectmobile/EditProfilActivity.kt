@@ -3,7 +3,14 @@ package com.example.projectmobile
 import android.os.Bundle
 import android.app.AlertDialog
 import android.graphics.Bitmap
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+
+import android.graphics.drawable.RippleDrawable
+import android.content.res.ColorStateList
 import android.net.Uri
+import android.provider.OpenableColumns
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import java.io.ByteArrayOutputStream
 import android.text.InputType
 import android.view.Gravity
@@ -33,6 +40,8 @@ class EditProfilActivity : AppCompatActivity() {
         ActivityResultContracts.GetContent()
     ) { uri ->
         if (uri != null) {
+            // Pengajar mandiri: tolak foto bukan JPG/PNG atau lebih dari 2 MB (sesuai teks di layar).
+            if (isMandiriTeacher() && !fotoValid(uri)) return@registerForActivityResult
             fotoProfilUri = uri
             fotoProfilBytes = null
             avatar?.setPhoto(uri)
@@ -82,7 +91,11 @@ class EditProfilActivity : AppCompatActivity() {
 
     private fun value(field: String) = ProfileStore.get(this, role, mode, field)
 
+    private fun isMandiriTeacher() =
+        ProfileStore.isTeacher(role) && mode == ModePembelajaranActivity.MODE_MANDIRI
+
     private fun build(): View {
+        if (isMandiriTeacher()) return buildTeacherMandiri()
         val teacher = ProfileStore.isTeacher(role)
         val institusi = mode == ModePembelajaranActivity.MODE_INSTITUSI
 
@@ -154,10 +167,11 @@ class EditProfilActivity : AppCompatActivity() {
         field: String,
         isRequired: Boolean,
         iconRes: Int?,
-        type: Int = InputType.TYPE_CLASS_TEXT
+        type: Int = InputType.TYPE_CLASS_TEXT,
+        hint: String = label
     ) {
         parent.addView(UiKit.fieldLabel(this, label, isRequired))
-        val et = UiKit.input(this, label, value(field), type, iconRes)
+        val et = UiKit.input(this, hint, value(field), type, iconRes)
         parent.addView(et)
         getters[field] = { et.text.toString().trim() }
         labels[field] = label
@@ -271,7 +285,9 @@ class EditProfilActivity : AppCompatActivity() {
             ProfileStore.PRODI to "program_studi",
             ProfileStore.INSTITUSI to "nama_instansi",
             ProfileStore.JABATAN to "jabatan",
-            ProfileStore.FAKULTAS to "fakultas"
+            ProfileStore.FAKULTAS to "fakultas",
+            ProfileStore.KEAHLIAN to "bidang_keahlian",
+            ProfileStore.PENGALAMAN to "pengalaman_mengajar"
         )
 
         for ((field, firestoreField) in firestoreFields) {
@@ -347,5 +363,172 @@ class EditProfilActivity : AppCompatActivity() {
 
             else -> simpanKeFirestore(null)
         }
+    }
+
+    // ------------------------------------------------------- Pengajar (mandiri)
+
+    private fun buildTeacherMandiri(): View {
+        val root = UiKit.root(this)
+        root.addView(UiKit.topBar(this, "Edit Profil") { finish() })
+        val (scroll, content) = UiKit.scroll(this)
+
+        // Foto profil
+        val photo = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+        }
+        val handle = UiKit.avatar(this, 96, withCamera = true) { pilihSumberFotoMandiri() }
+        avatar = handle
+        handle.setPhotoUrl(value(ProfileStore.FOTO_PROFIL_URL))
+        // Menyentuh foto juga membuka pilihan, bukan hanya ikon kameranya.
+        handle.view.setOnClickListener { pilihSumberFotoMandiri() }
+        photo.addView(handle.view)
+        photo.addView(
+            UiKit.tv(this, "Ubah Foto Profil", 14f, UiKit.NAVY, true),
+            UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 10)
+        )
+        photo.addView(
+            UiKit.tv(this, "Format: JPG, PNG. Maksimal 2 MB.", 12f, UiKit.MUTED),
+            UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 2)
+        )
+        content.addView(photo, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 4, bottom = 8))
+
+        addText(content, "Nama Lengkap", ProfileStore.NAMA, true, R.drawable.ic_person)
+
+        content.addView(UiKit.fieldLabel(this, "Email", true))
+        content.addView(
+            UiKit.readOnlyBox(
+                this, value(ProfileStore.EMAIL),
+                startIcon = R.drawable.ic_email,
+                endIcon = R.drawable.ic_check_circle,
+                endTint = UiKit.PRIMARY
+            )
+        )
+        content.addView(
+            UiKit.infoBox(this, "Email terhubung dengan akun Anda dan tidak dapat diubah di sini."),
+            UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 8)
+        )
+
+        addText(content, "Nomor Telepon (Opsional)", ProfileStore.PHONE, false, R.drawable.ic_phone,
+            InputType.TYPE_CLASS_PHONE, hint = "Contoh: 081234567890")
+        addText(content, "Bidang Keahlian", ProfileStore.KEAHLIAN, true, R.drawable.ic_book,
+            hint = "Contoh: Matematika, Informatika")
+        addText(content, "Nama Instansi (Opsional)", ProfileStore.INSTITUSI, false, R.drawable.ic_institution,
+            hint = "Nama sekolah, kampus, atau lembaga")
+        addText(content, "Pengalaman Mengajar (Opsional)", ProfileStore.PENGALAMAN, false, R.drawable.ic_briefcase,
+            hint = "Contoh: 2 tahun atau pemula")
+
+        root.addView(scroll, UiKit.scrollParams())
+        root.addView(UiKit.bottomBar(this, UiKit.primaryButton(this, "Simpan Perubahan") { save() }))
+        return root
+    }
+
+    /** Cek format (JPG/PNG) dan ukuran (maks 2 MB) foto dari galeri. */
+    private fun fotoValid(uri: Uri): Boolean {
+        val type = contentResolver.getType(uri).orEmpty().lowercase()
+        if (type != "image/jpeg" && type != "image/jpg" && type != "image/png") {
+            UiKit.toast(this, "Format foto harus JPG atau PNG")
+            return false
+        }
+        var size = -1L
+        contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { c ->
+            if (c.moveToFirst()) {
+                val i = c.getColumnIndex(OpenableColumns.SIZE)
+                if (i >= 0 && !c.isNull(i)) size = c.getLong(i)
+            }
+        }
+        if (size > 2L * 1024 * 1024) {
+            UiKit.toast(this, "Ukuran foto maksimal 2 MB")
+            return false
+        }
+        return true
+    }
+
+    /** Lembar pilihan dari bawah (bottom sheet) bertema aplikasi, pengganti kotak dialog hitam. */
+    private fun pilihSumberFotoMandiri() {
+        val dialog = BottomSheetDialog(this)
+
+        val sheet = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            val r = px(24).toFloat()
+            background = GradientDrawable().apply {
+                setColor(Color.WHITE)
+                cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
+            }
+            setPadding(px(20), px(12), px(20), px(24))
+        }
+
+        // Garis pegangan
+        sheet.addView(
+            View(this).apply { background = UiKit.rounded(this@EditProfilActivity, UiKit.BORDER, 2) },
+            LinearLayout.LayoutParams(px(40), px(4)).apply { gravity = Gravity.CENTER_HORIZONTAL }
+        )
+        sheet.addView(
+            UiKit.tv(this, "Pilih Foto Profil", 18f, UiKit.NAVY, true),
+            UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 18)
+        )
+        sheet.addView(
+            UiKit.tv(this, "Format: JPG, PNG. Maksimal 2 MB.", 12.5f, UiKit.MUTED),
+            UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 4, bottom = 8)
+        )
+
+        fun option(iconRes: Int, title: String, subtitle: String, onClick: () -> Unit): LinearLayout =
+            LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(px(14), px(12), px(14), px(12))
+                background = UiKit.rounded(this@EditProfilActivity, Color.WHITE, 14, UiKit.BORDER)
+                foreground = RippleDrawable(
+                    ColorStateList.valueOf(Color.parseColor("#1A1D5EFF")),
+                    null,
+                    GradientDrawable().apply {
+                        setColor(Color.WHITE)
+                        cornerRadius = px(14).toFloat()
+                    }
+                )
+                isClickable = true
+                isFocusable = true
+                setOnClickListener {
+                    dialog.dismiss()
+                    onClick()
+                }
+                addView(UiKit.badge(this@EditProfilActivity, iconRes, UiKit.PRIMARY, UiKit.SOFT, 44, 22, 22))
+                val col = LinearLayout(this@EditProfilActivity).apply { orientation = LinearLayout.VERTICAL }
+                col.addView(UiKit.tv(this@EditProfilActivity, title, 15f, UiKit.NAVY, true))
+                col.addView(
+                    UiKit.tv(this@EditProfilActivity, subtitle, 12.5f, UiKit.MUTED),
+                    UiKit.params(this@EditProfilActivity, UiKit.WRAP, UiKit.WRAP, top = 2)
+                )
+                addView(col, UiKit.params(this@EditProfilActivity, 0, UiKit.WRAP, start = 14, weight = 1f))
+                addView(
+                    UiKit.icon(this@EditProfilActivity, R.drawable.ic_chevron_right, 20, UiKit.MUTED),
+                    LinearLayout.LayoutParams(px(20), px(20))
+                )
+            }
+
+        sheet.addView(
+            option(R.drawable.ic_image, "Pilih dari Galeri", "Ambil foto yang sudah ada di perangkat") {
+                pickImage.launch("image/*")
+            },
+            UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 8)
+        )
+        sheet.addView(
+            option(R.drawable.ic_camera, "Ambil Foto dari Kamera", "Foto baru langsung dari kamera") {
+                takePhoto.launch(null)
+            },
+            UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 12)
+        )
+        sheet.addView(
+            UiKit.outlineButton(this, "Batal") { dialog.dismiss() },
+            UiKit.params(this, UiKit.MATCH, px(52), top = 20)
+        )
+
+        dialog.setContentView(sheet)
+        // Latar bawaan sheet dibuat transparan agar sudut atas yang membulat terlihat.
+        dialog.setOnShowListener {
+            dialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
+                ?.setBackgroundColor(Color.TRANSPARENT)
+        }
+        dialog.show()
     }
 }

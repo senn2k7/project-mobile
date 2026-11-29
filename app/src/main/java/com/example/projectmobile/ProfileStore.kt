@@ -19,11 +19,14 @@ object ProfileStore {
     const val JABATAN = "jabatan"
     const val FAKULTAS = "fakultas"
     const val FOTO_PROFIL_URL = "foto_profil_url"
+    const val KEAHLIAN = "bidang_keahlian"
+    const val PENGALAMAN = "pengalaman_mengajar"
 
     private const val PREFS = "profile_prefs"
 
     private val allFields = listOf(
-        NAMA, EMAIL, PHONE, NIM, PRODI, INSTITUSI, JABATAN, FAKULTAS, FOTO_PROFIL_URL
+        NAMA, EMAIL, PHONE, NIM, PRODI, INSTITUSI, JABATAN, FAKULTAS, FOTO_PROFIL_URL,
+        KEAHLIAN, PENGALAMAN
     )
 
     private fun sp(ctx: Context) =
@@ -173,6 +176,8 @@ object ProfileStore {
                         values[JABATAN] = readString(profileData, "jabatan")
                         values[FAKULTAS] = readString(profileData, "fakultas")
                         values[FOTO_PROFIL_URL] = readString(profileData, "foto_profil_url")
+                        values[KEAHLIAN] = readString(profileData, "bidang_keahlian")
+                        values[PENGALAMAN] = readString(profileData, "pengalaman_mengajar")
 
                         val editor = sp(ctx).edit()
                         allFields.forEach { field ->
@@ -213,7 +218,9 @@ object ProfileStore {
                 "Jabatan" to JABATAN, "Fakultas" to FAKULTAS,
                 "Program Studi" to PRODI, "Institusi" to INSTITUSI
             ) else listOf(
-                "Nama Lengkap" to NAMA, "Email" to EMAIL, "Nomor Telepon" to PHONE
+                "Nama Lengkap" to NAMA, "Email" to EMAIL, "Nomor Telepon" to PHONE,
+                "Bidang Keahlian" to KEAHLIAN, "Institusi" to INSTITUSI,
+                "Pengalaman Mengajar" to PENGALAMAN
             )
         } else {
             if (institusi) listOf(

@@ -4,6 +4,7 @@ import android.graphics.Color
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
+import android.text.TextUtils
 import android.widget.LinearLayout
 import androidx.appcompat.app.AppCompatActivity
 
@@ -17,7 +18,15 @@ class InformasiInstitusiActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         role = UiKit.roleOf(intent)
         mode = UiKit.modeOf(intent)
-        setContentView(if (ProfileStore.isTeacher(role)) buildTeacher() else buildStudent())
+        if (ProfileStore.isTeacher(role) && mode == ModePembelajaranActivity.MODE_MANDIRI) {
+            // Pengajar mandiri: data dari profil sendiri, dimuat ulang saat layar dibuka.
+            setContentView(buildTeacherMandiri())
+            ProfileStore.refresh(this, role, mode) {
+                if (!isFinishing && !isDestroyed) setContentView(buildTeacherMandiri())
+            }
+        } else {
+            setContentView(if (ProfileStore.isTeacher(role)) buildTeacher() else buildStudent())
+        }
     }
 
     private fun value(field: String) = ProfileStore.get(this, role, mode, field)
@@ -182,6 +191,85 @@ class InformasiInstitusiActivity : AppCompatActivity() {
 
         root.addView(scroll, UiKit.scrollParams())
         root.addView(UiKit.bottomBar(this, UiKit.outlineButton(this, "Kembali ke Profil") { finish() }))
+        return root
+    }
+
+    // ------------------------------------------------------- Pengajar (mandiri)
+
+    private fun buildTeacherMandiri(): View {
+        val root = UiKit.root(this)
+        root.addView(UiKit.topBar(this, "Informasi Institusi") { finish() })
+        val (scroll, content) = UiKit.scroll(this)
+
+        val instansi = value(ProfileStore.INSTITUSI)
+        val keahlian = value(ProfileStore.KEAHLIAN)
+        val pengalaman = value(ProfileStore.PENGALAMAN)
+
+        // Kartu nama instansi
+        val head = UiKit.card(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(px(14), px(14), px(14), px(14))
+        }
+        head.addView(UiKit.badge(this, R.drawable.ic_institution, UiKit.PRIMARY, UiKit.SOFT, 64, 14, 36))
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        col.addView(
+            UiKit.tv(this, instansi.ifBlank { "Belum ada instansi" }, 15f,
+                if (instansi.isBlank()) UiKit.MUTED else UiKit.NAVY, true).apply {
+                maxLines = 2
+                ellipsize = TextUtils.TruncateAt.END
+            }
+        )
+        col.addView(
+            UiKit.tv(this, "Pengajar Mandiri", 12.5f, UiKit.MUTED),
+            UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 2)
+        )
+        col.addView(
+            UiKit.tv(this, "Mandiri", 11.5f, UiKit.PRIMARY, true).apply {
+                background = UiKit.rounded(this@InformasiInstitusiActivity, UiKit.SOFT, 8)
+                setPadding(px(10), px(3), px(10), px(3))
+            },
+            UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 6)
+        )
+        head.addView(col, UiKit.params(this, 0, UiKit.WRAP, start = 14, weight = 1f))
+        content.addView(head, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 4))
+
+        // Detail: hanya data yang benar-benar diisi pengguna, kosong tampil "-"
+        content.addView(
+            UiKit.tv(this, "Detail Instansi", 16f, UiKit.NAVY, true),
+            UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 20, bottom = 8)
+        )
+        content.addView(
+            listCard(
+                detailRow(R.drawable.ic_institution, "Nama Instansi", instansi.ifBlank { "-" }),
+                detailRow(R.drawable.ic_book, "Bidang Keahlian", keahlian.ifBlank { "-" }),
+                detailRow(R.drawable.ic_briefcase, "Pengalaman Mengajar", pengalaman.ifBlank { "-" })
+            )
+        )
+
+        content.addView(
+            UiKit.infoBox(
+                this,
+                if (instansi.isBlank())
+                    "Anda belum mengisi instansi. Tambahkan nama sekolah, kampus, atau lembaga lewat Edit Profil."
+                else
+                    "Data ini berasal dari profil Anda dan dapat diubah kapan saja lewat Edit Profil."
+            ),
+            UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 16)
+        )
+
+        root.addView(scroll, UiKit.scrollParams())
+        root.addView(
+            UiKit.bottomBar(
+                this,
+                UiKit.primaryButton(this, "Edit Profil") {
+                    UiKit.open(this, EditProfilActivity::class.java, role, mode)
+                },
+                UiKit.outlineButton(this, "Kembali ke Profil") { finish() }.apply {
+                    layoutParams = UiKit.params(this@InformasiInstitusiActivity, UiKit.MATCH, px(52), top = 10)
+                }
+            )
+        )
         return root
     }
 }

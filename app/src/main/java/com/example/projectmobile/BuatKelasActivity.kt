@@ -162,6 +162,10 @@ class BuatKelasActivity : AppCompatActivity() {
             }
         }
         card.addView(cbUnlimited, UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 8))
+        card.addView(
+            UiKit.tv(this, "Tanpa batas dibatasi sistem hingga ${TeacherClassStore.CAPACITY_DEFAULT} peserta.", 12f, UiKit.MUTED),
+            UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 2, start = 4)
+        )
         applyCapacityState()
 
         content.addView(card)
@@ -303,7 +307,7 @@ class BuatKelasActivity : AppCompatActivity() {
 
     private fun changeCapacity(delta: Int) {
         if (unlimited) return
-        capacity = (capacity + delta).coerceIn(5, 200)
+        capacity = (capacity + delta).coerceIn(5, 195)
         tvCapacity.text = "$capacity"
     }
 
@@ -349,7 +353,8 @@ class BuatKelasActivity : AppCompatActivity() {
 
         val desc = etDesc.text.toString().trim()
         val ed = editing
-        val finalCapacity = if (unlimited) TeacherClassStore.CAPACITY_UNLIMITED else capacity
+        // "Tanpa Batas" disimpan sebagai batas sistem (200) karena Firestore Rules belum menerima nilai 0.
+        val finalCapacity = if (unlimited) TeacherClassStore.CAPACITY_DEFAULT else capacity
 
         if (ed == null) {
             val uid = FirebaseAuthManager.currentUser?.uid
