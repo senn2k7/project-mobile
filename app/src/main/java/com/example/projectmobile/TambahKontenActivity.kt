@@ -1,6 +1,8 @@
 package com.example.projectmobile
 
 import android.app.DatePickerDialog
+import android.app.TimePickerDialog
+import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
@@ -9,26 +11,33 @@ import android.text.InputType
 import android.view.Gravity
 import android.view.View
 import android.widget.EditText
+import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import java.text.SimpleDateFormat
 import java.util.Calendar
+import java.util.Date
+import java.util.Locale
 
-/** Form tambah materi atau tugas untuk kelas mandiri milik pengajar. */
+/** Form tambah (atau edit) materi dan tugas untuk kelas mandiri milik pengajar. */
 class TambahKontenActivity : AppCompatActivity() {
 
     private lateinit var role: String
     private lateinit var mode: String
     private var code = ""
     private var isTask = false
+    private var editing: TeacherTask? = null
 
     private lateinit var etTitle: EditText
     private lateinit var etBody: EditText
     private var tvFile: TextView? = null
-    private var tvDeadline: TextView? = null
+    private var tvDate: TextView? = null
+    private var tvTime: TextView? = null
     private var fileName = ""
     private var deadline = 0L
+    private var meeting = 0
 
     private val picker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -47,6 +56,27 @@ class TambahKontenActivity : AppCompatActivity() {
             finish()
             return
         }
+        val taskId = intent.getStringExtra(EXTRA_TASK_ID)
+        if (taskId != null) {
+            val found = TeacherClassStore.tasks(this, code).firstOrNull { it.id == taskId }
+            if (found == null) {
+                finish()
+                return
+            }
+            editing = found
+            isTask = true
+        }
+        resetDeadline()
+        val old = editing
+        if (old != null) {
+            deadline = old.deadlineMillis
+            meeting = old.meeting
+            fileName = old.attachmentName
+        }
+        setContentView(build())
+    }
+
+    private fun resetDeadline() {
         val cal = Calendar.getInstance()
         cal.add(Calendar.DAY_OF_YEAR, 7)
         cal.set(Calendar.HOUR_OF_DAY, 23)
@@ -54,7 +84,6 @@ class TambahKontenActivity : AppCompatActivity() {
         cal.set(Calendar.SECOND, 0)
         cal.set(Calendar.MILLISECOND, 0)
         deadline = cal.timeInMillis
-        setContentView(build())
     }
 
     private fun queryName(uri: Uri): String {
@@ -69,6 +98,12 @@ class TambahKontenActivity : AppCompatActivity() {
         }
         return name
     }
+
+    private fun formatDateOnly(millis: Long): String =
+        SimpleDateFormat("d MMM yyyy", Locale("id", "ID")).format(Date(millis))
+
+    private fun formatTimeOnly(millis: Long): String =
+        SimpleDateFormat("HH:mm", Locale("id", "ID")).format(Date(millis))
 
     private fun pickerBox(iconRes: Int, text: String, onClick: () -> Unit): Pair<LinearLayout, TextView> {
         val box = LinearLayout(this).apply {
@@ -86,16 +121,60 @@ class TambahKontenActivity : AppCompatActivity() {
         return Pair(box, tv)
     }
 
+    /** Deretan pilihan (chip) yang tampil langsung di form, tanpa pop-up. */
+    private fun chipGroup(labels: List<String>, selected: Int, onSelect: (Int) -> Unit): View {
+        val scroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        fun paint(sel: Int) {
+            row.removeAllViews()
+            labels.forEachIndexed { i, label ->
+                val on = i == sel
+                val chip = UiKit.tv(this, label, 13f, if (on) Color.WHITE else UiKit.MUTED, on).apply {
+                    gravity = Gravity.CENTER
+                    setPadding(px(16), 0, px(16), 0)
+                    background = if (on) UiKit.rounded(this@TambahKontenActivity, UiKit.PRIMARY, 18)
+                    else UiKit.rounded(this@TambahKontenActivity, Color.WHITE, 18, UiKit.BORDER)
+                    isClickable = true
+                    isFocusable = true
+                    setOnClickListener {
+                        onSelect(i)
+                        paint(i)
+                    }
+                }
+                row.addView(chip, UiKit.params(this, UiKit.WRAP, px(36), end = 8))
+            }
+        }
+        paint(selected)
+        scroll.addView(row)
+        return scroll
+    }
+
     private fun build(): View {
+        val materials = TeacherClassStore.materials(this, code)
+        val screenTitle = when {
+            editing != null -> "Edit Tugas"
+            isTask -> "Tambah Tugas"
+            else -> "Tambah Materi"
+        }
+
         val root = UiKit.root(this)
-        root.addView(UiKit.topBar(this, if (isTask) "Tambah Tugas" else "Tambah Materi") { finish() })
+        root.addView(UiKit.topBar(this, screenTitle) { finish() })
         val (scroll, content) = UiKit.scroll(this)
 
         val card = UiKit.card(this).apply { setPadding(px(16), px(4), px(16), px(16)) }
 
-        card.addView(UiKit.fieldLabel(this, if (isTask) "Judul Tugas" else "Judul Materi"))
+        if (!isTask) {
+            card.addView(UiKit.fieldLabel(this, "Pertemuan ke-"))
+            card.addView(UiKit.readOnlyBox(this, "Pertemuan ${materials.size + 1}", R.drawable.ic_book))
+            card.addView(
+                UiKit.tv(this, "Nomor pertemuan mengikuti urutan materi di kelas.", 11.5f, UiKit.MUTED),
+                UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 6)
+            )
+        }
+
+        card.addView(UiKit.fieldLabel(this, if (isTask) "Judul Tugas" else "Judul Materi", true))
         etTitle = UiKit.input(
-            this, "Masukkan judul", "",
+            this, if (isTask) "Contoh: Membuat UI Login Android" else "Contoh: Pengenalan Android Studio", editing?.title ?: "",
             InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES, R.drawable.ic_description
         )
         card.addView(etTitle)
@@ -103,6 +182,7 @@ class TambahKontenActivity : AppCompatActivity() {
         card.addView(UiKit.fieldLabel(this, if (isTask) "Instruksi Tugas" else "Deskripsi Materi"))
         etBody = EditText(this).apply {
             hint = if (isTask) "Tuliskan instruksi pengerjaan (satu langkah per baris)" else "Tuliskan ringkasan materi"
+            setText(editing?.instructions ?: "")
             textSize = 15f
             setTextColor(UiKit.NAVY)
             setHintTextColor(Color.parseColor("#9AABC4"))
@@ -118,18 +198,28 @@ class TambahKontenActivity : AppCompatActivity() {
         card.addView(etBody, LinearLayout.LayoutParams(UiKit.MATCH, UiKit.WRAP))
 
         if (isTask) {
-            card.addView(UiKit.fieldLabel(this, "Tenggat Pengumpulan"))
-            val (box, tv) = pickerBox(R.drawable.ic_calendar, TaskStore.format(deadline)) { pickDate() }
-            tvDeadline = tv
-            card.addView(box, LinearLayout.LayoutParams(UiKit.MATCH, px(52)))
-        } else {
-            card.addView(UiKit.fieldLabel(this, "Lampiran (opsional)"))
-            val (box, tv) = pickerBox(R.drawable.ic_upload, "Pilih file materi") {
-                picker.launch(arrayOf("*/*"))
-            }
-            tvFile = tv
-            card.addView(box, LinearLayout.LayoutParams(UiKit.MATCH, px(52)))
+            card.addView(UiKit.fieldLabel(this, "Pertemuan Terkait (opsional)"))
+            val labels = listOf("Umum") + materials.indices.map { "Pertemuan ${it + 1}" }
+            card.addView(chipGroup(labels, meeting.coerceIn(0, materials.size)) { meeting = it })
+
+            card.addView(UiKit.fieldLabel(this, "Batas Pengumpulan"))
+            val dateTime = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            val (dateBox, dTv) = pickerBox(R.drawable.ic_calendar, formatDateOnly(deadline)) { pickDate() }
+            val (timeBox, tTv) = pickerBox(R.drawable.ic_clock, formatTimeOnly(deadline)) { pickTime() }
+            tvDate = dTv
+            tvTime = tTv
+            dateTime.addView(dateBox, UiKit.params(this, 0, px(52), weight = 3f))
+            dateTime.addView(timeBox, UiKit.params(this, 0, px(52), start = 10, weight = 2f))
+            card.addView(dateTime, LinearLayout.LayoutParams(UiKit.MATCH, UiKit.WRAP))
         }
+
+        card.addView(UiKit.fieldLabel(this, if (isTask) "Lampiran Tugas (opsional)" else "Lampiran (opsional)"))
+        val (fileBox, fTv) = pickerBox(
+            R.drawable.ic_upload,
+            if (fileName.isBlank()) (if (isTask) "Pilih file lampiran" else "Pilih file materi") else fileName
+        ) { picker.launch(arrayOf("*/*")) }
+        tvFile = fTv
+        card.addView(fileBox, LinearLayout.LayoutParams(UiKit.MATCH, px(52)))
 
         content.addView(card, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 8))
         root.addView(scroll, UiKit.scrollParams())
@@ -137,11 +227,23 @@ class TambahKontenActivity : AppCompatActivity() {
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         row.addView(UiKit.outlineButton(this, "Batal") { finish() }, UiKit.params(this, 0, px(52), weight = 1f))
         row.addView(
-            UiKit.primaryButton(this, if (isTask) "Simpan Tugas" else "Simpan Materi") { submit() },
+            UiKit.primaryButton(
+                this,
+                when {
+                    editing != null -> "Perbarui Tugas"
+                    isTask -> "Simpan Tugas"
+                    else -> "Simpan Materi"
+                }
+            ) { submit() },
             UiKit.params(this, 0, px(52), start = 12, weight = 2f)
         )
         root.addView(UiKit.bottomBar(this, row))
         return root
+    }
+
+    private fun refreshDeadline() {
+        tvDate?.text = formatDateOnly(deadline)
+        tvTime?.text = formatTimeOnly(deadline)
     }
 
     private fun pickDate() {
@@ -150,15 +252,33 @@ class TambahKontenActivity : AppCompatActivity() {
             this,
             { _, y, mo, d ->
                 val picked = Calendar.getInstance()
-                picked.set(y, mo, d, 23, 59, 0)
-                picked.set(Calendar.MILLISECOND, 0)
+                picked.timeInMillis = deadline
+                picked.set(y, mo, d)
                 deadline = picked.timeInMillis
-                tvDeadline?.text = TaskStore.format(deadline)
+                refreshDeadline()
             },
             cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH)
         )
         dialog.datePicker.minDate = System.currentTimeMillis() - 1000
         dialog.show()
+    }
+
+    private fun pickTime() {
+        val cal = Calendar.getInstance().apply { timeInMillis = deadline }
+        TimePickerDialog(
+            this,
+            { _, h, min ->
+                val picked = Calendar.getInstance()
+                picked.timeInMillis = deadline
+                picked.set(Calendar.HOUR_OF_DAY, h)
+                picked.set(Calendar.MINUTE, min)
+                picked.set(Calendar.SECOND, 0)
+                picked.set(Calendar.MILLISECOND, 0)
+                deadline = picked.timeInMillis
+                refreshDeadline()
+            },
+            cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE), true
+        ).show()
     }
 
     private fun submit() {
@@ -170,19 +290,91 @@ class TambahKontenActivity : AppCompatActivity() {
             return
         }
         val body = etBody.text.toString().trim()
+        val cls = TeacherClassStore.byCode(this, code) ?: return
+
         if (isTask) {
-            TeacherClassStore.addTask(this, code, title, body, deadline)
-            UiKit.toast(this, "Tugas ditambahkan")
+            val old = editing
+            if ((old == null || deadline != old.deadlineMillis) && deadline <= System.currentTimeMillis()) {
+                UiKit.toast(this, "Batas pengumpulan harus di waktu yang akan datang")
+                return
+            }
+            if (old != null) {
+                TeacherClassStore.updateTask(
+                    this,
+                    old.copy(
+                        title = title,
+                        instructions = body,
+                        deadlineMillis = deadline,
+                        meeting = meeting,
+                        attachmentName = fileName
+                    )
+                )
+                UiKit.toast(this, "Tugas diperbarui")
+                finish()
+                return
+            }
+            val task = TeacherClassStore.addTask(this, code, title, body, deadline, meeting, fileName)
+            showTaskSuccess(cls, task)
         } else {
+            val number = TeacherClassStore.materials(this, code).size + 1
             TeacherClassStore.addMaterial(this, code, title, body, fileName)
-            UiKit.toast(this, "Materi ditambahkan")
+            showMaterialSuccess(cls, number, title)
         }
-        finish()
+    }
+
+    private fun showMaterialSuccess(cls: TeacherClass, number: Int, title: String) {
+        setContentView(
+            SuccessScreen.build(
+                this,
+                "Materi Berhasil Diunggah",
+                "Materi disimpan dan sudah tersedia di kelas.",
+                listOf(
+                    SuccessScreen.Row(R.drawable.ic_book, "Kelas", cls.name),
+                    SuccessScreen.Row(R.drawable.ic_calendar, "Pertemuan", "Pertemuan $number"),
+                    SuccessScreen.Row(R.drawable.ic_description, "Judul Materi", title),
+                    SuccessScreen.Row(R.drawable.ic_attach, "Lampiran", if (fileName.isBlank()) "Tanpa lampiran" else fileName)
+                ),
+                "Kembali ke Kelas", { finish() },
+                "Tambah Materi Lagi", {
+                    fileName = ""
+                    setContentView(build())
+                }
+            )
+        )
+    }
+
+    private fun showTaskSuccess(cls: TeacherClass, task: TeacherTask) {
+        setContentView(
+            SuccessScreen.build(
+                this,
+                "Tugas Berhasil Diunggah",
+                "Tugas disimpan dan sudah tersedia di kelas.",
+                listOf(
+                    SuccessScreen.Row(R.drawable.ic_book, "Kelas", cls.name),
+                    SuccessScreen.Row(
+                        R.drawable.ic_calendar, "Pertemuan",
+                        if (task.meeting > 0) "Pertemuan ${task.meeting}" else "Umum"
+                    ),
+                    SuccessScreen.Row(R.drawable.ic_assignment_check, "Judul Tugas", task.title),
+                    SuccessScreen.Row(R.drawable.ic_clock, "Batas Pengumpulan", TaskStore.format(task.deadlineMillis)),
+                    SuccessScreen.Row(R.drawable.ic_attach, "Lampiran", if (task.attachmentName.isBlank()) "Tanpa lampiran" else task.attachmentName)
+                ),
+                "Lihat Detail", {
+                    val next = UiKit.withProfile(Intent(this, PenilaianTugasActivity::class.java), role, mode)
+                    next.putExtra(PenilaianTugasActivity.EXTRA_CLASS_CODE, code)
+                    next.putExtra(PenilaianTugasActivity.EXTRA_TASK_ID, task.id)
+                    startActivity(next)
+                    finish()
+                },
+                "Kembali ke Kelas", { finish() }
+            )
+        )
     }
 
     companion object {
         const val EXTRA_CODE = "extra_tambah_konten_code"
         const val EXTRA_TYPE = "extra_tambah_konten_type"
+        const val EXTRA_TASK_ID = "extra_tambah_konten_task_id"
         const val TYPE_MATERI = "materi"
         const val TYPE_TUGAS = "tugas"
     }

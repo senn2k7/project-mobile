@@ -120,7 +120,7 @@ class HasilKuisPengajarActivity : AppCompatActivity() {
             UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 22)
         )
         q.questions.forEachIndexed { i, question ->
-            val correct = attempts.count { it.answers.getOrNull(i) == question.correctIndex }
+            val correct = attempts.count { QuizStore.isCorrect(question, it.answers.getOrNull(i) ?: -1, it.texts.getOrNull(i) ?: "") }
             val pct = correct * 100 / attempts.size
             val row = UiKit.card(this).apply {
                 orientation = LinearLayout.HORIZONTAL

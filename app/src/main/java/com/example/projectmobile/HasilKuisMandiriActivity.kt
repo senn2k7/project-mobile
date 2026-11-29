@@ -95,7 +95,7 @@ class HasilKuisMandiriActivity : AppCompatActivity() {
                 UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 22)
             )
             q.questions.forEachIndexed { i, question ->
-                content.addView(reviewCard(i, question, a.answers.getOrNull(i) ?: -1), UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 12))
+                content.addView(reviewCard(i, question, a.answers.getOrNull(i) ?: -1, a.texts.getOrNull(i) ?: ""), UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 12))
             }
         }
         root.addView(scroll, UiKit.scrollParams())
@@ -117,13 +117,41 @@ class HasilKuisMandiriActivity : AppCompatActivity() {
         return col
     }
 
-    private fun reviewCard(i: Int, q: QuizQuestion, chosen: Int): View {
+    private fun reviewCard(i: Int, q: QuizQuestion, chosen: Int, typed: String): View {
         val card = UiKit.card(this).apply { setPadding(px(14), px(14), px(14), px(14)) }
         card.addView(UiKit.tv(this, "Soal ${i + 1}", 12f, UiKit.MUTED, true))
         card.addView(
             UiKit.tv(this, q.text, 15f, UiKit.NAVY, true),
             UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 4)
         )
+        if (q.type == QuizStore.TYPE_ISIAN) {
+            val right = QuizStore.isCorrect(q, chosen, typed)
+            val mine = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                background = if (right) UiKit.rounded(this@HasilKuisMandiriActivity, UiKit.SUCCESS_SOFT, 10, UiKit.SUCCESS)
+                else UiKit.rounded(this@HasilKuisMandiriActivity, UiKit.DANGER_SOFT, 10, UiKit.DANGER)
+                setPadding(px(12), px(10), px(12), px(10))
+            }
+            mine.addView(UiKit.tv(this, "Jawabanmu", 11.5f, UiKit.MUTED))
+            mine.addView(
+                UiKit.tv(this, if (typed.isBlank()) "(tidak dijawab)" else typed, 14f, UiKit.NAVY, true),
+                UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 2)
+            )
+            card.addView(mine, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 8))
+            if (!right) {
+                card.addView(
+                    UiKit.tv(this, "Jawaban yang benar: " + q.answer.split("|").joinToString(" / "), 13f, UiKit.SUCCESS, true),
+                    UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 8)
+                )
+            }
+            if (q.explanation.isNotBlank()) {
+                card.addView(
+                    UiKit.tv(this, "Pembahasan: ${q.explanation}", 12.5f, UiKit.MUTED),
+                    UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 8)
+                )
+            }
+            return card
+        }
         q.options.forEachIndexed { k, text ->
             val isCorrect = k == q.correctIndex
             val wrongPick = chosen == k && !isCorrect
@@ -150,6 +178,12 @@ class HasilKuisMandiriActivity : AppCompatActivity() {
             card.addView(
                 UiKit.tv(this, "Soal ini tidak dijawab.", 12f, UiKit.DANGER, true),
                 UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 8)
+            )
+        }
+        if (q.explanation.isNotBlank()) {
+            card.addView(
+                UiKit.tv(this, "Pembahasan: ${q.explanation}", 12.5f, UiKit.MUTED),
+                UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 8)
             )
         }
         return card

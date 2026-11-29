@@ -1,5 +1,6 @@
 package com.example.projectmobile
 
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import android.text.InputType
@@ -52,29 +53,91 @@ class PenilaianTugasActivity : AppCompatActivity() {
         root.addView(UiKit.topBar(this, "Detail Tugas") { finish() })
         val (scroll, content) = UiKit.scroll(this)
 
-        // Info tugas
+        val ongoing = task.deadlineMillis > System.currentTimeMillis()
+
+        // Ringkasan tugas
         val info = UiKit.card(this).apply { setPadding(px(16), px(16), px(16), px(16)) }
-        info.addView(UiKit.tv(this, task.title, 18f, UiKit.NAVY, true))
-        info.addView(ClassUi.chip(this, cls.name), UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 8))
-        val due = LinearLayout(this).apply {
+        val top = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        due.addView(UiKit.icon(this, R.drawable.ic_calendar, 16, UiKit.MUTED), LinearLayout.LayoutParams(px(16), px(16)))
-        due.addView(
-            UiKit.tv(this, "Tenggat: ${TaskStore.format(task.deadlineMillis)}", 13f, UiKit.MUTED),
-            UiKit.params(this, UiKit.WRAP, UiKit.WRAP, start = 6)
+        top.addView(UiKit.badge(this, R.drawable.ic_assignment_check, Color.WHITE, UiKit.PRIMARY, 52, 14, 26))
+        val titleCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        titleCol.addView(UiKit.tv(this, task.title, 17f, UiKit.NAVY, true))
+        titleCol.addView(
+            UiKit.tv(
+                this,
+                if (task.meeting > 0) "${cls.name}  •  Pertemuan ${task.meeting}" else cls.name,
+                12.5f, UiKit.MUTED
+            ),
+            UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 3)
         )
-        info.addView(due, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 12))
-        if (task.instructions.isNotBlank()) {
-            info.addView(UiKit.tv(this, "Instruksi", 12.5f, UiKit.MUTED, true), UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 14))
-            info.addView(UiKit.tv(this, task.instructions, 13.5f, UiKit.NAVY), UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 4))
-        }
+        top.addView(titleCol, UiKit.params(this, 0, UiKit.WRAP, start = 12, weight = 1f))
+        info.addView(top)
+        info.addView(
+            if (ongoing) ClassUi.chip(this, "Tugas Berlangsung")
+            else ClassUi.chip(this, "Tugas Selesai", UiKit.MUTED, UiKit.DISABLED),
+            UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 12)
+        )
         content.addView(info, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 6))
+
+        // Deskripsi tugas
+        content.addView(
+            UiKit.tv(this, "Deskripsi Tugas", 16f, UiKit.NAVY, true),
+            UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 20)
+        )
+        val desc = UiKit.card(this).apply { setPadding(px(16), px(14), px(16), px(16)) }
+        val steps = task.instructions.lines().map { it.trim() }.filter { it.isNotEmpty() }
+        when {
+            steps.isEmpty() -> desc.addView(UiKit.tv(this, "Tidak ada instruksi tambahan.", 13.5f, UiKit.MUTED))
+            steps.size == 1 -> desc.addView(UiKit.tv(this, steps[0], 14f, UiKit.NAVY).apply { setLineSpacing(px(2).toFloat(), 1f) })
+            else -> steps.forEachIndexed { i, step ->
+                desc.addView(
+                    UiKit.tv(this, "${i + 1}. $step", 14f, UiKit.NAVY),
+                    UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = if (i == 0) 0 else 8)
+                )
+            }
+        }
+        content.addView(desc, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 10))
+
+        // Detail pengumpulan
+        val detail = UiKit.card(this).apply { setPadding(px(16), px(4), px(16), px(16)) }
+        detail.addView(
+            infoRow(R.drawable.ic_clock, "Batas Pengumpulan", TaskStore.format(task.deadlineMillis), remainingText(task.deadlineMillis)),
+            UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 14)
+        )
+        detail.addView(
+            infoRow(R.drawable.ic_person, "Tipe Tugas", "Individu", null),
+            UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 14)
+        )
+        if (task.attachmentName.isNotBlank()) {
+            detail.addView(
+                infoRow(R.drawable.ic_attach, "Lampiran Tugas", task.attachmentName, null),
+                UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 14)
+            )
+        }
+        content.addView(detail, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 12))
+
+        // Status pengumpulan
+        content.addView(
+            UiKit.tv(this, "Status Pengumpulan", 16f, UiKit.NAVY, true),
+            UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 20)
+        )
+        val total = TeacherClassStore.participantCount(this, classCode)
+        val submitted = if (sub != null) 1 else 0
+        val notYet = (total - submitted).coerceAtLeast(0)
+        val tiles = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        tiles.addView(statTile(submitted, "Mengumpulkan", UiKit.SUCCESS, UiKit.SUCCESS_SOFT), UiKit.params(this, 0, UiKit.WRAP, weight = 1f))
+        tiles.addView(statTile(notYet, "Belum Mengumpulkan", UiKit.DANGER, UiKit.DANGER_SOFT), UiKit.params(this, 0, UiKit.WRAP, start = 10, weight = 1f))
+        content.addView(tiles, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 10))
+        content.addView(
+            UiKit.tv(this, "Data pengumpulan masih tersimpan di perangkat ini sampai terhubung ke server.", 11.5f, UiKit.MUTED),
+            UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 8)
+        )
 
         content.addView(
             UiKit.tv(this, "Pengumpulan Pelajar", 16f, UiKit.NAVY, true),
-            UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 22)
+            UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 20)
         )
 
         if (sub == null) {
@@ -93,6 +156,7 @@ class PenilaianTugasActivity : AppCompatActivity() {
             )
             content.addView(empty, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 12))
             root.addView(scroll, UiKit.scrollParams())
+            root.addView(UiKit.bottomBar(this, UiKit.primaryButton(this, "Edit Tugas") { openEdit() }))
             return root
         }
 
@@ -176,10 +240,64 @@ class PenilaianTugasActivity : AppCompatActivity() {
         content.addView(grade, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 14))
 
         root.addView(scroll, UiKit.scrollParams())
+        val editButton = UiKit.outlineButton(this, "Edit Tugas") { openEdit() }.apply {
+            layoutParams = UiKit.params(this@PenilaianTugasActivity, UiKit.MATCH, px(52), top = 10)
+        }
         root.addView(
-            UiKit.bottomBar(this, UiKit.primaryButton(this, if (sub.score == null) "Simpan Nilai" else "Perbarui Nilai") { save() })
+            UiKit.bottomBar(
+                this,
+                UiKit.primaryButton(this, if (sub.score == null) "Simpan Nilai" else "Perbarui Nilai") { save() },
+                editButton
+            )
         )
         return root
+    }
+
+    private fun openEdit() {
+        val next = UiKit.withProfile(Intent(this, TambahKontenActivity::class.java), role, mode)
+        next.putExtra(TambahKontenActivity.EXTRA_CODE, classCode)
+        next.putExtra(TambahKontenActivity.EXTRA_TYPE, TambahKontenActivity.TYPE_TUGAS)
+        next.putExtra(TambahKontenActivity.EXTRA_TASK_ID, taskId)
+        startActivity(next)
+    }
+
+    private fun infoRow(iconRes: Int, label: String, value: String, extra: String?): View {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        row.addView(UiKit.badge(this, iconRes, UiKit.PRIMARY, UiKit.SOFT, 38, 10, 18))
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        col.addView(UiKit.tv(this, label, 11.5f, UiKit.MUTED))
+        col.addView(UiKit.tv(this, value, 14f, UiKit.NAVY, true), UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 2))
+        if (extra != null) {
+            col.addView(UiKit.tv(this, extra, 12f, UiKit.MUTED), UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 2))
+        }
+        row.addView(col, UiKit.params(this, 0, UiKit.WRAP, start = 12, weight = 1f))
+        return row
+    }
+
+    private fun statTile(count: Int, label: String, color: Int, bg: Int): View {
+        val tile = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = UiKit.rounded(this@PenilaianTugasActivity, bg, 14)
+            setPadding(px(14), px(14), px(14), px(14))
+        }
+        tile.addView(UiKit.tv(this, "$count", 24f, color, true))
+        tile.addView(UiKit.tv(this, label, 12f, UiKit.MUTED), UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 2))
+        return tile
+    }
+
+    private fun remainingText(deadline: Long): String {
+        val diff = deadline - System.currentTimeMillis()
+        if (diff <= 0L) return "Waktu pengumpulan sudah berakhir"
+        val days = diff / 86_400_000L
+        val hours = (diff % 86_400_000L) / 3_600_000L
+        return when {
+            days > 0L -> "Sisa $days hari $hours jam"
+            hours > 0L -> "Sisa $hours jam"
+            else -> "Kurang dari 1 jam lagi"
+        }
     }
 
     private fun save() {

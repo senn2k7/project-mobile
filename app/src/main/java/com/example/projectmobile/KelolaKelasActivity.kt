@@ -2,7 +2,6 @@ package com.example.projectmobile
 
 import android.content.Intent
 import android.graphics.Color
-import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.text.TextUtils
 import android.view.Gravity
@@ -163,38 +162,20 @@ class KelolaKelasActivity : AppCompatActivity() {
         root.addView(topBarWithMenu(c))
         val (scroll, content) = UiKit.scroll(this)
 
-        val white45 = Color.argb(45, 255, 255, 255)
-
-        // ---------------- Banner kelas (senada dengan banner beranda) ----------------
-        val header = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(px(18), px(18), px(18), px(18))
-            background = GradientDrawable(
-                GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(24, 48, 92), Color.rgb(38, 78, 150))
-            ).apply {
-                cornerRadius = px(20).toFloat()
-                setStroke(px(1), Color.argb(40, 255, 255, 255))
-            }
-            elevation = px(3).toFloat()
-        }
+        // ---------------- Header kelas ----------------
+        val header = UiKit.card(this).apply { setPadding(px(16), px(16), px(16), px(16)) }
         val top = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        top.addView(UiKit.badge(this, TeacherClassStore.iconFor(c.topic), Color.WHITE, white45, 56, 16, 28))
+        top.addView(UiKit.badge(this, TeacherClassStore.iconFor(c.topic), Color.WHITE, UiKit.PRIMARY, 56, 16, 28))
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        col.addView(UiKit.tv(this, c.name, 20f, Color.WHITE, true))
-        col.addView(
-            UiKit.tv(this, "Kelas Mandiri", 11.5f, Color.WHITE, true).apply {
-                background = UiKit.rounded(this@KelolaKelasActivity, white45, 8)
-                setPadding(px(10), px(3), px(10), px(3))
-            },
-            UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 6)
-        )
+        col.addView(UiKit.tv(this, c.name, 18f, UiKit.NAVY, true))
+        col.addView(ClassUi.chip(this, "Kelas Mandiri"), UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 6))
         top.addView(col, UiKit.params(this, 0, UiKit.WRAP, start = 14, weight = 1f))
         header.addView(top)
 
+        // Pengajar
         val ownerName = ProfileStore.get(this, role, mode, ProfileStore.NAMA).ifBlank { "Pengajar" }
         val owner = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -205,48 +186,32 @@ class KelolaKelasActivity : AppCompatActivity() {
                 text = ownerName.take(1).uppercase()
                 gravity = Gravity.CENTER
                 textSize = 14f
-                setTextColor(Color.WHITE)
+                setTextColor(UiKit.PRIMARY)
                 setTypeface(null, android.graphics.Typeface.BOLD)
-                background = UiKit.oval(white45)
+                background = UiKit.oval(UiKit.SOFT)
             },
             LinearLayout.LayoutParams(px(36), px(36))
         )
         val ownerCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        ownerCol.addView(UiKit.tv(this, ownerName, 13f, Color.WHITE, true))
-        ownerCol.addView(UiKit.tv(this, "Pengajar kelas", 11.5f, Color.argb(200, 255, 255, 255)))
+        ownerCol.addView(UiKit.tv(this, ownerName, 13f, UiKit.NAVY, true))
+        ownerCol.addView(UiKit.tv(this, "Pengajar kelas", 11.5f, UiKit.MUTED))
         owner.addView(ownerCol, UiKit.params(this, 0, UiKit.WRAP, start = 10, weight = 1f))
-        header.addView(owner, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 16))
-        content.addView(header)
+        header.addView(owner, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 14))
 
-        // ---------------- Ringkasan angka ----------------
-        val statsCard = UiKit.card(this).apply { setPadding(px(12), px(14), px(12), px(14)) }
-        statsCard.addView(
-            ClassCards.statsRow(this, TeacherClassStore.participantCount(this, c.code), materials.size, tasks.size, quizzes.size)
-        )
-        content.addView(statsCard, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 12))
-
-        // ---------------- Tentang kelas ----------------
-        val about = UiKit.card(this).apply { setPadding(px(16), px(14), px(16), px(16)) }
-        about.addView(UiKit.tv(this, "Tentang Kelas", 14f, UiKit.NAVY, true))
-        about.addView(
-            UiKit.tv(
-                this,
-                c.description.ifBlank { "Belum ada deskripsi kelas." },
-                13f, UiKit.MUTED
-            ).apply { setLineSpacing(px(2).toFloat(), 1f) },
-            UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 6)
-        )
-        val metaChips = listOf(c.topic, c.category, c.level).filter { it.isNotBlank() }
-        if (metaChips.isNotEmpty()) {
-            val chipRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-            metaChips.forEach { chipRow.addView(ClassUi.chip(this, it), UiKit.params(this, UiKit.WRAP, UiKit.WRAP, end = 6)) }
-            val chipScroll = HorizontalScrollView(this).apply {
-                isHorizontalScrollBarEnabled = false
-                addView(chipRow)
-            }
-            about.addView(chipScroll, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 12))
+        if (c.description.isNotBlank()) {
+            header.addView(
+                UiKit.tv(this, c.description, 13f, UiKit.MUTED).apply { setLineSpacing(px(2).toFloat(), 1f) },
+                UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 12)
+            )
         }
-        content.addView(about, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 12))
+        val meta = listOf(c.topic, c.category, c.level).filter { it.isNotBlank() }.joinToString("  •  ")
+        if (meta.isNotBlank()) {
+            header.addView(
+                UiKit.tv(this, meta, 12f, UiKit.MUTED),
+                UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 10)
+            )
+        }
+        content.addView(header)
 
         // ---------------- Kode kelas + kapasitas ----------------
         val codeCard = UiKit.card(this).apply { setPadding(px(16), px(14), px(16), px(16)) }
@@ -271,12 +236,12 @@ class KelolaKelasActivity : AppCompatActivity() {
         codeCard.addView(capacityBlock(c), UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 14))
         content.addView(codeCard, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 12))
 
-        // ---------------- Tab segmen (lebar sama, semua terlihat) ----------------
-        val tabs = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            background = UiKit.rounded(this@KelolaKelasActivity, Color.WHITE, 16, UiKit.BORDER)
-            setPadding(px(4), px(4), px(4), px(4))
+        // ---------------- Tab chip: Materi, Tugas, Kuis, Diskusi ----------------
+        val tabScroll = HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            overScrollMode = View.OVER_SCROLL_NEVER
         }
+        val tabs = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         for (label in listOf(TAB_MATERI, TAB_TUGAS, TAB_KUIS, TAB_DISKUSI)) {
             val on = label == tab
             val count = when (label) {
@@ -285,11 +250,12 @@ class KelolaKelasActivity : AppCompatActivity() {
                 TAB_KUIS -> quizzes.size
                 else -> -1
             }
-            val text = if (count >= 0) "$label $count" else label
-            val t = UiKit.tv(this, text, 13f, if (on) Color.WHITE else UiKit.MUTED, on).apply {
+            val text = if (count >= 0) "$label ($count)" else label
+            val chip = UiKit.tv(this, text, 13f, if (on) Color.WHITE else UiKit.MUTED, on).apply {
                 gravity = Gravity.CENTER
-                maxLines = 1
-                if (on) background = UiKit.rounded(this@KelolaKelasActivity, UiKit.PRIMARY, 12)
+                setPadding(px(18), 0, px(18), 0)
+                background = if (on) UiKit.rounded(this@KelolaKelasActivity, UiKit.PRIMARY, 19)
+                else UiKit.rounded(this@KelolaKelasActivity, Color.WHITE, 19, UiKit.BORDER)
                 isClickable = true
                 isFocusable = true
                 setOnClickListener {
@@ -303,16 +269,25 @@ class KelolaKelasActivity : AppCompatActivity() {
                     }
                 }
             }
-            tabs.addView(t, UiKit.params(this, 0, px(40), weight = 1f))
+            tabs.addView(chip, UiKit.params(this, UiKit.WRAP, px(38), end = 8))
         }
-        content.addView(tabs, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 16))
+        tabScroll.addView(tabs)
+        content.addView(tabScroll, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 16))
 
-        // Judul daftar + jumlah
-        val listHeader = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        listHeader.addView(
+        // ---------------- Presensi: manual dan QR code ----------------
+        val presensiRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        presensiRow.addView(
+            presensiButton(R.drawable.ic_people, "Presensi Manual") { openPresensi(c, PresensiPengajarActivity.MODE_MANUAL) },
+            UiKit.params(this, 0, px(46), weight = 1f)
+        )
+        presensiRow.addView(
+            presensiButton(R.drawable.ic_qr_code, "Presensi QR Code") { openPresensi(c, PresensiPengajarActivity.MODE_QR) },
+            UiKit.params(this, 0, px(46), start = 10, weight = 1f)
+        )
+        content.addView(presensiRow, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 12))
+
+        // Judul daftar
+        content.addView(
             UiKit.tv(
                 this,
                 when (tab) {
@@ -322,20 +297,8 @@ class KelolaKelasActivity : AppCompatActivity() {
                 },
                 16f, UiKit.NAVY, true
             ),
-            UiKit.params(this, 0, UiKit.WRAP, weight = 1f)
+            UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 18, bottom = 0)
         )
-        listHeader.addView(
-            UiKit.tv(
-                this,
-                when (tab) {
-                    TAB_MATERI -> "${materials.size} pertemuan"
-                    TAB_TUGAS -> "${tasks.size} tugas"
-                    else -> "${quizzes.size} kuis"
-                },
-                12f, UiKit.MUTED
-            )
-        )
-        content.addView(listHeader, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 20))
 
         // Daftar
         if (tab == TAB_MATERI) {
@@ -399,6 +362,38 @@ class KelolaKelasActivity : AppCompatActivity() {
         return root
     }
 
+    private fun presensiButton(iconRes: Int, label: String, onClick: () -> Unit): View =
+        LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            background = UiKit.rounded(this@KelolaKelasActivity, Color.WHITE, 14, UiKit.BORDER)
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { onClick() }
+            addView(
+                UiKit.icon(this@KelolaKelasActivity, iconRes, 18, UiKit.PRIMARY),
+                LinearLayout.LayoutParams(px(18), px(18))
+            )
+            addView(
+                UiKit.tv(this@KelolaKelasActivity, label, 13f, UiKit.PRIMARY, true),
+                UiKit.params(this@KelolaKelasActivity, UiKit.WRAP, UiKit.WRAP, start = 8)
+            )
+        }
+
+    /** Membuka presensi untuk pertemuan terbaru; pertemuan lain dipilih di layar presensi. */
+    private fun openPresensi(c: TeacherClass, presensiMode: String) {
+        val latest = TeacherClassStore.materials(this, c.code).lastOrNull()
+        if (latest == null) {
+            UiKit.toast(this, "Tambahkan materi (pertemuan) dulu sebelum presensi")
+            return
+        }
+        val next = UiKit.withProfile(Intent(this, PresensiPengajarActivity::class.java), role, mode)
+        next.putExtra(PresensiPengajarActivity.EXTRA_CLASS_CODE, c.code)
+        next.putExtra(PresensiPengajarActivity.EXTRA_MATERIAL_ID, latest.id)
+        next.putExtra(PresensiPengajarActivity.EXTRA_MODE_PRESENSI, presensiMode)
+        startActivity(next)
+    }
+
     private fun emptyCard(title: String, subtitle: String): View {
         val card = UiKit.card(this).apply {
             gravity = Gravity.CENTER_HORIZONTAL
@@ -416,27 +411,12 @@ class KelolaKelasActivity : AppCompatActivity() {
         return card
     }
 
-    /** Menu titik tiga pada kartu konten; hapus dipilih lewat bottom sheet, lalu dikonfirmasi. */
-    private fun moreMenu(kind: String, title: String, onDelete: () -> Unit): View =
-        ImageView(this).apply {
-            setImageResource(R.drawable.ic_more_vert)
-            setColorFilter(UiKit.MUTED)
-            setPadding(px(8), px(8), px(8), px(8))
-            contentDescription = "Menu $kind"
+    private fun deleteLabel(onClick: () -> Unit): TextView =
+        UiKit.tv(this, "Hapus", 12f, UiKit.DANGER, true).apply {
+            setPadding(px(12), px(12), px(8), px(12))
             isClickable = true
             isFocusable = true
-            setOnClickListener {
-                ClassActionSheet.show(
-                    this@KelolaKelasActivity,
-                    title,
-                    listOf(
-                        ClassActionSheet.Row(R.drawable.ic_delete, "Hapus ${kind.replaceFirstChar { it.uppercase() }}", danger = true) {
-                            confirmDelete(kind, title, onDelete)
-                        }
-                    )
-                )
-            }
-            layoutParams = LinearLayout.LayoutParams(px(36), px(36))
+            setOnClickListener { onClick() }
         }
 
     private fun confirmDelete(kind: String, title: String, action: () -> Unit) {
@@ -462,7 +442,7 @@ class KelolaKelasActivity : AppCompatActivity() {
         col.addView(UiKit.tv(this, "Pertemuan $number", 12f, UiKit.MUTED))
         col.addView(UiKit.tv(this, m.title, 15f, UiKit.NAVY, true), UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 2))
         head.addView(col, UiKit.params(this, 0, UiKit.WRAP, start = 12, weight = 1f))
-        head.addView(moreMenu("materi", m.title) { TeacherClassStore.deleteMaterial(this, m.id) })
+        head.addView(deleteLabel { confirmDelete("materi", m.title) { TeacherClassStore.deleteMaterial(this, m.id) } })
         card.addView(head)
         if (m.description.isNotBlank()) {
             card.addView(
@@ -481,7 +461,8 @@ class KelolaKelasActivity : AppCompatActivity() {
         val session = AttendanceStore.session(this, code, m.id)
         val presensiLabel = when {
             session == null -> "Presensi: Belum dibuka"
-            session.open -> "Presensi: Dibuka"
+            AttendanceStore.isActive(session) -> "Presensi: Dibuka"
+            session.open -> "Presensi: Kedaluwarsa"
             else -> "Presensi: Ditutup"
         }
         card.addView(
@@ -521,7 +502,7 @@ class KelolaKelasActivity : AppCompatActivity() {
             UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 3)
         )
         head.addView(col, UiKit.params(this, 0, UiKit.WRAP, start = 12, weight = 1f))
-        head.addView(moreMenu("kuis", z.title) { QuizStore.delete(this, z.id) })
+        head.addView(deleteLabel { confirmDelete("kuis", z.title) { QuizStore.delete(this, z.id) } })
         card.addView(head)
         card.addView(
             UiKit.tv(
@@ -554,11 +535,15 @@ class KelolaKelasActivity : AppCompatActivity() {
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         col.addView(UiKit.tv(this, t.title, 15f, UiKit.NAVY, true))
         col.addView(
-            UiKit.tv(this, "Tenggat: ${TaskStore.format(t.deadlineMillis)}", 12f, UiKit.MUTED),
+            UiKit.tv(
+                this,
+                (if (t.meeting > 0) "Pertemuan ${t.meeting}  •  " else "") + "Tenggat: ${TaskStore.format(t.deadlineMillis)}",
+                12f, UiKit.MUTED
+            ),
             UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 3)
         )
         head.addView(col, UiKit.params(this, 0, UiKit.WRAP, start = 12, weight = 1f))
-        head.addView(moreMenu("tugas", t.title) { TeacherClassStore.deleteTask(this, t.id) })
+        head.addView(deleteLabel { confirmDelete("tugas", t.title) { TeacherClassStore.deleteTask(this, t.id) } })
         card.addView(head)
         if (t.instructions.isNotBlank()) {
             card.addView(

@@ -28,7 +28,10 @@ data class TeacherTask(
     val title: String,
     val instructions: String,
     val deadlineMillis: Long,
-    val createdAt: Long
+    val createdAt: Long,
+    /** 0 = tugas umum, selain itu nomor pertemuan terkait. */
+    val meeting: Int = 0,
+    val attachmentName: String = ""
 )
 
 data class TeacherClass(
@@ -309,7 +312,9 @@ object TeacherClassStore {
                         title = o.getString("title"),
                         instructions = o.optString("instructions"),
                         deadlineMillis = o.optLong("deadlineMillis"),
-                        createdAt = o.optLong("createdAt")
+                        createdAt = o.optLong("createdAt"),
+                        meeting = o.optInt("meeting", 0),
+                        attachmentName = o.optString("attachmentName")
                     )
                 )
             }
@@ -330,6 +335,8 @@ object TeacherClassStore {
                     put("instructions", t.instructions)
                     put("deadlineMillis", t.deadlineMillis)
                     put("createdAt", t.createdAt)
+                    put("meeting", t.meeting)
+                    put("attachmentName", t.attachmentName)
                 }
             )
         }
@@ -356,13 +363,25 @@ object TeacherClassStore {
     fun tasks(ctx: Context, classCode: String): List<TeacherTask> =
         readTasks(ctx).filter { it.classCode == classCode }.sortedBy { it.createdAt }
 
-    fun addTask(ctx: Context, classCode: String, title: String, instructions: String, deadlineMillis: Long): TeacherTask {
+    fun addTask(
+        ctx: Context,
+        classCode: String,
+        title: String,
+        instructions: String,
+        deadlineMillis: Long,
+        meeting: Int = 0,
+        attachmentName: String = ""
+    ): TeacherTask {
         val list = readTasks(ctx)
         val now = System.currentTimeMillis()
-        val t = TeacherTask("T$now", classCode, title, instructions, deadlineMillis, now)
+        val t = TeacherTask("T$now", classCode, title, instructions, deadlineMillis, now, meeting, attachmentName)
         list.add(t)
         writeTasks(ctx, list)
         return t
+    }
+
+    fun updateTask(ctx: Context, updated: TeacherTask) {
+        writeTasks(ctx, readTasks(ctx).map { if (it.id == updated.id) updated else it })
     }
 
     fun deleteTask(ctx: Context, id: String) {
@@ -381,6 +400,7 @@ object TeacherClassStore {
         writeMaterials(ctx, readMaterials(ctx).filter { it.classCode != code })
         writeTasks(ctx, readTasks(ctx).filter { it.classCode != code })
         for (z in QuizStore.quizzes(ctx, code)) QuizStore.delete(ctx, z.id)
+        AttendanceStore.clearClass(ctx, code)
         ClassStore.leave(ctx, code)
     }
 }

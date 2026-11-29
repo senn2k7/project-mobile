@@ -4,6 +4,9 @@ import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import android.os.CountDownTimer
+import android.text.Editable
+import android.text.InputType
+import android.text.TextWatcher
 import android.view.Gravity
 import android.view.View
 import android.widget.ImageView
@@ -20,6 +23,10 @@ class MulaiKuisMandiriActivity : AppCompatActivity() {
     private lateinit var mode: String
     private var quiz: Quiz? = null
     private var answers = IntArray(0)
+    private var texts: Array<String> = emptyArray()
+    private var order = IntArray(0)
+    private var optionOrders: Array<IntArray> = emptyArray()
+    private var seed = 0L
     private var index = 0
     private var endAt = 0L
     private var timer: CountDownTimer? = null
@@ -38,6 +45,10 @@ class MulaiKuisMandiriActivity : AppCompatActivity() {
             return
         }
         quiz = q
+        seed = savedInstanceState?.getLong(STATE_SEED) ?: System.nanoTime()
+        buildOrder(q)
+        texts = savedInstanceState?.getStringArray(STATE_TEXTS)?.takeIf { it.size == q.questions.size }
+            ?: Array(q.questions.size) { "" }
         answers = savedInstanceState?.getIntArray(STATE_ANSWERS)?.takeIf { it.size == q.questions.size }
             ?: IntArray(q.questions.size) { -1 }
         index = (savedInstanceState?.getInt(STATE_INDEX) ?: 0).coerceIn(0, q.questions.size - 1)
@@ -60,6 +71,8 @@ class MulaiKuisMandiriActivity : AppCompatActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putIntArray(STATE_ANSWERS, answers)
+        outState.putStringArray(STATE_TEXTS, texts)
+        outState.putLong(STATE_SEED, seed)
         outState.putInt(STATE_INDEX, index)
         outState.putLong(STATE_END_AT, endAt)
     }
@@ -67,6 +80,25 @@ class MulaiKuisMandiriActivity : AppCompatActivity() {
     override fun onDestroy() {
         timer?.cancel()
         super.onDestroy()
+    }
+
+    /** Urutan tampil soal dan pilihan. Jawaban tetap disimpan dengan indeks asli, jadi penilaian tidak terpengaruh. */
+    private fun buildOrder(q: Quiz) {
+        val n = q.questions.size
+        if (!q.shuffle) {
+            order = IntArray(n) { it }
+            optionOrders = Array(n) { i -> IntArray(q.questions[i].options.size) { it } }
+            return
+        }
+        val rnd = java.util.Random(seed)
+        val questionOrder = (0 until n).toMutableList()
+        java.util.Collections.shuffle(questionOrder, rnd)
+        order = questionOrder.toIntArray()
+        optionOrders = Array(n) { i ->
+            val idx = (0 until q.questions[i].options.size).toMutableList()
+            java.util.Collections.shuffle(idx, rnd)
+            idx.toIntArray()
+        }
     }
 
     private fun format(ms: Long): String {
@@ -99,7 +131,8 @@ class MulaiKuisMandiriActivity : AppCompatActivity() {
 
     private fun build(q: Quiz): View {
         val total = q.questions.size
-        val question = q.questions[index]
+        val qi = order[index]
+        val question = q.questions[qi]
         val root = UiKit.root(this)
 
         // Bar atas: kembali, nomor soal, timer
@@ -121,6 +154,16 @@ class MulaiKuisMandiriActivity : AppCompatActivity() {
             UiKit.tv(this, "Soal ${index + 1} dari $total", 15f, UiKit.PRIMARY, true),
             UiKit.params(this, 0, UiKit.WRAP, start = 12, weight = 1f)
         )
+        if (q.attachmentUri.isNotBlank()) {
+            top.addView(
+                UiKit.tv(this, "Lampiran", 13f, UiKit.PRIMARY, true).apply {
+                    setPadding(px(8), px(8), px(12), px(8))
+                    isClickable = true
+                    isFocusable = true
+                    setOnClickListener { QuizAttachment.open(this@MulaiKuisMandiriActivity, q) }
+                }
+            )
+        }
         val timerView = UiKit.tv(this, format(endAt - System.currentTimeMillis()), 15f, UiKit.DANGER, true)
         tvTimer = timerView
         top.addView(timerView)
@@ -143,11 +186,29 @@ class MulaiKuisMandiriActivity : AppCompatActivity() {
             UiKit.tv(this, "${index + 1}. ${question.text}", 20f, UiKit.NAVY, true),
             UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 16, bottom = 8)
         )
-        for (i in question.options.indices) {
+        if (question.type == QuizStore.TYPE_ISIAN) {
             content.addView(
-                optionCard(i, question.options[i], answers[index] == i),
-                UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 12)
+                UiKit.tv(this, "Ketik jawabanmu di kolom berikut.", 13f, UiKit.MUTED),
+                UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 4)
             )
+            val et = UiKit.input(this, "Jawabanmu", texts[qi], InputType.TYPE_CLASS_TEXT, R.drawable.ic_description)
+            et.addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+                override fun afterTextChanged(s: Editable?) {
+                    texts[qi] = s?.toString() ?: ""
+                }
+            })
+            content.addView(et, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 12))
+        } else {
+            val optOrder = optionOrders[qi]
+            for (pos in optOrder.indices) {
+                val orig = optOrder[pos]
+                content.addView(
+                    optionCard(pos, question.options[orig], answers[qi] == orig, qi, orig),
+                    UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 12)
+                )
+            }
         }
         root.addView(scroll, UiKit.scrollParams())
 
@@ -175,7 +236,7 @@ class MulaiKuisMandiriActivity : AppCompatActivity() {
         return root
     }
 
-    private fun optionCard(i: Int, text: String, selected: Boolean): View {
+    private fun optionCard(i: Int, text: String, selected: Boolean, qi: Int, orig: Int): View {
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -185,7 +246,7 @@ class MulaiKuisMandiriActivity : AppCompatActivity() {
             isClickable = true
             isFocusable = true
             setOnClickListener {
-                answers[index] = i
+                answers[qi] = orig
                 render()
             }
         }
@@ -214,7 +275,8 @@ class MulaiKuisMandiriActivity : AppCompatActivity() {
     }
 
     private fun finishQuiz() {
-        val unanswered = answers.count { it < 0 }
+        val q = quiz ?: return
+        val unanswered = q.questions.indices.count { !QuizStore.isAnswered(q.questions[it], answers[it], texts[it]) }
         if (unanswered > 0) {
             AlertDialog.Builder(this)
                 .setTitle("Kirim kuis?")
@@ -232,7 +294,7 @@ class MulaiKuisMandiriActivity : AppCompatActivity() {
         if (submitted) return
         submitted = true
         timer?.cancel()
-        QuizStore.saveAttempt(this, q, answers.toList())
+        QuizStore.saveAttempt(this, q, answers.toList(), texts.toList())
         if (timeUp) UiKit.toast(this, "Waktu habis, kuis dikirim otomatis")
         val next = UiKit.withProfile(Intent(this, HasilKuisMandiriActivity::class.java), role, mode)
         next.putExtra(HasilKuisMandiriActivity.EXTRA_QUIZ_ID, q.id)
@@ -245,5 +307,7 @@ class MulaiKuisMandiriActivity : AppCompatActivity() {
         private const val STATE_ANSWERS = "state_kuis_answers"
         private const val STATE_INDEX = "state_kuis_index"
         private const val STATE_END_AT = "state_kuis_end_at"
+        private const val STATE_TEXTS = "state_kuis_texts"
+        private const val STATE_SEED = "state_kuis_seed"
     }
 }

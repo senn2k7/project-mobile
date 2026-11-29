@@ -64,11 +64,24 @@ class DetailKuisMandiriActivity : AppCompatActivity() {
         // Instruksi
         val ins = UiKit.card(this).apply { setPadding(px(16), px(16), px(16), px(16)) }
         ins.addView(UiKit.tv(this, "Instruksi", 16f, UiKit.NAVY, true))
-        val lines = listOf(
-            "1. Kuis terdiri dari ${q.questions.size} soal pilihan ganda.",
-            "2. Pilih jawaban yang paling tepat, lalu tekan Selanjutnya.",
+        if (q.instruction.isNotBlank()) {
+            ins.addView(
+                UiKit.tv(this, q.instruction, 13.5f, UiKit.NAVY),
+                UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 8)
+            )
+        }
+        val pgCount = q.questions.count { it.type != QuizStore.TYPE_ISIAN }
+        val isianCount = q.questions.size - pgCount
+        val kinds = listOfNotNull(
+            if (pgCount > 0) "$pgCount pilihan ganda" else null,
+            if (isianCount > 0) "$isianCount isian singkat" else null
+        ).joinToString(" dan ")
+        val lines = mutableListOf(
+            "1. Kuis terdiri dari ${q.questions.size} soal ($kinds).",
+            "2. Pilih atau ketik jawaban yang paling tepat, lalu tekan Selanjutnya.",
             "3. Kuis otomatis dikirim saat waktu habis atau setelah kamu menekan Selesai."
         )
+        if (q.shuffle) lines.add("4. Urutan soal dan pilihan jawaban diacak.")
         for (l in lines) {
             ins.addView(
                 UiKit.tv(this, l, 13.5f, UiKit.MUTED),
@@ -76,6 +89,28 @@ class DetailKuisMandiriActivity : AppCompatActivity() {
             )
         }
         content.addView(ins, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 14))
+
+        // Lampiran soal (misalnya foto soal tulisan tangan)
+        if (q.attachmentUri.isNotBlank()) {
+            val att = UiKit.card(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(px(16), px(14), px(16), px(14))
+                isClickable = true
+                isFocusable = true
+                setOnClickListener { QuizAttachment.open(this@DetailKuisMandiriActivity, q) }
+            }
+            att.addView(UiKit.icon(this, R.drawable.ic_attach, 22, UiKit.PRIMARY), LinearLayout.LayoutParams(px(22), px(22)))
+            val attCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            attCol.addView(UiKit.tv(this, "Lampiran soal", 12f, UiKit.MUTED))
+            attCol.addView(
+                UiKit.tv(this, q.attachmentName.ifBlank { "Lampiran" }, 14f, UiKit.NAVY, true),
+                UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 2)
+            )
+            att.addView(attCol, UiKit.params(this, 0, UiKit.WRAP, start = 12, weight = 1f))
+            att.addView(UiKit.tv(this, "Buka", 13f, UiKit.PRIMARY, true))
+            content.addView(att, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 14))
+        }
 
         // Hasil terakhir
         if (attempt != null) {
