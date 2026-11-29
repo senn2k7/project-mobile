@@ -295,15 +295,6 @@ class ProfilMenuActivity : AppCompatActivity() {
             },
             LinearLayout.LayoutParams(px(24), px(24))
         )
-        top.addView(
-            UiKit.icon(this, R.drawable.ic_person, 24, UiKit.PRIMARY).apply {
-                contentDescription = "Profil Saya"
-                isClickable = true
-                isFocusable = true
-                setOnClickListener { go(ProfilSayaActivity::class.java) }
-            },
-            UiKit.params(this, px(24), px(24), start = 16)
-        )
         content.addView(top)
 
         val nama = ProfileStore.get(this, role, mode, ProfileStore.NAMA)
@@ -324,13 +315,8 @@ class ProfilMenuActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(px(16), px(16), px(16), px(16))
-            isClickable = true
-            isFocusable = true
-            foreground = ripple()
-            clipToOutline = true
-            outlineProvider = ViewOutlineProvider.BACKGROUND
-            setOnClickListener { go(ProfilSayaActivity::class.java) }
         }
+        // Kartu akun hanya info; navigasi ke profil lewat menu "Profil Saya".
         val avatar = UiKit.avatar(this, 64, withCamera = false)
         avatar.setPhotoUrl(ProfileStore.get(this, role, mode, ProfileStore.FOTO_PROFIL_URL))
         profileCard.addView(avatar.view)
@@ -356,10 +342,6 @@ class ProfilMenuActivity : AppCompatActivity() {
             UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 8)
         )
         profileCard.addView(pInfo, UiKit.params(this, 0, UiKit.WRAP, start = 14, weight = 1f))
-        profileCard.addView(
-            UiKit.icon(this, R.drawable.ic_chevron_right, 22, UiKit.MUTED),
-            UiKit.params(this, px(22), px(22), start = 8)
-        )
         content.addView(profileCard, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 20))
 
         // Kartu menu dengan pemisah; sudut ikut membulat saat disentuh

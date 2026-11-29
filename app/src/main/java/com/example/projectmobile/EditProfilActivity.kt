@@ -23,6 +23,11 @@ import androidx.appcompat.app.AppCompatActivity
 /** Halaman "Edit Profil" untuk pelajar dan pengajar. */
 class EditProfilActivity : AppCompatActivity() {
 
+    companion object {
+        /** Jika true, pilihan foto langsung dibuka (dipakai ikon kamera di Profil Saya). */
+        const val EXTRA_OPEN_PICKER = "extra_open_photo_picker"
+    }
+
     private lateinit var role: String
     private lateinit var mode: String
     private var avatar: UiKit.AvatarHandle? = null
@@ -32,6 +37,8 @@ class EditProfilActivity : AppCompatActivity() {
     private val labels = LinkedHashMap<String, String>()
     private val required = HashSet<String>()
     private val editors = HashMap<String, EditText>()
+
+    private var openPickerOnStart = false
 
     private var fotoProfilUri: Uri? = null
     private var fotoProfilBytes: ByteArray? = null
@@ -78,6 +85,8 @@ class EditProfilActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         role = UiKit.roleOf(intent)
         mode = UiKit.modeOf(intent)
+        openPickerOnStart = savedInstanceState == null &&
+            intent.getBooleanExtra(EXTRA_OPEN_PICKER, false)
         ProfileStore.refresh(this, role, mode) { success ->
             if (isFinishing || isDestroyed) return@refresh
 
@@ -380,8 +389,8 @@ class EditProfilActivity : AppCompatActivity() {
         val handle = UiKit.avatar(this, 96, withCamera = true) { pilihSumberFotoMandiri() }
         avatar = handle
         handle.setPhotoUrl(value(ProfileStore.FOTO_PROFIL_URL))
-        // Menyentuh foto juga membuka pilihan, bukan hanya ikon kameranya.
-        handle.view.setOnClickListener { pilihSumberFotoMandiri() }
+        // Ketuk foto = lihat ukuran besar. Mengganti foto hanya lewat ikon kamera.
+        handle.view.setOnClickListener { UiKit.showPhotoViewer(this, handle) }
         photo.addView(handle.view)
         photo.addView(
             UiKit.tv(this, "Ubah Foto Profil", 14f, UiKit.NAVY, true),
@@ -420,6 +429,12 @@ class EditProfilActivity : AppCompatActivity() {
 
         root.addView(scroll, UiKit.scrollParams())
         root.addView(UiKit.bottomBar(this, UiKit.primaryButton(this, "Simpan Perubahan") { save() }))
+
+        // Datang dari ikon kamera di Profil Saya: langsung tampilkan pilihan foto (sekali saja).
+        if (openPickerOnStart) {
+            openPickerOnStart = false
+            root.post { if (!isFinishing && !isDestroyed) pilihSumberFotoMandiri() }
+        }
         return root
     }
 

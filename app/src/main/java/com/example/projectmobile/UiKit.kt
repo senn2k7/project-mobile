@@ -509,7 +509,14 @@ object UiKit {
     // ------------------------------------------------------------------
 
     class AvatarHandle(val view: FrameLayout, private val image: ImageView) {
+        /** True kalau yang tampil adalah foto sungguhan, bukan ikon default. */
+        var hasPhoto = false
+            private set
+
+        fun currentDrawable() = image.drawable
+
         fun setPhoto(uri: Uri) {
+            hasPhoto = true
             image.tag = null
             image.setPadding(0, 0, 0, 0)
             image.clearColorFilter()
@@ -518,6 +525,7 @@ object UiKit {
         }
 
         fun setPhotoBitmap(bitmap: Bitmap) {
+            hasPhoto = true
             image.tag = null
             image.setPadding(0, 0, 0, 0)
             image.clearColorFilter()
@@ -539,6 +547,7 @@ object UiKit {
                     if (bitmap != null) {
                         avatarMainHandler.post {
                             if (image.tag == photoUrl) {
+                                hasPhoto = true
                                 image.setPadding(0, 0, 0, 0)
                                 image.clearColorFilter()
                                 image.scaleType = ImageView.ScaleType.CENTER_CROP
@@ -582,6 +591,42 @@ object UiKit {
         }
         frame.layoutParams = LinearLayout.LayoutParams(WRAP, WRAP)
         return AvatarHandle(frame, image)
+    }
+
+    /** Menampilkan foto profil layar penuh. Ketuk di mana saja atau tombol X untuk menutup. */
+    fun showPhotoViewer(activity: Activity, handle: AvatarHandle) {
+        val drawable = handle.currentDrawable()
+        if (!handle.hasPhoto || drawable == null) {
+            toast(activity, "Belum ada foto profil")
+            return
+        }
+        val dialog = Dialog(activity, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
+        val frame = FrameLayout(activity).apply { setBackgroundColor(Color.BLACK) }
+        val img = ImageView(activity).apply {
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            setImageDrawable(drawable.constantState?.newDrawable()?.mutate() ?: drawable)
+            contentDescription = "Foto profil ukuran besar"
+            setOnClickListener { dialog.dismiss() }
+        }
+        frame.addView(img, FrameLayout.LayoutParams(MATCH, MATCH))
+        val close = icon(activity, R.drawable.ic_close, 22, Color.WHITE).apply {
+            val pad = activity.px(10)
+            setPadding(pad, pad, pad, pad)
+            background = oval(Color.parseColor("#66000000"))
+            contentDescription = "Tutup"
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { dialog.dismiss() }
+        }
+        frame.addView(
+            close,
+            FrameLayout.LayoutParams(activity.px(44), activity.px(44), Gravity.TOP or Gravity.END).apply {
+                topMargin = activity.px(40)
+                marginEnd = activity.px(16)
+            }
+        )
+        dialog.setContentView(frame)
+        dialog.show()
     }
 
     // ------------------------------------------------------------------

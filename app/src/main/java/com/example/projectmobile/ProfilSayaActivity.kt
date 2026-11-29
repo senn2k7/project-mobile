@@ -1,5 +1,6 @@
 package com.example.projectmobile
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
@@ -170,75 +171,82 @@ class ProfilSayaActivity : AppCompatActivity() {
 
     // ------------------------------------------------------- Pengajar (mandiri)
 
+    private fun openEditFoto() {
+        val intent = UiKit.withProfile(Intent(this, EditProfilActivity::class.java), role, mode)
+            .putExtra(EditProfilActivity.EXTRA_OPEN_PICKER, true)
+        startActivity(intent)
+    }
+
+    private fun iconFor(field: String): Int = when (field) {
+        ProfileStore.NAMA -> R.drawable.ic_person
+        ProfileStore.EMAIL -> R.drawable.ic_email
+        ProfileStore.PHONE -> R.drawable.ic_phone
+        ProfileStore.KEAHLIAN -> R.drawable.ic_book
+        ProfileStore.INSTITUSI -> R.drawable.ic_institution
+        else -> R.drawable.ic_briefcase
+    }
+
     private fun buildTeacherMandiri(): View {
         val root = UiKit.root(this)
         root.addView(UiKit.topBar(this, "Profil Saya") { finish() })
         val (scroll, content) = UiKit.scroll(this)
 
-        val headCard = UiKit.card(this).apply {
+        // ---- Header: foto, nama, peran (tersusun ke bawah, rata tengah)
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(px(16), px(24), px(16), px(24))
         }
-        // Ikon kamera di foto membuka Edit Profil (tempat foto diganti).
-        val teacherAvatar = UiKit.avatar(this, 84, withCamera = true) { openEdit() }
-        teacherAvatar.setPhotoUrl(value(ProfileStore.FOTO_PROFIL_URL))
-        headCard.addView(teacherAvatar.view)
-        headCard.addView(
-            UiKit.tv(this, value(ProfileStore.NAMA).ifBlank { "Pengajar" }, 20f, UiKit.NAVY, true).apply {
+        // Ketuk foto = lihat besar. Ikon kamera = ganti foto (lewat Edit Profil).
+        val photo = UiKit.avatar(this, 112, withCamera = true) { openEditFoto() }
+        photo.setPhotoUrl(value(ProfileStore.FOTO_PROFIL_URL))
+        photo.view.setOnClickListener { UiKit.showPhotoViewer(this, photo) }
+        header.addView(photo.view)
+        header.addView(
+            UiKit.tv(this, value(ProfileStore.NAMA).ifBlank { "Pengajar" }, 22f, UiKit.NAVY, true).apply {
                 gravity = Gravity.CENTER
                 maxLines = 2
                 ellipsize = TextUtils.TruncateAt.END
             },
-            UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 14)
+            UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 16)
         )
-        headCard.addView(
-            UiKit.tv(this, value(ProfileStore.EMAIL), 13f, UiKit.MUTED).apply {
-                gravity = Gravity.CENTER
-                maxLines = 1
-                ellipsize = TextUtils.TruncateAt.END
+        header.addView(
+            UiKit.tv(this, "Pengajar", 13f, UiKit.PRIMARY, true).apply {
+                background = UiKit.rounded(this@ProfilSayaActivity, UiKit.SOFT, 14)
+                setPadding(px(16), px(5), px(16), px(5))
             },
-            UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 4)
+            UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 8)
         )
-        headCard.addView(
-            UiKit.tv(this, "Pengajar", 12f, UiKit.PRIMARY, true).apply {
-                background = UiKit.rounded(this@ProfilSayaActivity, UiKit.SOFT, 12)
-                setPadding(px(14), px(4), px(14), px(4))
-            },
-            UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 10)
-        )
-        content.addView(headCard, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 4))
+        content.addView(header, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 8))
 
+        content.addView(UiKit.divider(this), UiKit.params(this, UiKit.MATCH, px(1), top = 24))
+
+        // ---- Informasi Pribadi: label di atas, nilai di bawahnya
         content.addView(
             UiKit.tv(this, "Informasi Pribadi", 18f, UiKit.NAVY, true),
-            UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 24, bottom = 12)
+            UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 20, bottom = 12)
         )
-
         val table = UiKit.card(this)
         val fields = ProfileStore.fieldsFor(role, mode)
         fields.forEachIndexed { index, (label, field) ->
             val text = value(field)
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
                 setPadding(px(16), px(14), px(16), px(14))
-                addView(
-                    UiKit.tv(this@ProfilSayaActivity, label, 13f, UiKit.MUTED),
-                    UiKit.params(this@ProfilSayaActivity, px(120), UiKit.WRAP)
-                )
-                // Data belum diisi tampil "-" berwarna redup, bukan teks kosong.
-                addView(
-                    UiKit.tv(
-                        this@ProfilSayaActivity,
-                        text.ifBlank { "-" },
-                        14f,
-                        if (text.isBlank()) UiKit.MUTED else UiKit.NAVY
-                    ),
-                    UiKit.params(this@ProfilSayaActivity, 0, UiKit.WRAP, start = 8, weight = 1f)
-                )
             }
+            row.addView(UiKit.badge(this, iconFor(field), UiKit.PRIMARY, UiKit.SOFT, 40, 12, 20))
+            val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            col.addView(UiKit.tv(this, label, 12f, UiKit.MUTED))
+            col.addView(
+                // Data belum diisi tampil "-" berwarna redup.
+                UiKit.tv(this, text.ifBlank { "-" }, 15f, if (text.isBlank()) UiKit.MUTED else UiKit.NAVY, true),
+                UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 2)
+            )
+            row.addView(col, UiKit.params(this, 0, UiKit.WRAP, start = 14, weight = 1f))
             table.addView(row)
             if (index < fields.lastIndex) table.addView(UiKit.divider(this))
         }
-        content.addView(table)
+        content.addView(table, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, bottom = 16))
 
         root.addView(scroll, UiKit.scrollParams())
         root.addView(UiKit.bottomBar(this, UiKit.primaryButton(this, "Edit Profil") { openEdit() }))
