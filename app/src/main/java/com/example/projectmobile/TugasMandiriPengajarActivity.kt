@@ -25,8 +25,14 @@ class TugasMandiriPengajarActivity : AppCompatActivity() {
 
     private data class Item(val task: TeacherTask, val cls: TeacherClass)
 
+    override fun finish() {
+        super.finish()
+        if (UiKit.isMandiriScreen(this)) UiKit.tabTransition(this, opening = false)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        UiKit.prepareTabScreen(this)
         role = PilihPeranActivity.ROLE_PENGAJAR
         mode = ModePembelajaranActivity.MODE_MANDIRI
         filter = savedInstanceState?.getString(STATE_FILTER) ?: FILTER_SEMUA

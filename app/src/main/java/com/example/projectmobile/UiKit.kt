@@ -701,6 +701,24 @@ object UiKit {
                 Intent.FLAG_ACTIVITY_NO_ANIMATION
         }
         from.startActivity(intent)
+        // Mode mandiri: pindah tab memudar halus, bukan menggeser.
+        if (mode == ModePembelajaranActivity.MODE_MANDIRI) tabTransition(from, opening = true)
+    }
+
+    /** True jika layar ini dibuka untuk mode mandiri. Mode institusi tidak terpengaruh. */
+    fun isMandiriScreen(activity: Activity): Boolean =
+        modeOf(activity.intent) == ModePembelajaranActivity.MODE_MANDIRI
+
+    /** Animasi tab mandiri: fade singkat. [opening] = layar baru dibuka; false = layar ditutup. */
+    @Suppress("DEPRECATION")
+    fun tabTransition(activity: Activity, opening: Boolean) {
+        if (opening) activity.overridePendingTransition(R.anim.tab_fade_in, R.anim.tab_hold)
+        else activity.overridePendingTransition(R.anim.tab_hold, R.anim.tab_fade_out)
+    }
+
+    /** Latar jendela sewarna layar agar tidak ada kilatan putih saat pindah tab (mandiri saja). */
+    fun prepareTabScreen(activity: Activity) {
+        if (isMandiriScreen(activity)) activity.window.setBackgroundDrawable(ColorDrawable(BG))
     }
 
     // ------------------------------------------------------------------

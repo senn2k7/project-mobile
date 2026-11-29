@@ -16,8 +16,14 @@ import androidx.appcompat.app.AppCompatActivity
 
 class HomeActivity : AppCompatActivity() {
 
+    override fun finish() {
+        super.finish()
+        if (UiKit.isMandiriScreen(this)) UiKit.tabTransition(this, opening = false)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        UiKit.prepareTabScreen(this)
 
         window.statusBarColor = Color.rgb(245, 250, 255)
         window.navigationBarColor = Color.rgb(245, 250, 255)
@@ -1622,6 +1628,10 @@ class HomeActivity : AppCompatActivity() {
                 val navMode = this@HomeActivity.intent.getStringExtra(ModePembelajaranActivity.EXTRA_MODE_PEMBELAJARAN) ?: ModePembelajaranActivity.MODE_INSTITUSI
                 when (label) {
                     "Beranda" -> {
+                        if (navMode == ModePembelajaranActivity.MODE_MANDIRI) {
+                            UiKit.openTab(this@HomeActivity, HomeActivity::class.java, navRole, navMode)
+                            return@setOnClickListener
+                        }
                         val intent = Intent(this@HomeActivity, HomeActivity::class.java).apply {
                             putExtra(PilihPeranActivity.EXTRA_ROLE, navRole)
                             putExtra(ModePembelajaranActivity.EXTRA_MODE_PEMBELAJARAN, navMode)
@@ -1635,7 +1645,7 @@ class HomeActivity : AppCompatActivity() {
                             return@setOnClickListener
                         }
                         if (navRole == PilihPeranActivity.ROLE_PENGAJAR && navMode == ModePembelajaranActivity.MODE_MANDIRI) {
-                            openKelasMandiri()
+                            UiKit.openTab(this@HomeActivity, KelasMandiriPengajarActivity::class.java, navRole, navMode)
                             return@setOnClickListener
                         }
                         val intent = Intent(this@HomeActivity, KelasSayaActivity::class.java).apply {
@@ -1672,7 +1682,11 @@ class HomeActivity : AppCompatActivity() {
                         startActivity(intent)
                     }
                     "Profil" -> {
-                        UiKit.openProfile(this@HomeActivity, navRole, navMode)
+                        if (navMode == ModePembelajaranActivity.MODE_MANDIRI) {
+                            UiKit.openTab(this@HomeActivity, ProfilMenuActivity::class.java, navRole, navMode)
+                        } else {
+                            UiKit.openProfile(this@HomeActivity, navRole, navMode)
+                        }
                     }
                 }
             }

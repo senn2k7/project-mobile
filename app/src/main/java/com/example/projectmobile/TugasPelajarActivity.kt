@@ -20,8 +20,14 @@ class TugasPelajarActivity : AppCompatActivity() {
     private lateinit var listContainer: LinearLayout
     private val chipViews = LinkedHashMap<String, TextView>()
 
+    override fun finish() {
+        super.finish()
+        if (UiKit.isMandiriScreen(this)) UiKit.tabTransition(this, opening = false)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        UiKit.prepareTabScreen(this)
         role = UiKit.roleOf(intent)
         mode = UiKit.modeOf(intent)
         classCode = intent.getStringExtra(EXTRA_CODE)

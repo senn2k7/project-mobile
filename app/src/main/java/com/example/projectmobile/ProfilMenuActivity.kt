@@ -21,8 +21,14 @@ class ProfilMenuActivity : AppCompatActivity() {
     private lateinit var role: String
     private lateinit var mode: String
 
+    override fun finish() {
+        super.finish()
+        if (UiKit.isMandiriScreen(this)) UiKit.tabTransition(this, opening = false)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        UiKit.prepareTabScreen(this)
         role = UiKit.roleOf(intent)
         mode = UiKit.modeOf(intent)
     }
@@ -39,7 +45,16 @@ class ProfilMenuActivity : AppCompatActivity() {
         }
     }
 
+    private var renderedKey: String? = null
+
     private fun renderProfileMenu() {
+        // Mandiri: gambar ulang hanya jika data yang tampil benar-benar berubah (tanpa kedip).
+        if (mode == ModePembelajaranActivity.MODE_MANDIRI) {
+            val key = listOf(ProfileStore.NAMA, ProfileStore.EMAIL, ProfileStore.FOTO_PROFIL_URL)
+                .joinToString("|") { ProfileStore.get(this, role, mode, it) }
+            if (key == renderedKey) return
+            renderedKey = key
+        }
         val teacher = ProfileStore.isTeacher(role)
         val view = when {
             teacher && mode == ModePembelajaranActivity.MODE_MANDIRI -> buildTeacherMandiri()

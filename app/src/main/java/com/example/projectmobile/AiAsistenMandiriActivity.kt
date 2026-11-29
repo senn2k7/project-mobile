@@ -33,8 +33,14 @@ class AiAsistenMandiriActivity : AppCompatActivity() {
 
     class Msg(val fromUser: Boolean, val text: String)
 
+    override fun finish() {
+        super.finish()
+        UiKit.tabTransition(this, opening = false)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        UiKit.prepareTabScreen(this)
         role = UiKit.roleOf(intent)
         mode = ModePembelajaranActivity.MODE_MANDIRI
         contexts = buildContexts()
@@ -217,6 +223,17 @@ class AiAsistenMandiriActivity : AppCompatActivity() {
             LinearLayout.LayoutParams(UiKit.MATCH, UiKit.WRAP)
         )
         root.addView(wrap, LinearLayout.LayoutParams(UiKit.MATCH, UiKit.WRAP))
+
+        // Navigasi bawah seperti tab lain; disembunyikan saat keyboard terbuka agar kolom chat lega.
+        val nav = UiKit.bottomNav(this, "AI", role, mode)
+        root.addView(nav, LinearLayout.LayoutParams(UiKit.MATCH, UiKit.WRAP))
+        root.viewTreeObserver.addOnGlobalLayoutListener {
+            val frame = android.graphics.Rect()
+            root.getWindowVisibleDisplayFrame(frame)
+            val screenH = root.rootView.height
+            val keyboardOpen = screenH > 0 && (screenH - frame.bottom) > screenH * 0.15
+            nav.visibility = if (keyboardOpen) View.GONE else View.VISIBLE
+        }
         return root
     }
 

@@ -26,8 +26,14 @@ class KelasMandiriPengajarActivity : AppCompatActivity() {
     private var listBox: LinearLayout? = null
     private var countLabel: android.widget.TextView? = null
 
+    override fun finish() {
+        super.finish()
+        if (UiKit.isMandiriScreen(this)) UiKit.tabTransition(this, opening = false)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        UiKit.prepareTabScreen(this)
         role = PilihPeranActivity.ROLE_PENGAJAR
         mode = ModePembelajaranActivity.MODE_MANDIRI
     }
