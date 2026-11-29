@@ -30,6 +30,14 @@
           }
         },
         {
+          "client_id": "828951043706-gir9erh4909thkup5fc9c79b22lur583.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.projectmobile",
+            "certificate_hash": "663fc84cdc0744d53bfd53b6bbcc593e41913f85"
+          }
+        },
+        {
           "client_id": "828951043706-a39cslaslfk5cds9g4rrnde77pfkankk.apps.googleusercontent.com",
           "client_type": 3
         }
