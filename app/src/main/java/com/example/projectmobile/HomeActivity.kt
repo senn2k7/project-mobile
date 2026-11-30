@@ -76,6 +76,9 @@ class HomeActivity : AppCompatActivity() {
         if (role == PilihPeranActivity.ROLE_PENGAJAR && mode == ModePembelajaranActivity.MODE_MANDIRI) {
             return createTeacherMandiriDashboard()
         }
+        if (role == PilihPeranActivity.ROLE_PELAJAR && mode == ModePembelajaranActivity.MODE_MANDIRI) {
+            return createStudentMandiriDashboard()
+        }
 
         val bgColor = Color.rgb(245, 250, 255)
 
@@ -1224,6 +1227,327 @@ class HomeActivity : AppCompatActivity() {
         return LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
             marginEnd = dp(8)
         }
+    }
+
+    // ------------------------------------------------------------------
+    // Beranda Pelajar (mode Kelas Mandiri) - hanya dipakai untuk pelajar mandiri.
+    // ------------------------------------------------------------------
+
+    private fun createStudentMandiriDashboard(): View {
+        val role = PilihPeranActivity.ROLE_PELAJAR
+        val mode = ModePembelajaranActivity.MODE_MANDIRI
+        val bgColor = Color.rgb(245, 250, 255)
+        val joinedClasses = ClassStore.joined(this)
+        val hasClasses = joinedClasses.isNotEmpty()
+
+        fun top(dpValue: Int) = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = dp(dpValue) }
+
+        val rootLayout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(bgColor)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT
+            )
+        }
+        val scrollView = ScrollView(this).apply {
+            setBackgroundColor(bgColor)
+            isFillViewport = true
+            clipToPadding = false
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
+            )
+        }
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(20), dp(16), dp(28))
+            setBackgroundColor(bgColor)
+        }
+
+        // ---------------- 1. Hero: foto, sapaan, lonceng ----------------
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val avatarHandle = UiKit.avatar(this, 52, withCamera = false)
+        avatarHandle.setPhotoUrl(ProfileStore.get(this, role, mode, ProfileStore.FOTO_PROFIL_URL))
+        avatarHandle.view.isClickable = true
+        avatarHandle.view.isFocusable = true
+        avatarHandle.view.setOnClickListener { UiKit.openProfile(this, role, mode) }
+        header.addView(avatarHandle.view, LinearLayout.LayoutParams(dp(52), dp(52)))
+
+        val greeting = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), 0, dp(8), 0)
+        }
+        val nama = ProfileStore.get(this, role, mode, ProfileStore.NAMA)
+        greeting.addView(
+            TextView(this).apply {
+                text = if (nama.isNotBlank()) "Halo, $nama! 👋" else "Halo! 👋"
+                textSize = 20f
+                setTextColor(Color.rgb(25, 54, 95))
+                setTypeface(null, Typeface.BOLD)
+                includeFontPadding = false
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+            }
+        )
+        greeting.addView(
+            TextView(this).apply {
+                text = "Selamat belajar di TemanStudi"
+                textSize = 13f
+                setTextColor(Color.rgb(117, 139, 169))
+                includeFontPadding = false
+            },
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(4) }
+        )
+        header.addView(greeting, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+
+        val bell = vectorBox(
+            R.drawable.ic_bell, Color.rgb(25, 54, 95), 22,
+            roundedBackground(Color.WHITE, 22, Color.rgb(220, 231, 244), 1)
+        )
+        bell.contentDescription = "Notifikasi"
+        bell.isClickable = true
+        bell.isFocusable = true
+        bell.elevation = dp(2).toFloat()
+        bell.setOnClickListener { startActivity(Intent(this, NotifikasiActivity::class.java)) }
+        applyRipple(bell, 22, Color.argb(40, 29, 94, 255))
+        header.addView(bell, LinearLayout.LayoutParams(dp(44), dp(44)))
+        content.addView(header)
+
+        // ---------------- 2. Search bar (tetap tampil walau belum punya kelas) ----------------
+        val searchBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(16), 0, dp(8), 0)
+            background = roundedBackground(Color.WHITE, 14, Color.rgb(220, 231, 244), 1)
+            elevation = dp(1).toFloat()
+            isClickable = true
+            isFocusable = true
+            contentDescription = "Cari kelas atau materi"
+            setOnClickListener {
+                UiKit.open(
+                    this@HomeActivity, PencarianPelajarActivity::class.java,
+                    PilihPeranActivity.ROLE_PELAJAR, ModePembelajaranActivity.MODE_MANDIRI
+                )
+            }
+        }
+        applyRipple(searchBar, 14, Color.argb(30, 29, 94, 255))
+        searchBar.addView(
+            ImageView(this).apply {
+                setImageResource(R.drawable.ic_search)
+                setColorFilter(Color.rgb(117, 139, 169))
+            },
+            LinearLayout.LayoutParams(dp(20), dp(20))
+        )
+        searchBar.addView(
+            TextView(this).apply {
+                text = "Cari kelas atau materi..."
+                textSize = 14f
+                setTextColor(Color.rgb(117, 139, 169))
+                setPadding(dp(12), 0, 0, 0)
+            },
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        )
+        searchBar.addView(
+            vectorBox(R.drawable.ic_filter, Color.rgb(29, 94, 255), 22, roundedBackground(Color.TRANSPARENT, 0)),
+            LinearLayout.LayoutParams(dp(40), dp(40))
+        )
+        content.addView(
+            searchBar,
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(52)).apply { topMargin = dp(24) }
+        )
+
+        // ---------------- 3. Statistik: tiga kartu sama lebar ----------------
+        val statsRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        fun tileParams(last: Boolean) = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f)
+            .apply { if (!last) marginEnd = dp(10) }
+        statsRow.addView(
+            createTeacherStatTile(R.drawable.ic_book, Color.rgb(29, 94, 255), Color.rgb(232, 242, 255),
+                "${joinedClasses.size}", "Kelas Aktif"),
+            tileParams(false)
+        )
+        statsRow.addView(
+            createTeacherStatTile(R.drawable.ic_description, Color.rgb(245, 124, 0), Color.rgb(255, 241, 224),
+                "${TaskStore.pendingCount(this)}", "Tugas"),
+            tileParams(false)
+        )
+        statsRow.addView(
+            createTeacherStatTile(R.drawable.ic_assignment_check, Color.rgb(124, 77, 230), Color.rgb(243, 237, 255),
+                "${QuizStore.pendingCount(this)}", "Kuis"),
+            tileParams(true)
+        )
+        content.addView(statsRow, top(20))
+
+        // ---------------- 4. Kelas Saya (tanpa tombol Gabung di bawah judul) ----------------
+        content.addView(
+            createTeacherSectionHeader("Kelas Saya", hasClasses) {
+                UiKit.open(this, DaftarKelasActivity::class.java, role, mode)
+            },
+            top(28)
+        )
+        if (!hasClasses) {
+            content.addView(createStudentEmptyClassCard(), top(14))
+        } else {
+            for (joinedClass in joinedClasses) {
+                val card = ClassUi.homeCard(this, joinedClass) {
+                    val detail = UiKit.withProfile(Intent(this, DetailKelasPelajarActivity::class.java), role, mode)
+                    detail.putExtra(DetailKelasPelajarActivity.EXTRA_CODE, joinedClass.code)
+                    startActivity(detail)
+                }
+                content.addView(card, top(12))
+            }
+        }
+
+        // ---------------- 5. Agenda Mendatang ----------------
+        content.addView(createTeacherSectionHeader("Agenda Mendatang", false) {}, top(28))
+        val agenda = AgendaStore.upcoming(this, 4)
+        if (agenda.isEmpty()) {
+            content.addView(createStudentEmptyAgendaCard(hasClasses), top(14))
+        } else {
+            for (a in agenda) {
+                val color = when (a.kind) {
+                    AgendaStore.KIND_PRESENSI -> Color.rgb(76, 175, 80)
+                    AgendaStore.KIND_TUGAS -> Color.rgb(244, 67, 54)
+                    else -> Color.rgb(33, 96, 245)
+                }
+                val icon = when (a.kind) {
+                    AgendaStore.KIND_PRESENSI -> "✅"
+                    AgendaStore.KIND_TUGAS -> "📄"
+                    else -> "📋"
+                }
+                content.addView(createAgendaItem(a.title, a.dateText, color, icon) { openAgenda(a) })
+            }
+        }
+
+        scrollView.addView(content)
+        rootLayout.addView(scrollView)
+        rootLayout.addView(createBottomNav(role, mode))
+        return rootLayout
+    }
+
+    /** Empty state Kelas Saya: ilustrasi buku, teks singkat, dan SATU tombol utama (Gabung Kelas). */
+    private fun createStudentEmptyClassCard(): View {
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(dp(24), dp(28), dp(24), dp(24))
+            background = roundedBackground(Color.WHITE, 20, Color.rgb(220, 231, 244), 1)
+            elevation = dp(2).toFloat()
+        }
+
+        // Ilustrasi: lingkaran lembut, lingkaran putih berisi buku, dan titik-titik dekoratif.
+        val art = FrameLayout(this)
+        art.addView(
+            View(this).apply { background = roundedBackground(Color.rgb(232, 242, 255), 48) },
+            FrameLayout.LayoutParams(dp(96), dp(96), Gravity.CENTER)
+        )
+        art.addView(
+            vectorBox(R.drawable.ic_book, Color.rgb(29, 94, 255), 34, roundedBackground(Color.WHITE, 34))
+                .apply { elevation = dp(3).toFloat() },
+            FrameLayout.LayoutParams(dp(68), dp(68), Gravity.CENTER)
+        )
+        art.addView(
+            View(this).apply { background = roundedBackground(Color.rgb(243, 237, 255), 8) },
+            FrameLayout.LayoutParams(dp(16), dp(16), Gravity.TOP or Gravity.END).apply {
+                topMargin = dp(8); marginEnd = dp(10)
+            }
+        )
+        art.addView(
+            View(this).apply { background = roundedBackground(Color.rgb(232, 248, 238), 6) },
+            FrameLayout.LayoutParams(dp(12), dp(12), Gravity.BOTTOM or Gravity.START).apply {
+                bottomMargin = dp(10); marginStart = dp(14)
+            }
+        )
+        art.addView(
+            View(this).apply { background = roundedBackground(Color.rgb(255, 241, 224), 5) },
+            FrameLayout.LayoutParams(dp(10), dp(10), Gravity.TOP or Gravity.START).apply {
+                topMargin = dp(18); marginStart = dp(20)
+            }
+        )
+        card.addView(art, LinearLayout.LayoutParams(dp(128), dp(112)))
+
+        card.addView(
+            TextView(this).apply {
+                text = "Kamu belum bergabung dengan kelas"
+                textSize = 17f
+                setTextColor(Color.rgb(25, 54, 95))
+                setTypeface(null, Typeface.BOLD)
+                gravity = Gravity.CENTER
+            },
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(16) }
+        )
+        card.addView(
+            TextView(this).apply {
+                text = "Masukkan kode kelas dari pengajar untuk mulai belajar."
+                textSize = 13f
+                setTextColor(Color.rgb(117, 139, 169))
+                gravity = Gravity.CENTER
+                setLineSpacing(dp(2).toFloat(), 1f)
+            },
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(8) }
+        )
+        card.addView(
+            createTeacherPrimaryButton("Gabung Kelas") {
+                UiKit.open(
+                    this, GabungKelasActivity::class.java,
+                    PilihPeranActivity.ROLE_PELAJAR, ModePembelajaranActivity.MODE_MANDIRI
+                )
+            },
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(22) }
+        )
+        return card
+    }
+
+    /** Empty state agenda: sederhana. Teks berbeda jika pelajar sudah punya kelas tapi belum ada agenda. */
+    private fun createStudentEmptyAgendaCard(hasClasses: Boolean): View {
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(16), dp(18), dp(16), dp(18))
+            background = roundedBackground(Color.WHITE, 16, Color.rgb(220, 231, 244), 1)
+            elevation = dp(1).toFloat()
+        }
+        card.addView(
+            vectorBox(R.drawable.ic_calendar, Color.rgb(29, 94, 255), 24, roundedBackground(Color.rgb(232, 242, 255), 14)),
+            LinearLayout.LayoutParams(dp(48), dp(48))
+        )
+        val col = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), 0, 0, 0)
+        }
+        col.addView(
+            TextView(this).apply {
+                text = "Belum ada agenda"
+                textSize = 15f
+                setTextColor(Color.rgb(25, 54, 95))
+                setTypeface(null, Typeface.BOLD)
+            }
+        )
+        col.addView(
+            TextView(this).apply {
+                text = if (hasClasses) "Jadwal pertemuan, tugas, atau kuis akan tampil di sini."
+                else "Agenda akan muncul setelah kamu bergabung ke kelas."
+                textSize = 12.5f
+                setTextColor(Color.rgb(117, 139, 169))
+                setLineSpacing(dp(2).toFloat(), 1f)
+            },
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(3) }
+        )
+        card.addView(col, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        return card
     }
 
     private fun createMandiriEmptyClassCard(): View {
