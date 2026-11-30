@@ -44,7 +44,7 @@ object TaskStore {
     private const val KEY_BASE = "task_base_time"
     private const val KEY_SUB = "submission_"
 
-    private fun sp(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private fun sp(ctx: Context) = UserPrefs.of(ctx, PREFS)
 
     private fun baseTime(ctx: Context): Long {
         val saved = sp(ctx).getLong(KEY_BASE, 0L)
@@ -85,6 +85,8 @@ object TaskStore {
                 }
                 continue
             }
+            // Kelas dari server: tugas belum tersinkron, jadi tanpa data contoh.
+            if (ClassStore.find(c.code) == null) continue
             list.add(
                 TaskInfo(
                     id = "${c.code}-T1",

@@ -57,7 +57,7 @@ object QuizStore {
     private const val KEY_QUIZZES = "quizzes"
     private const val KEY_ATTEMPTS = "attempts"
 
-    private fun sp(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private fun sp(ctx: Context) = UserPrefs.of(ctx, PREFS)
 
     // ------------------------------------------------------------------ Kuis
 

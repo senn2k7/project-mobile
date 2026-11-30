@@ -14,7 +14,7 @@ object JoinedClassStore {
     private const val KEY = "joined_classes"
 
     private fun sp(ctx: Context) =
-        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        UserPrefs.of(ctx, PREFS)
 
     private fun read(ctx: Context): MutableList<ClassInfo> {
         val raw = sp(ctx).getString(KEY, null) ?: return mutableListOf()

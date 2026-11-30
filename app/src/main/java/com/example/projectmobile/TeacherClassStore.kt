@@ -60,7 +60,7 @@ object TeacherClassStore {
     private const val PREFS = "teacher_class_prefs"
     private const val KEY = "classes"
 
-    private fun sp(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private fun sp(ctx: Context) = UserPrefs.of(ctx, PREFS)
 
     fun iconFor(topic: String): Int = when (topic) {
         "Pemrograman" -> R.drawable.ic_code

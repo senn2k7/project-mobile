@@ -33,7 +33,7 @@ object AttendanceStore {
     private const val CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
     const val CODE_LENGTH = 6
 
-    private fun sp(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private fun sp(ctx: Context) = UserPrefs.of(ctx, PREFS)
 
     private fun readSessions(ctx: Context): MutableList<AttendanceSession> {
         val raw = sp(ctx).getString(KEY_SESSIONS, null) ?: return mutableListOf()

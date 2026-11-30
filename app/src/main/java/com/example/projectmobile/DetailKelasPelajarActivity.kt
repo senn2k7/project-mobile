@@ -5,10 +5,14 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.PopupMenu
@@ -43,6 +47,8 @@ class DetailKelasPelajarActivity : AppCompatActivity() {
     }
 
     private fun build(c: ClassInfo): View {
+        // Kelas mandiri memakai gaya yang sama dengan halaman Kelola Kelas pengajar.
+        if (c.type == ClassStore.TYPE_MANDIRI) return buildMandiri(c)
         val root = UiKit.root(this)
 
         // Bar atas: kembali, judul, menu
@@ -162,6 +168,288 @@ class DetailKelasPelajarActivity : AppCompatActivity() {
 
         root.addView(scroll, UiKit.scrollParams())
         return root
+    }
+
+    // ------------------------------------------------------------------
+    // Detail kelas mandiri: gaya senada KelolaKelasActivity (tanpa tombol ubah/hapus/tambah)
+    // ------------------------------------------------------------------
+
+    private fun squareButton(iconRes: Int, desc: String, onClick: () -> Unit): View =
+        FrameLayout(this).apply {
+            background = UiKit.rounded(this@DetailKelasPelajarActivity, UiKit.SOFT, 12)
+            contentDescription = desc
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { onClick() }
+            addView(
+                ImageView(this@DetailKelasPelajarActivity).apply {
+                    setImageResource(iconRes)
+                    setColorFilter(UiKit.PRIMARY)
+                },
+                FrameLayout.LayoutParams(px(20), px(20), Gravity.CENTER)
+            )
+        }
+
+    private fun topBar(c: ClassInfo): View {
+        val bar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(px(20), px(16), px(20), px(8))
+        }
+        bar.addView(
+            ImageView(this).apply {
+                setImageResource(R.drawable.ic_back)
+                contentDescription = "Kembali"
+                isClickable = true
+                isFocusable = true
+                setOnClickListener { finish() }
+            },
+            LinearLayout.LayoutParams(px(32), px(32))
+        )
+        bar.addView(
+            UiKit.tv(this, "Detail Kelas", 20f, UiKit.NAVY, true),
+            UiKit.params(this, 0, UiKit.WRAP, start = 16, weight = 1f)
+        )
+        val more = UiKit.icon(this, R.drawable.ic_more_vert, 24, UiKit.NAVY).apply {
+            isClickable = true
+            isFocusable = true
+            contentDescription = "Menu kelas"
+        }
+        more.setOnClickListener { showMenu(it, c) }
+        bar.addView(more, LinearLayout.LayoutParams(px(24), px(24)))
+        return bar
+    }
+
+    private fun buildMandiri(c: ClassInfo): View {
+        val meetingList = ClassStore.meetings(this, c)
+        val materialCount = meetingList.sumOf { it.materials }
+        val taskCount = TaskStore.countFor(this, c.code)
+        val quizCount = QuizStore.countFor(this, c.code)
+
+        val root = UiKit.root(this)
+        root.addView(topBar(c))
+        val (scroll, content) = UiKit.scroll(this)
+
+        val white45 = Color.argb(45, 255, 255, 255)
+
+        // ---------------- Banner kelas ----------------
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(px(18), px(18), px(18), px(18))
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(24, 48, 92), Color.rgb(38, 78, 150))
+            ).apply {
+                cornerRadius = px(20).toFloat()
+                setStroke(px(1), Color.argb(40, 255, 255, 255))
+            }
+            elevation = px(3).toFloat()
+        }
+        val top = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        top.addView(UiKit.badge(this, c.iconRes, Color.WHITE, white45, 56, 16, 28))
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        col.addView(
+            UiKit.tv(this, c.name, 20f, Color.WHITE, true).apply {
+                maxLines = 2
+                ellipsize = TextUtils.TruncateAt.END
+            }
+        )
+        col.addView(
+            UiKit.tv(this, "Kelas Mandiri", 11.5f, Color.WHITE, true).apply {
+                background = UiKit.rounded(this@DetailKelasPelajarActivity, white45, 8)
+                setPadding(px(10), px(3), px(10), px(3))
+            },
+            UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 6)
+        )
+        top.addView(col, UiKit.params(this, 0, UiKit.WRAP, start = 14, weight = 1f))
+        header.addView(top)
+
+        val ownerName = c.teacher.ifBlank { "Pengajar" }
+        val owner = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        owner.addView(
+            TextView(this).apply {
+                text = ownerName.take(1).uppercase()
+                gravity = Gravity.CENTER
+                textSize = 14f
+                setTextColor(Color.WHITE)
+                setTypeface(null, Typeface.BOLD)
+                background = UiKit.oval(white45)
+            },
+            LinearLayout.LayoutParams(px(36), px(36))
+        )
+        val ownerCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        ownerCol.addView(UiKit.tv(this, ownerName, 13f, Color.WHITE, true))
+        ownerCol.addView(UiKit.tv(this, "Pengajar kelas", 11.5f, Color.argb(200, 255, 255, 255)))
+        owner.addView(ownerCol, UiKit.params(this, 0, UiKit.WRAP, start = 10, weight = 1f))
+        header.addView(owner, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 16))
+        content.addView(header)
+
+        // ---------------- Ringkasan angka ----------------
+        val statsCard = UiKit.card(this).apply { setPadding(px(12), px(14), px(12), px(14)) }
+        statsCard.addView(ClassCards.statsRow(this, c.participants, materialCount, taskCount, quizCount))
+        content.addView(statsCard, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 12))
+
+        // ---------------- Tentang kelas ----------------
+        val about = UiKit.card(this).apply { setPadding(px(16), px(14), px(16), px(16)) }
+        about.addView(UiKit.tv(this, "Tentang Kelas", 14f, UiKit.NAVY, true))
+        about.addView(
+            UiKit.tv(this, c.description.ifBlank { "Belum ada deskripsi kelas." }, 13f, UiKit.MUTED)
+                .apply { setLineSpacing(px(2).toFloat(), 1f) },
+            UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 6)
+        )
+        val metaChips = listOf(c.field).filter { it.isNotBlank() }
+        if (metaChips.isNotEmpty()) {
+            val chipRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            metaChips.forEach {
+                chipRow.addView(ClassUi.chip(this, it), UiKit.params(this, UiKit.WRAP, UiKit.WRAP, end = 6))
+            }
+            about.addView(
+                HorizontalScrollView(this).apply {
+                    isHorizontalScrollBarEnabled = false
+                    addView(chipRow)
+                },
+                UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 12)
+            )
+        }
+        content.addView(about, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 12))
+
+        // ---------------- Kode kelas ----------------
+        val codeCard = UiKit.card(this).apply { setPadding(px(16), px(14), px(16), px(16)) }
+        codeCard.addView(UiKit.tv(this, "Kode Kelas", 12f, UiKit.MUTED))
+        val codeRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        codeRow.addView(
+            UiKit.tv(this, c.code, 24f, UiKit.NAVY, true).apply { letterSpacing = 0.1f },
+            UiKit.params(this, 0, UiKit.WRAP, weight = 1f)
+        )
+        codeRow.addView(
+            squareButton(R.drawable.ic_copy, "Salin kode") { copyCode(c.code) },
+            UiKit.params(this, px(42), px(42))
+        )
+        codeCard.addView(codeRow, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 6))
+        content.addView(codeCard, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 12))
+
+        // ---------------- Progres belajar ----------------
+        val progress = ClassStore.progress(this, c)
+        val progCard = UiKit.card(this).apply { setPadding(px(16), px(14), px(16), px(16)) }
+        val progRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        progRow.addView(UiKit.tv(this, "Progres Belajar", 14f, UiKit.NAVY, true), UiKit.params(this, 0, UiKit.WRAP, weight = 1f))
+        progRow.addView(UiKit.tv(this, "$progress%", 13f, UiKit.MUTED))
+        progCard.addView(progRow)
+        progCard.addView(ClassUi.progressBar(this, progress), UiKit.params(this, UiKit.MATCH, px(8), top = 10))
+        content.addView(progCard, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 12))
+
+        // ---------------- Tab segmen ----------------
+        val tabs = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            background = UiKit.rounded(this@DetailKelasPelajarActivity, Color.WHITE, 16, UiKit.BORDER)
+            setPadding(px(4), px(4), px(4), px(4))
+        }
+        for (label in listOf("Materi", "Tugas", "Kuis", "Diskusi", "Nilai")) {
+            val on = label == "Materi"
+            val count = when (label) {
+                "Materi" -> meetingList.size
+                "Tugas" -> taskCount
+                "Kuis" -> quizCount
+                else -> -1
+            }
+            val text = if (count >= 0) "$label $count" else label
+            val t = UiKit.tv(this, text, 12f, if (on) Color.WHITE else UiKit.MUTED, on).apply {
+                gravity = Gravity.CENTER
+                maxLines = 1
+                if (on) background = UiKit.rounded(this@DetailKelasPelajarActivity, UiKit.PRIMARY, 12)
+                isClickable = true
+                isFocusable = true
+                setOnClickListener { onTab(label, c) }
+            }
+            tabs.addView(t, UiKit.params(this, 0, px(38), weight = 1f))
+        }
+        content.addView(tabs, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 12))
+
+        // ---------------- Daftar pertemuan ----------------
+        val listHeader = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        listHeader.addView(
+            UiKit.tv(this, "Daftar Pertemuan", 17f, UiKit.NAVY, true),
+            UiKit.params(this, 0, UiKit.WRAP, weight = 1f)
+        )
+        listHeader.addView(UiKit.tv(this, "${meetingList.size} pertemuan", 12.5f, UiKit.MUTED))
+        content.addView(listHeader, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 22, bottom = 10))
+
+        if (meetingList.isEmpty()) {
+            val empty = UiKit.card(this).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                setPadding(px(24), px(28), px(24), px(28))
+            }
+            empty.addView(UiKit.badge(this, R.drawable.ic_folder, UiKit.PRIMARY, UiKit.SOFT, 56, 28, 26))
+            empty.addView(
+                UiKit.tv(this, "Belum ada pertemuan", 15f, UiKit.NAVY, true),
+                UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 14)
+            )
+            empty.addView(
+                UiKit.tv(this, "Materi dari pengajar akan muncul di sini.", 12.5f, UiKit.MUTED)
+                    .apply { gravity = Gravity.CENTER },
+                UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 6)
+            )
+            content.addView(empty)
+        }
+        for (m in meetingList) {
+            content.addView(meetingCardMandiri(c, m), UiKit.params(this, UiKit.MATCH, UiKit.WRAP, bottom = 10))
+        }
+
+        root.addView(scroll, UiKit.scrollParams())
+        return root
+    }
+
+    private fun meetingCardMandiri(c: ClassInfo, m: Meeting): View {
+        val status = ClassStore.statusOf(this, c, m)
+        val card = UiKit.card(this).apply {
+            setPadding(px(14), px(14), px(14), px(14))
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { openMeeting(c, m) }
+        }
+        ClassCards.ripple(this, card, 16)
+        val head = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val iconBg = if (status == "Selesai") Color.parseColor("#1B5FA8") else UiKit.PRIMARY
+        head.addView(UiKit.badge(this, R.drawable.ic_description, Color.WHITE, iconBg, 44, 12, 22))
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        col.addView(UiKit.tv(this, "Pertemuan ${m.number}", 12f, UiKit.MUTED))
+        col.addView(
+            UiKit.tv(this, m.title, 15f, UiKit.NAVY, true),
+            UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 2)
+        )
+        head.addView(col, UiKit.params(this, 0, UiKit.WRAP, start = 12, weight = 1f))
+        head.addView(ClassUi.statusChip(this, status))
+        card.addView(head)
+        if (m.description.isNotBlank()) {
+            card.addView(
+                UiKit.tv(this, m.description, 13f, UiKit.MUTED).apply {
+                    maxLines = 2
+                    ellipsize = TextUtils.TruncateAt.END
+                },
+                UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 10)
+            )
+        }
+        val file = if (m.fileName.isNotBlank()) "Lampiran: ${m.fileName}" else "Tanpa lampiran"
+        card.addView(
+            UiKit.tv(this, "$file  •  ${m.date}", 11.5f, UiKit.MUTED),
+            UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 8)
+        )
+        return card
     }
 
     private fun meetingCard(c: ClassInfo, m: Meeting): View {

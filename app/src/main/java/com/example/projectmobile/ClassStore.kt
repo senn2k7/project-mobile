@@ -70,7 +70,7 @@ object ClassStore {
         )
     )
 
-    private fun sp(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private fun sp(ctx: Context) = UserPrefs.of(ctx, PREFS)
 
     /** Mencari kelas dari kode. TODO: ganti dengan permintaan ke server. */
     fun find(code: String): ClassInfo? =
@@ -203,7 +203,15 @@ object ClassStore {
 
     // ----------------------------------------------------------- Pertemuan
 
-    fun meetings(info: ClassInfo): List<Meeting> = when (info.name) {
+    fun meetings(info: ClassInfo): List<Meeting> {
+        // Kelas mandiri dari server belum punya pertemuan di perangkat pelajar: jangan tampilkan data contoh.
+        if (info.type == TYPE_MANDIRI && joinable.none { it.code.equals(info.code, ignoreCase = true) }) {
+            return emptyList()
+        }
+        return sampleMeetings(info)
+    }
+
+    private fun sampleMeetings(info: ClassInfo): List<Meeting> = when (info.name) {
         "Sistem Cerdas" -> listOf(
             Meeting(1, "Pengenalan AI", 3, "13 Mei 2025"),
             Meeting(2, "Representasi Pengetahuan", 4, "20 Mei 2025"),

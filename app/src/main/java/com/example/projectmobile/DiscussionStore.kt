@@ -24,7 +24,7 @@ object DiscussionStore {
     private const val KEY = "messages"
     const val MAX_LENGTH = 1000
 
-    private fun sp(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private fun sp(ctx: Context) = UserPrefs.of(ctx, PREFS)
 
     private fun read(ctx: Context): MutableList<DiscussionMessage> {
         val raw = sp(ctx).getString(KEY, null) ?: return mutableListOf()
