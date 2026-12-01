@@ -10,7 +10,6 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -83,7 +82,9 @@ class BerandaPelajarInstitusiActivity : AppCompatActivity() {
         }
 
         btnMulaiBertanya.setOnClickListener {
-            Toast.makeText(this, "Kelola AI Asisten (TODO)", Toast.LENGTH_SHORT).show()
+            val role = intent.getStringExtra(PilihPeranActivity.EXTRA_ROLE) ?: PilihPeranActivity.ROLE_PELAJAR
+            val mode = intent.getStringExtra(ModePembelajaranActivity.EXTRA_MODE_PEMBELAJARAN) ?: ModePembelajaranActivity.MODE_INSTITUSI
+            startActivity(UiKit.withProfile(Intent(this, KelolaAiAsistenPelajarActivity::class.java), role, mode))
         }
     }
 
@@ -140,7 +141,7 @@ class BerandaPelajarInstitusiActivity : AppCompatActivity() {
                             agendas.add(AgendaUiModel("Tugas: ${t.judul}", FormatTanggal.formatTanpaTahun(t.tenggat), t.tenggat, false))
                         }
                         for (k in kuisList) {
-                            agendas.add(AgendaUiModel("Kuis: ${k.judul}", FormatTanggal.formatTanpaTahun(k.createdAt + 86400000L * 2), k.createdAt, true))
+                            agendas.add(AgendaUiModel("Kuis: ${k.judul}", FormatTanggal.formatTanpaTahun(k.tenggat), k.tenggat, true))
                         }
                         agendas.sortedBy { it.timestamp }
                     }.collectLatest { agendaList ->

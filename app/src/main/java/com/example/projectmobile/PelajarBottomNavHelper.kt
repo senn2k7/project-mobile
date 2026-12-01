@@ -56,7 +56,6 @@ object PelajarBottomNavHelper {
                             flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
                         }
                         activity.startActivity(intent)
-                        Toast.makeText(activity, "Kelola AI Asisten (TODO)", Toast.LENGTH_SHORT).show()
                     } else if (!isActive) {
                         if (targetClass == ProfilMenuActivity::class.java) {
                             UiKit.openProfile(activity, role, mode)
