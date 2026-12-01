@@ -94,6 +94,15 @@
         <activity
             android:name=".ui.pengajar.institusi.PengajarKelasSayaActivity"
             android:exported="false" />
+        <activity
+            android:name=".ui.pengajar.institusi.PengajarDetailKelasActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.pengajar.institusi.PengajarDetailTugasActivity"
+            android:exported="false" />
+        <activity
+            android:name=".DetailHasilKuisActivity"
+            android:exported="false" />
 
         <!-- Halaman Hasil Kuis (Pelajar Institusi) -->
         <activity
