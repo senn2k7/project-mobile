@@ -252,7 +252,9 @@ object PengajarRepositoryProvider {
     fun provideChatAiRepo(): ChatAiRepository =
         if (PengajarRepoConfig.useFakeData) fakeChatAiRepo else EmptyChatAiRepository()
 
-    fun provideStatistikRepo(): PengajarStatistikRepository = fakeStatistikRepo
+    fun provideStatistikRepo(): PengajarStatistikRepository =
+        if (PengajarRepoConfig.useFakeData) fakeStatistikRepo else EmptyPengajarStatistikRepository()
 
-    fun provideNotifikasiRepo(): PengajarNotifikasiRepository = fakeNotifikasiRepo
+    fun provideNotifikasiRepo(): PengajarNotifikasiRepository =
+        if (PengajarRepoConfig.useFakeData) fakeNotifikasiRepo else EmptyPengajarNotifikasiRepository()
 }
