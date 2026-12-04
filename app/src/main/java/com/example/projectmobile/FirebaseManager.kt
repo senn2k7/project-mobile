@@ -1,5 +1,7 @@
 ﻿package com.example.projectmobile
 
+import com.google.android.gms.tasks.Tasks
+import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.CoroutineScope
@@ -458,6 +460,59 @@ object FirebaseManager {
 
 
     /**
+     * Mengambil seluruh kelas mandiri milik pengajar yang sedang login.
+     * Firestore menjadi sumber data utama; hasilnya akan dicache oleh pemanggil.
+     */
+    fun getTeacherClasses(
+        onSuccess: (List<TeacherClass>) -> Unit,
+        onFailure: (String) -> Unit
+    ) {
+        val uid = FirebaseAuthManager.currentUser?.uid
+
+        if (uid.isNullOrBlank()) {
+            onFailure("Silakan login kembali.")
+            return
+        }
+
+        db.collection("kelas_mandiri")
+            .whereEqualTo("ownerUid", uid)
+            .get()
+            .addOnSuccessListener { snapshot ->
+                val classes = snapshot.documents.mapNotNull { document ->
+                    val code = document.getString("code") ?: document.id
+                    val name = document.getString("name").orEmpty()
+
+                    if (code.isBlank() || name.isBlank()) {
+                        null
+                    } else {
+                        val createdAt = document.getTimestamp("createdAt")
+                            ?.toDate()?.time
+                            ?: document.getLong("createdAt")
+                            ?: 0L
+
+                        TeacherClass(
+                            code = code,
+                            name = name,
+                            description = document.getString("description").orEmpty(),
+                            topic = document.getString("topic").orEmpty(),
+                            category = document.getString("category").orEmpty(),
+                            level = document.getString("level").orEmpty(),
+                            capacity = document.getLong("capacity")?.toInt()
+                                ?: TeacherClassStore.CAPACITY_DEFAULT,
+                            createdAt = createdAt,
+                            ownerUid = uid
+                        )
+                    }
+                }.sortedByDescending { it.createdAt }
+
+                onSuccess(classes)
+            }
+            .addOnFailureListener { error ->
+                onFailure(error.message ?: "Gagal mengambil daftar kelas dari server.")
+            }
+    }
+
+    /**
      * Mencari kelas mandiri di Firestore.
      * Nama pengajar dibaca dari dokumen kelas, bukan profil privat.
      */
@@ -657,45 +712,181 @@ object FirebaseManager {
             return
         }
 
-        db.collection("pelajar_mandiri")
+        val membershipRef = db.collection("pelajar_mandiri")
             .document(uid)
             .collection("kelas_diikuti")
-            .get()
+
+        membershipRef.get()
             .addOnSuccessListener { snapshot ->
-                val classes = snapshot.documents.mapNotNull { document ->
-                    val code = document.getString("classCode")
-                        ?: document.id
+                val membershipDocuments = snapshot.documents
 
-                    val name = document.getString("name").orEmpty()
-                    val teacher = document.getString("teacherName").orEmpty()
-                    val topic = document.getString("topic").orEmpty()
-                    val description = document.getString("description").orEmpty()
-
-                    if (name.isBlank() || code.isBlank()) {
-                        null
-                    } else {
-                        ClassInfo(
-                            code = code,
-                            name = name,
-                            teacher = teacher,
-                            field = topic,
-                            participants = 0,
-                            type = ClassStore.TYPE_MANDIRI,
-                            description = description.ifBlank {
-                                "Kelas mandiri $name."
-                            },
-                            iconRes = TeacherClassStore.iconFor(topic),
-                            nextMeeting = "Belum ada materi",
-                            schedule = "Belum dijadwalkan"
-                        )
-                    }
+                if (membershipDocuments.isEmpty()) {
+                    onSuccess(emptyList())
+                    return@addOnSuccessListener
                 }
 
-                onSuccess(classes)
+                val classTasks = membershipDocuments.map { document ->
+                    val code = document.getString("classCode") ?: document.id
+                    db.collection("kelas_mandiri")
+                        .document(code.trim().uppercase())
+                        .get()
+                }
+
+                Tasks.whenAllSuccess<DocumentSnapshot>(classTasks)
+                    .addOnSuccessListener { classSnapshots ->
+                        val classes = mutableListOf<ClassInfo>()
+
+                        membershipDocuments.forEachIndexed { index, membership ->
+                            val classDocument = classSnapshots[index]
+                            val code = membership.getString("classCode")
+                                ?: membership.id
+
+                            if (!classDocument.exists()) {
+                                membership.reference.delete()
+                                return@forEachIndexed
+                            }
+
+                            val name = classDocument.getString("name")
+                                ?: membership.getString("name").orEmpty()
+                            val teacher = classDocument.getString("teacherName")
+                                ?: membership.getString("teacherName").orEmpty()
+                            val topic = classDocument.getString("topic")
+                                ?: membership.getString("topic").orEmpty()
+                            val description = classDocument.getString("description")
+                                ?: membership.getString("description").orEmpty()
+
+                            if (name.isNotBlank() && code.isNotBlank()) {
+                                classes.add(
+                                    ClassInfo(
+                                        code = code,
+                                        name = name,
+                                        teacher = teacher,
+                                        field = topic,
+                                        participants = (classDocument.getLong("participantCount") ?: 0L).toInt(),
+                                        type = ClassStore.TYPE_MANDIRI,
+                                        description = description.ifBlank {
+                                            "Kelas mandiri $name."
+                                        },
+                                        iconRes = TeacherClassStore.iconFor(topic),
+                                        nextMeeting = "Belum ada materi",
+                                        schedule = "Belum dijadwalkan"
+                                    )
+                                )
+                            }
+                        }
+
+                        onSuccess(classes)
+                    }
+                    .addOnFailureListener { error ->
+                        onFailure(
+                            error.message ?: "Gagal memeriksa kelas di server."
+                        )
+                    }
             }
             .addOnFailureListener { error ->
                 onFailure(
                     error.message ?: "Gagal mengambil daftar kelas."
+                )
+            }
+    }
+
+    /**
+     * Menghapus kelas milik pengajar beserta seluruh keanggotaan pelajarnya.
+     */
+    fun deleteTeacherClass(
+        code: String,
+        onSuccess: () -> Unit,
+        onFailure: (String) -> Unit
+    ) {
+        val uid = FirebaseAuthManager.currentUser?.uid
+
+        if (uid.isNullOrBlank()) {
+            onFailure("Silakan login kembali.")
+            return
+        }
+
+        val normalizedCode = code.trim().uppercase()
+
+        if (normalizedCode.isBlank()) {
+            onFailure("Kode kelas tidak valid.")
+            return
+        }
+
+        val classRef = db.collection("kelas_mandiri")
+            .document(normalizedCode)
+
+        classRef.get()
+            .addOnSuccessListener { classSnapshot ->
+                if (!classSnapshot.exists()) {
+                    onFailure("Kelas tidak ditemukan di server.")
+                    return@addOnSuccessListener
+                }
+
+                if (classSnapshot.getString("ownerUid") != uid) {
+                    onFailure("Anda tidak memiliki izin menghapus kelas ini.")
+                    return@addOnSuccessListener
+                }
+
+                // Hapus dokumen kelas terlebih dahulu.
+                classRef.delete()
+                    .addOnSuccessListener {
+                        // Bersihkan keanggotaan setelah kelas berhasil dihapus.
+                        db.collectionGroup("kelas_diikuti")
+                            .whereEqualTo("classCode", normalizedCode)
+                            .get()
+                            .addOnSuccessListener { memberships ->
+                                val documents = memberships.documents
+
+                                if (documents.isEmpty()) {
+                                    onSuccess()
+                                    return@addOnSuccessListener
+                                }
+
+                                lateinit var deleteBatch: (Int) -> Unit
+
+                                deleteBatch = { startIndex ->
+                                    val endIndex = minOf(
+                                        startIndex + 500,
+                                        documents.size
+                                    )
+
+                                    val batch = db.batch()
+
+                                    documents.subList(startIndex, endIndex)
+                                        .forEach { document ->
+                                            batch.delete(document.reference)
+                                        }
+
+                                    batch.commit()
+                                        .addOnSuccessListener {
+                                            if (endIndex < documents.size) {
+                                                deleteBatch(endIndex)
+                                            } else {
+                                                onSuccess()
+                                            }
+                                        }
+                                        .addOnFailureListener {
+                                            // Penghapusan kelas sudah berhasil.
+                                            onSuccess()
+                                        }
+                                }
+
+                                deleteBatch(0)
+                            }
+                            .addOnFailureListener {
+                                // Jangan tampilkan error pembersihan keanggotaan.
+                                onSuccess()
+                            }
+                    }
+                    .addOnFailureListener { error ->
+                        onFailure(
+                            error.message ?: "Gagal menghapus kelas."
+                        )
+                    }
+            }
+            .addOnFailureListener { error ->
+                onFailure(
+                    error.message ?: "Gagal memeriksa kepemilikan kelas."
                 )
             }
     }

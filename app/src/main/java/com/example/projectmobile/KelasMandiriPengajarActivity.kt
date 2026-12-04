@@ -42,6 +42,20 @@ class KelasMandiriPengajarActivity : AppCompatActivity() {
         super.onResume()
         setContentView(build())
         renderList()
+
+        FirebaseManager.getTeacherClasses(
+            onSuccess = { classes ->
+                if (!isFinishing && !isDestroyed) {
+                    TeacherClassStore.replaceWithCloud(this, classes)
+                    renderList()
+                }
+            },
+            onFailure = { message ->
+                if (!isFinishing && !isDestroyed) {
+                    UiKit.toast(this, message)
+                }
+            }
+        )
     }
 
     private fun openBuatKelas() = UiKit.open(this, BuatKelasActivity::class.java, role, mode)
