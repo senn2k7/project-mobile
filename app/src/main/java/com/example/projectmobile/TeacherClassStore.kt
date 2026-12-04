@@ -118,6 +118,14 @@ object TeacherClassStore {
         sp(ctx).edit().putString(KEY, arr.toString()).apply()
     }
 
+    /**
+     * Mengganti cache kelas lokal dengan daftar terbaru dari Firestore.
+     * Hanya dipanggil setelah pengambilan data server berhasil.
+     */
+    fun replaceWithCloud(ctx: Context, classes: List<TeacherClass>) {
+        write(ctx, classes.distinctBy { it.code.uppercase() })
+    }
+
     /** Kelas terbaru di urutan pertama. */
     fun all(ctx: Context): List<TeacherClass> = read(ctx).sortedByDescending { it.createdAt }
 

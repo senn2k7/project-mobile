@@ -197,9 +197,21 @@ class KelasBerhasilActivity : AppCompatActivity() {
             .setMessage("\"${c.name}\" beserta materi, tugas, dan kuisnya akan dihapus. Tindakan ini tidak bisa dibatalkan.")
             .setNegativeButton("Batal", null)
             .setPositiveButton("Hapus") { _, _ ->
-                TeacherClassStore.deleteClass(this, c.code)
-                UiKit.toast(this, "Kelas dihapus")
-                goHome()
+                FirebaseManager.deleteTeacherClass(
+                    code = c.code,
+                    onSuccess = {
+                        if (!isFinishing && !isDestroyed) {
+                            TeacherClassStore.deleteClass(this, c.code)
+                            UiKit.toast(this, "Kelas berhasil dihapus.")
+                            goHome()
+                        }
+                    },
+                    onFailure = { message ->
+                        if (!isFinishing && !isDestroyed) {
+                            UiKit.toast(this, message)
+                        }
+                    }
+                )
             }
             .show()
     }
