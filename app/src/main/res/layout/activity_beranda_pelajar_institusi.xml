@@ -4,7 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F5FAFF"
+    android:background="#F7FBFF"
     android:orientation="vertical">
 
     <ScrollView
@@ -28,15 +28,16 @@
                 android:orientation="horizontal">
 
                 <TextView
+                    android:id="@+id/tvAvatarInisial"
                     android:layout_width="48dp"
                     android:layout_height="48dp"
                     android:background="@drawable/bg_stat_blue"
                     android:fontFamily="sans-serif-medium"
                     android:gravity="center"
-                    android:text="AP"
                     android:textColor="@color/white"
                     android:textSize="16sp"
-                    android:textStyle="bold" />
+                    android:textStyle="bold"
+                    tools:text="AP" />
 
                 <LinearLayout
                     android:layout_width="0dp"
@@ -46,13 +47,14 @@
                     android:orientation="vertical">
 
                     <TextView
+                        android:id="@+id/tvSapaan"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:fontFamily="sans-serif-medium"
-                        android:text="Halo, Andi! 👋"
                         android:textColor="#19365F"
                         android:textSize="18sp"
-                        android:textStyle="bold" />
+                        android:textStyle="bold"
+                        tools:text="Halo, Andi! 👋" />
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -75,16 +77,16 @@
             <!-- Search Bar -->
             <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="48dp"
+                android:layout_height="36dp"
                 android:layout_marginTop="16dp"
-                android:background="@drawable/bg_search"
+                android:background="@drawable/bg_search_pelajar_beranda"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:paddingHorizontal="12dp">
 
                 <ImageView
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
                     android:contentDescription="@string/app_name"
                     android:src="@drawable/ic_search"
                     app:tint="#7186A5" />
@@ -100,7 +102,7 @@
                     android:inputType="text"
                     android:textColor="#19365F"
                     android:textColorHint="#94A3B8"
-                    android:textSize="14sp" />
+                    android:textSize="12sp" />
             </LinearLayout>
 
             <!-- 3 Stat Cards Row -->
@@ -115,10 +117,11 @@
                 <androidx.cardview.widget.CardView
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginEnd="4dp"
+                    android:minHeight="88dp"
+                    android:layout_marginEnd="5dp"
                     android:layout_weight="1"
                     app:cardBackgroundColor="@color/white"
-                    app:cardCornerRadius="16dp"
+                    app:cardCornerRadius="12dp"
                     app:cardElevation="1dp"
                     app:strokeColor="#DCE7F4"
                     app:strokeWidth="1dp">
@@ -126,35 +129,45 @@
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
                         android:orientation="vertical"
-                        android:padding="14dp">
+                        android:padding="10dp">
 
-                        <ImageView
-                            android:layout_width="22dp"
-                            android:layout_height="22dp"
-                            android:contentDescription="@string/app_name"
-                            android:src="@drawable/ic_book"
-                            app:tint="#1D5EFF" />
+                        <FrameLayout
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
+                            android:background="@drawable/bg_stat_blue">
+
+                            <ImageView
+                                android:layout_width="14dp"
+                                android:layout_height="14dp"
+                                android:layout_gravity="center"
+                                android:contentDescription="@string/app_name"
+                                android:src="@drawable/ic_book"
+                                app:tint="@color/white" />
+                        </FrameLayout>
 
                         <TextView
                             android:id="@+id/tvStatKelas"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
+                            android:layout_marginTop="4dp"
                             android:fontFamily="sans-serif-medium"
                             android:text="0"
                             android:textColor="#19365F"
-                            android:textSize="24sp"
+                            android:textSize="18sp"
                             android:textStyle="bold" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
-                            android:fontFamily="sans-serif"
+                            android:layout_marginTop="1dp"
+                            android:fontFamily="sans-serif-medium"
+                            android:maxLines="1"
                             android:text="Kelas Aktif"
                             android:textColor="#7186A5"
-                            android:textSize="12sp" />
+                            android:textSize="9sp"
+                            android:textStyle="bold" />
                     </LinearLayout>
                 </androidx.cardview.widget.CardView>
 
@@ -162,10 +175,11 @@
                 <androidx.cardview.widget.CardView
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginHorizontal="2dp"
+                    android:minHeight="88dp"
+                    android:layout_marginHorizontal="5dp"
                     android:layout_weight="1"
                     app:cardBackgroundColor="@color/white"
-                    app:cardCornerRadius="16dp"
+                    app:cardCornerRadius="12dp"
                     app:cardElevation="1dp"
                     app:strokeColor="#DCE7F4"
                     app:strokeWidth="1dp">
@@ -173,35 +187,45 @@
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
                         android:orientation="vertical"
-                        android:padding="14dp">
+                        android:padding="10dp">
 
-                        <ImageView
-                            android:layout_width="22dp"
-                            android:layout_height="22dp"
-                            android:contentDescription="@string/app_name"
-                            android:src="@drawable/ic_description"
-                            app:tint="#FB8C00" />
+                        <FrameLayout
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
+                            android:background="@drawable/bg_stat_orange">
+
+                            <ImageView
+                                android:layout_width="14dp"
+                                android:layout_height="14dp"
+                                android:layout_gravity="center"
+                                android:contentDescription="@string/app_name"
+                                android:src="@drawable/ic_description"
+                                app:tint="@color/white" />
+                        </FrameLayout>
 
                         <TextView
                             android:id="@+id/tvStatTugas"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
+                            android:layout_marginTop="4dp"
                             android:fontFamily="sans-serif-medium"
                             android:text="0"
                             android:textColor="#19365F"
-                            android:textSize="24sp"
+                            android:textSize="18sp"
                             android:textStyle="bold" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
-                            android:fontFamily="sans-serif"
+                            android:layout_marginTop="1dp"
+                            android:fontFamily="sans-serif-medium"
+                            android:maxLines="1"
                             android:text="Tugas Pending"
                             android:textColor="#7186A5"
-                            android:textSize="12sp" />
+                            android:textSize="9sp"
+                            android:textStyle="bold" />
                     </LinearLayout>
                 </androidx.cardview.widget.CardView>
 
@@ -209,10 +233,11 @@
                 <androidx.cardview.widget.CardView
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="4dp"
+                    android:minHeight="88dp"
+                    android:layout_marginStart="5dp"
                     android:layout_weight="1"
                     app:cardBackgroundColor="@color/white"
-                    app:cardCornerRadius="16dp"
+                    app:cardCornerRadius="12dp"
                     app:cardElevation="1dp"
                     app:strokeColor="#DCE7F4"
                     app:strokeWidth="1dp">
@@ -220,35 +245,45 @@
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
                         android:orientation="vertical"
-                        android:padding="14dp">
+                        android:padding="10dp">
 
-                        <ImageView
-                            android:layout_width="22dp"
-                            android:layout_height="22dp"
-                            android:contentDescription="@string/app_name"
-                            android:src="@drawable/ic_code"
-                            app:tint="#8A5CF5" />
+                        <FrameLayout
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
+                            android:background="@drawable/bg_stat_purple">
+
+                            <ImageView
+                                android:layout_width="14dp"
+                                android:layout_height="14dp"
+                                android:layout_gravity="center"
+                                android:contentDescription="@string/app_name"
+                                android:src="@drawable/ic_code"
+                                app:tint="@color/white" />
+                        </FrameLayout>
 
                         <TextView
                             android:id="@+id/tvStatKuis"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
+                            android:layout_marginTop="4dp"
                             android:fontFamily="sans-serif-medium"
                             android:text="0"
                             android:textColor="#19365F"
-                            android:textSize="24sp"
+                            android:textSize="18sp"
                             android:textStyle="bold" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
-                            android:fontFamily="sans-serif"
+                            android:layout_marginTop="1dp"
+                            android:fontFamily="sans-serif-medium"
+                            android:maxLines="1"
                             android:text="Kuis Mendatang"
                             android:textColor="#7186A5"
-                            android:textSize="12sp" />
+                            android:textSize="9sp"
+                            android:textStyle="bold" />
                     </LinearLayout>
                 </androidx.cardview.widget.CardView>
             </LinearLayout>

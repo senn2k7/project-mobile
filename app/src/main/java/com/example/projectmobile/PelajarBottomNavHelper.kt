@@ -28,9 +28,9 @@ object PelajarBottomNavHelper {
         val mode = activity.intent.getStringExtra(ModePembelajaranActivity.EXTRA_MODE_PEMBELAJARAN) ?: ModePembelajaranActivity.MODE_INSTITUSI
 
         val tabs = listOf(
-            Triple("Beranda", R.drawable.ic_book, BerandaPelajarInstitusiActivity::class.java),
-            Triple("Kelas", R.drawable.ic_folder, KelasPelajarInstitusiActivity::class.java),
-            Triple("AI", R.drawable.ic_code, KelolaAiAsistenPelajarActivity::class.java),
+            Triple("Beranda", R.drawable.ic_home, BerandaPelajarInstitusiActivity::class.java),
+            Triple("Kelas", R.drawable.ic_book, KelasPelajarInstitusiActivity::class.java),
+            Triple("AI", R.drawable.ic_bot, KelolaAiAsistenPelajarActivity::class.java),
             Triple("Aktivitas", R.drawable.ic_assignment_check, null),
             Triple("Profil", R.drawable.ic_person, ProfilMenuActivity::class.java)
         )
@@ -80,7 +80,7 @@ object PelajarBottomNavHelper {
 
             val textView = TextView(activity).apply {
                 text = title
-                textSize = 11f
+                textSize = 10f
                 setTextColor(color)
                 gravity = Gravity.CENTER
                 setPadding(0, activity.px(2), 0, 0)

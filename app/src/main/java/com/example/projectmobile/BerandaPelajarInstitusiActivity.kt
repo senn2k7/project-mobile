@@ -10,6 +10,7 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -17,6 +18,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.example.projectmobile.ui.pengajar.institusi.FormatTanggal
 import com.example.projectmobile.ui.pengajar.institusi.KelasRepository
 import com.example.projectmobile.ui.pengajar.institusi.KuisRepository
+import com.example.projectmobile.ui.pengajar.institusi.NameUtils
 import com.example.projectmobile.ui.pengajar.institusi.PengajarRepositoryProvider
 import com.example.projectmobile.ui.pengajar.institusi.TugasRepository
 import kotlinx.coroutines.flow.collectLatest
@@ -36,6 +38,8 @@ class BerandaPelajarInstitusiActivity : AppCompatActivity() {
     private val tugasRepo: TugasRepository = PengajarRepositoryProvider.provideTugasRepo()
     private val kuisRepo: KuisRepository = PengajarRepositoryProvider.provideKuisRepo()
 
+    private lateinit var tvAvatarInisial: TextView
+    private lateinit var tvSapaan: TextView
     private lateinit var tvStatKelas: TextView
     private lateinit var tvStatTugas: TextView
     private lateinit var tvStatKuis: TextView
@@ -57,7 +61,28 @@ class BerandaPelajarInstitusiActivity : AppCompatActivity() {
         loadStatsAndClasses()
     }
 
+    override fun onResume() {
+        super.onResume()
+        updateProfilHeader()
+    }
+
+    private fun updateProfilHeader() {
+        val role = intent.getStringExtra(PilihPeranActivity.EXTRA_ROLE) ?: PilihPeranActivity.ROLE_PELAJAR
+        val mode = intent.getStringExtra(ModePembelajaranActivity.EXTRA_MODE_PEMBELAJARAN) ?: ModePembelajaranActivity.MODE_INSTITUSI
+        val nama = ProfileStore.get(this, role, mode, ProfileStore.NAMA)
+
+        if (nama.isNotBlank()) {
+            tvSapaan.text = getString(R.string.halo_sapaan, nama)
+            tvAvatarInisial.text = NameUtils.getInisial(nama)
+        } else {
+            tvSapaan.text = "Halo! 👋"
+            tvAvatarInisial.text = "?"
+        }
+    }
+
     private fun bindViews() {
+        tvAvatarInisial = findViewById(R.id.tvAvatarInisial)
+        tvSapaan = findViewById(R.id.tvSapaan)
         tvStatKelas = findViewById(R.id.tvStatKelas)
         tvStatTugas = findViewById(R.id.tvStatTugas)
         tvStatKuis = findViewById(R.id.tvStatKuis)
@@ -82,9 +107,7 @@ class BerandaPelajarInstitusiActivity : AppCompatActivity() {
         }
 
         btnMulaiBertanya.setOnClickListener {
-            val role = intent.getStringExtra(PilihPeranActivity.EXTRA_ROLE) ?: PilihPeranActivity.ROLE_PELAJAR
-            val mode = intent.getStringExtra(ModePembelajaranActivity.EXTRA_MODE_PEMBELAJARAN) ?: ModePembelajaranActivity.MODE_INSTITUSI
-            startActivity(UiKit.withProfile(Intent(this, KelolaAiAsistenPelajarActivity::class.java), role, mode))
+            Toast.makeText(this, "Kelola AI Asisten (TODO)", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -141,7 +164,7 @@ class BerandaPelajarInstitusiActivity : AppCompatActivity() {
                             agendas.add(AgendaUiModel("Tugas: ${t.judul}", FormatTanggal.formatTanpaTahun(t.tenggat), t.tenggat, false))
                         }
                         for (k in kuisList) {
-                            agendas.add(AgendaUiModel("Kuis: ${k.judul}", FormatTanggal.formatTanpaTahun(k.tenggat), k.tenggat, true))
+                            agendas.add(AgendaUiModel("Kuis: ${k.judul}", FormatTanggal.formatTanpaTahun(k.createdAt + 86400000L * 2), k.createdAt, true))
                         }
                         agendas.sortedBy { it.timestamp }
                     }.collectLatest { agendaList ->
