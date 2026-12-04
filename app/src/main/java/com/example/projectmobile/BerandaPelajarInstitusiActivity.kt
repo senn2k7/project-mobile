@@ -130,15 +130,12 @@ class BerandaPelajarInstitusiActivity : AppCompatActivity() {
                             }
                             containerKelasPreview.addView(emptyTv)
                         } else {
-                            val previewList = list.take(3)
-                            for (kelas in previewList) {
+                            val uiModels = list.take(3).keUiModel(kelasRepo)
+                            for (item in uiModels) {
                                 val card = layoutInflater.inflate(R.layout.item_kelas_pelajar, containerKelasPreview, false)
-                                card.findViewById<TextView>(R.id.tvNamaMataKuliah).text = kelas.namaMataKuliah
-                                card.findViewById<TextView>(R.id.tvDosenProdi).text = "${kelas.namaKelas} • ${kelas.semester}"
-                                card.findViewById<TextView>(R.id.tvPeserta).text = "${kelas.jumlahPelajar} peserta"
-                                card.setOnClickListener {
+                                bindPelajarKelasCard(card, item) {
                                     val intent = Intent(this@BerandaPelajarInstitusiActivity, DetailKelasPelajarInstitusiActivity::class.java).apply {
-                                        putExtra(DetailKelasPelajarInstitusiActivity.EXTRA_KELAS_ID, kelas.id)
+                                        putExtra(DetailKelasPelajarInstitusiActivity.EXTRA_KELAS_ID, item.id)
                                         putExtra(PilihPeranActivity.EXTRA_ROLE, PilihPeranActivity.ROLE_PELAJAR)
                                         putExtra(ModePembelajaranActivity.EXTRA_MODE_PEMBELAJARAN, ModePembelajaranActivity.MODE_INSTITUSI)
                                     }

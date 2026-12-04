@@ -24,6 +24,7 @@
             android:orientation="horizontal">
 
             <FrameLayout
+                android:id="@+id/flIconContainer"
                 android:layout_width="44dp"
                 android:layout_height="44dp"
                 android:background="@drawable/bg_stat_blue">
@@ -56,14 +57,14 @@
                     tools:text="Pemrograman Mobile" />
 
                 <TextView
-                    android:id="@+id/tvDosenProdi"
+                    android:id="@+id/tvDosen"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:fontFamily="sans-serif"
                     android:textColor="#7186A5"
-                    android:textSize="13sp"
-                    tools:text="Dr. Budi Santoso • Teknologi Informasi" />
+                    android:textSize="12sp"
+                    tools:text="Dr. Budi Santoso" />
             </LinearLayout>
 
             <ImageView
@@ -76,40 +77,31 @@
                 app:tint="#7186A5" />
         </LinearLayout>
 
-        <!-- Badge & Peserta Row -->
+        <!-- Pertemuan & Jadwal Row -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:orientation="vertical">
 
             <TextView
-                android:id="@+id/tvBadgeInstitusi"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_tab_selected"
-                android:fontFamily="sans-serif-medium"
-                android:paddingHorizontal="8dp"
-                android:paddingVertical="4dp"
-                android:text="Institusi"
-                android:textColor="#1D5EFF"
-                android:textSize="11sp"
-                android:textStyle="bold" />
-
-            <View
-                android:layout_width="0dp"
-                android:layout_height="0dp"
-                android:layout_weight="1" />
-
-            <TextView
-                android:id="@+id/tvPeserta"
+                android:id="@+id/tvPertemuan"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:fontFamily="sans-serif"
                 android:textColor="#7186A5"
-                android:textSize="12sp"
-                tools:text="32 peserta" />
+                android:textSize="11sp"
+                tools:text="Pertemuan 2" />
+
+            <TextView
+                android:id="@+id/tvJadwal"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:fontFamily="sans-serif"
+                android:textColor="#7186A5"
+                android:textSize="11sp"
+                tools:text="🕒 Besok, 10:00" />
         </LinearLayout>
 
     </LinearLayout>

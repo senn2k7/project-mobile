@@ -58,9 +58,9 @@ class KelasPelajarInstitusiActivity : AppCompatActivity() {
 
     private fun setupRecyclerView() {
         rvKelasPelajar.layoutManager = LinearLayoutManager(this)
-        adapter = PelajarKelasAdapter { kelas ->
+        adapter = PelajarKelasAdapter { item ->
             val intent = Intent(this, DetailKelasPelajarInstitusiActivity::class.java).apply {
-                putExtra(DetailKelasPelajarInstitusiActivity.EXTRA_KELAS_ID, kelas.id)
+                putExtra(DetailKelasPelajarInstitusiActivity.EXTRA_KELAS_ID, item.id)
                 putExtra(PilihPeranActivity.EXTRA_ROLE, PilihPeranActivity.ROLE_PELAJAR)
                 putExtra(ModePembelajaranActivity.EXTRA_MODE_PEMBELAJARAN, ModePembelajaranActivity.MODE_INSTITUSI)
             }
@@ -78,13 +78,14 @@ class KelasPelajarInstitusiActivity : AppCompatActivity() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 kelasRepo.getKelasDiikuti(query, "pelajar_me").collectLatest { list ->
-                    if (list.isEmpty()) {
+                    val uiModels = list.keUiModel(kelasRepo)
+                    if (uiModels.isEmpty()) {
                         rvKelasPelajar.visibility = View.GONE
                         tvEmpty.visibility = View.VISIBLE
                     } else {
                         rvKelasPelajar.visibility = View.VISIBLE
                         tvEmpty.visibility = View.GONE
-                        adapter.submitList(list)
+                        adapter.submitList(uiModels)
                     }
                 }
             }
