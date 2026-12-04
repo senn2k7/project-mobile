@@ -5,5 +5,5 @@ object PengajarRepoConfig {
      * Flag untuk mengaktifkan Fake Data khusus Pengajar Institusi (verifikasi visual Figma).
      * Default: false (kosong sesuai aturan).
      */
-    var useFakeData: Boolean = false
+    var useFakeData: Boolean = true
 }

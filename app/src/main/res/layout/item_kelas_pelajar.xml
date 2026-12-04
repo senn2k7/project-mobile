@@ -4,9 +4,9 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="12dp"
+    android:layout_marginBottom="10dp"
     app:cardBackgroundColor="@color/white"
-    app:cardCornerRadius="16dp"
+    app:cardCornerRadius="12dp"
     app:cardElevation="1dp"
     app:strokeColor="#DCE7F4"
     app:strokeWidth="1dp">
@@ -15,7 +15,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="16dp">
+        android:padding="12dp">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -25,14 +25,14 @@
 
             <FrameLayout
                 android:id="@+id/flIconContainer"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
+                android:layout_width="42dp"
+                android:layout_height="42dp"
                 android:background="@drawable/bg_stat_blue">
 
                 <ImageView
                     android:id="@+id/ivKelasIcon"
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
                     android:layout_gravity="center"
                     android:contentDescription="@string/app_name"
                     android:src="@drawable/ic_book"
@@ -65,6 +65,88 @@
                     android:textColor="#7186A5"
                     android:textSize="12sp"
                     tools:text="Dr. Budi Santoso" />
+
+                <!-- Progress Bar Row -->
+                <LinearLayout
+                    android:id="@+id/layoutProgress"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <ProgressBar
+                        android:id="@+id/pbPengumpulan"
+                        style="?android:attr/progressBarStyleHorizontal"
+                        android:layout_width="0dp"
+                        android:layout_height="4dp"
+                        android:layout_weight="1"
+                        android:max="100"
+                        android:progress="65"
+                        android:progressDrawable="@drawable/bg_progress_bar" />
+
+                    <TextView
+                        android:id="@+id/tvPersen"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:fontFamily="sans-serif-medium"
+                        android:textColor="#7186A5"
+                        android:textSize="10sp"
+                        tools:text="65%" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/layoutPertemuan"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:layout_width="10dp"
+                        android:layout_height="10dp"
+                        android:contentDescription="@string/app_name"
+                        android:src="@drawable/ic_book"
+                        app:tint="#7186A5" />
+
+                    <TextView
+                        android:id="@+id/tvPertemuan"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="4dp"
+                        android:fontFamily="sans-serif"
+                        android:textColor="#7186A5"
+                        android:textSize="10sp"
+                        tools:text="Pertemuan 2: UI Android" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/layoutJadwal"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:layout_width="10dp"
+                        android:layout_height="10dp"
+                        android:contentDescription="@string/app_name"
+                        android:src="@drawable/ic_clock"
+                        app:tint="#7186A5" />
+
+                    <TextView
+                        android:id="@+id/tvJadwal"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="4dp"
+                        android:fontFamily="sans-serif"
+                        android:textColor="#7186A5"
+                        android:textSize="10sp"
+                        tools:text="Besok, 10:00" />
+                </LinearLayout>
             </LinearLayout>
 
             <ImageView
@@ -75,33 +157,6 @@
                 android:contentDescription="@string/app_name"
                 android:src="@drawable/ic_more_vert"
                 app:tint="#7186A5" />
-        </LinearLayout>
-
-        <!-- Pertemuan & Jadwal Row -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:orientation="vertical">
-
-            <TextView
-                android:id="@+id/tvPertemuan"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="sans-serif"
-                android:textColor="#7186A5"
-                android:textSize="11sp"
-                tools:text="Pertemuan 2" />
-
-            <TextView
-                android:id="@+id/tvJadwal"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:fontFamily="sans-serif"
-                android:textColor="#7186A5"
-                android:textSize="11sp"
-                tools:text="🕒 Besok, 10:00" />
         </LinearLayout>
 
     </LinearLayout>

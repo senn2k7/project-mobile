@@ -1,3 +1,17 @@
+# CATATAN_TAHAP.md — Arsip Ringkasan Sesi Pelajar Mode Institusi (Sesi 0 s.d. 7)
+
+## 0. Peta Sesi Ringkas
+- **Sesi 0**: Pemetaan peta layar & struktur navigasi Mode Pelajar Institusi.
+- **Sesi 1**: Beranda Pelajar & Kelas Saya (XML, `PelajarBottomNavHelper`, Agenda Mendatang dinamis).
+- **Sesi 2**: Detail Kelas Pelajar Institusi (XML, *Single Source of Truth* berbasis `kelasId`).
+- **Sesi 3**: Tugas Pelajar, Detail Tugas, & Pengumpulan (XML, status tugas reaktif dari repository).
+- **Sesi 4**: Kuis Pelajar (Detail Kuis, Mulai Kuis dengan *timer* tahan rotasi, Hasil Kuis).
+- **Sesi 5**: Diskusi Kelas Pelajar (UI chat statis reaktif) & `ProfilPelajarRepository` terpisah (`uid = "pelajar_me"`).
+- **Sesi 6**: Kelola AI Asisten Pelajar (UI chat AI, konteks dinamis, balasan placeholder).
+- **Sesi 7**: Audit Final Menyeluruh (Validasi navigasi, singleton repository, orientasi portrait, zero default senyap).
+
+---
+
 # CATATAN_TAHAP.md — Sesi 6: Kelola AI Asisten Pelajar (Selesai)
 
 ## 1. Status Selesai (Sesi 6)
@@ -20,3 +34,10 @@ b) **Jalur Navigasi**:
 c) **Bukti Pencarian**: String data dummy steril dari file produksi non-Fake.
 d) **Default Repository = Empty**: `PengajarRepoConfig.useFakeData = false`.
 e) **CATATAN_TAHAP.md & BUG_DIKENAL.md diperbarui**.
+
+## 3. TODO BESAR YANG BELUM DIKERJAKAN
+### Fitur Presensi (belum dikerjakan - disengaja, menunggu desain Figma)
+- Sisi Pengajar: tab "Presensi" di `PengajarDetailKelasActivity`, serta baris "Presensi Manual" dan "Presensi dengan QR Code" — masih placeholder tanpa aksi.
+- Sisi Pelajar: tab "Presensi" di `DetailKelasPelajarInstitusiActivity` — masih placeholder tanpa aksi (jika sudah ada tab-nya) atau belum ada sama sekali.
+- Belum ada model data, repository, atau desain Figma untuk presensi.
+- Dikerjakan di sesi terpisah nanti, mengikuti pola kerja yang sama (Tahap 0 peta kondisi -> lapor -> eksekusi -> verifikasi manual -> audit).

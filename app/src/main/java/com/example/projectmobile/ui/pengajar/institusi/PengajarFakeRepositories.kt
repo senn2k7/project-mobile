@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import java.util.Calendar
 import java.util.Locale
 
 class FakePengajarProfilRepository : PengajarProfilRepository {
@@ -29,6 +30,7 @@ class FakeProfilPelajarRepository : ProfilPelajarRepository {
 }
 
 class FakePengajarKelasRepository : PengajarKelasRepository {
+    private val currentTime = System.currentTimeMillis()
     private val allKelas = listOf(
         Kelas(
             id = "1",
@@ -43,7 +45,7 @@ class FakePengajarKelasRepository : PengajarKelasRepository {
             guruId = "teacher_budi",
             deskripsi = "Mata kuliah pengembangan aplikasi Android modern menggunakan Kotlin dan Jetpack.",
             dosenPengampu = "Dr. Budi Santoso",
-            tanggalPertemuan = 1747008000000L,
+            tanggalPertemuan = Calendar.getInstance().apply { timeInMillis = currentTime; add(Calendar.DAY_OF_YEAR, 1); set(Calendar.HOUR_OF_DAY, 10); set(Calendar.MINUTE, 0) }.timeInMillis,
             pertemuanKe = 1
         ),
         Kelas(
@@ -59,7 +61,7 @@ class FakePengajarKelasRepository : PengajarKelasRepository {
             guruId = "teacher_budi",
             deskripsi = "Studi tentang kecerdasan buatan, machine learning, dan sistem pakar.",
             dosenPengampu = "Dr. Rina Wati",
-            tanggalPertemuan = 1747008000000L,
+            tanggalPertemuan = Calendar.getInstance().apply { timeInMillis = currentTime; add(Calendar.DAY_OF_YEAR, 2); set(Calendar.HOUR_OF_DAY, 8); set(Calendar.MINUTE, 0) }.timeInMillis,
             pertemuanKe = 2
         ),
         Kelas(
@@ -75,7 +77,7 @@ class FakePengajarKelasRepository : PengajarKelasRepository {
             guruId = "teacher_budi",
             deskripsi = "Perancangan database relasional, normalisasi, dan SQL tingkat lanjut.",
             dosenPengampu = "Dr. Ahmad Fauzi",
-            tanggalPertemuan = 1747008000000L,
+            tanggalPertemuan = Calendar.getInstance().apply { timeInMillis = currentTime; add(Calendar.DAY_OF_YEAR, 3); set(Calendar.HOUR_OF_DAY, 10); set(Calendar.MINUTE, 0) }.timeInMillis,
             pertemuanKe = 3
         )
     )
@@ -157,8 +159,32 @@ class FakeMateriRepository : MateriRepository {
             kelasId = "1",
             pertemuanKe = 1,
             judul = "Pengenalan Android Studio",
-            deskripsi = "Materi dasar pengenalan lingkungan pengembangan Android Studio.",
-            namaFile = "Modul Pertemuan 1.pdf",
+            deskripsi = "Materi dasar.",
+            namaFile = "Modul 1.pdf",
+            tipeFile = "application/pdf",
+            ukuranByte = 1800000L,
+            url = "",
+            createdAt = System.currentTimeMillis() - 86400000L * 1
+        ),
+        Materi(
+            id = "m2",
+            kelasId = "2",
+            pertemuanKe = 2,
+            judul = "Machine Learning Dasar",
+            deskripsi = "Materi lanjutan.",
+            namaFile = "Modul 2.pdf",
+            tipeFile = "application/pdf",
+            ukuranByte = 1800000L,
+            url = "",
+            createdAt = System.currentTimeMillis() - 86400000L * 1
+        ),
+        Materi(
+            id = "m3",
+            kelasId = "3",
+            pertemuanKe = 3,
+            judul = "Normalisasi Tabel",
+            deskripsi = "Materi basis data.",
+            namaFile = "Modul 3.pdf",
             tipeFile = "application/pdf",
             ukuranByte = 1800000L,
             url = "",
@@ -167,7 +193,7 @@ class FakeMateriRepository : MateriRepository {
     )
 
     override fun materiPerKelas(kelasId: String): Flow<List<Materi>> {
-        return flowOf(materiList.filter { it.kelasId == kelasId || kelasId == "1" })
+        return flowOf(materiList.filter { it.kelasId == kelasId || it.kelasId == "1" })
     }
 
     override suspend fun buatMateri(input: InputMateri): Result<String> {
@@ -188,39 +214,39 @@ class FakeTugasRepository(
             pertemuanKe = 2,
             ikon = "ic_assignment_check",
             tipe = "individu",
-            tenggat = currentTime + 86400000L * 2, // Berlangsung (2 hari lagi)
-            totalPelajar = 25,
+            tenggat = currentTime + 86400000L * 2, // 2 days later (pending)
+            totalPelajar = 28,
             jumlahMengumpulkan = 18,
             status = "dipublikasikan",
             createdAt = currentTime - 86400000L * 3
         ),
         Tugas(
             id = "t2",
-            kelasId = "1",
-            judul = "Analisis Sistem",
-            deskripsi = "Analisis kebutuhan sistem aplikasi mobile untuk studi kasus.",
-            pertemuanKe = 3,
+            kelasId = "2",
+            judul = "Tugas Sistem Cerdas",
+            deskripsi = "Analisis logika.",
+            pertemuanKe = 1,
             ikon = "ic_assignment_check",
-            tipe = "kelompok",
-            tenggat = currentTime - 86400000L * 1, // Selesai (kemarin)
-            totalPelajar = 25,
-            jumlahMengumpulkan = 25,
+            tipe = "individu",
+            tenggat = currentTime - 86400000L * 1, // Past (completed) -> ~40% (13/32)
+            totalPelajar = 32,
+            jumlahMengumpulkan = 13,
             status = "dipublikasikan",
-            createdAt = currentTime - 86400000L * 7
+            createdAt = currentTime - 86400000L * 5
         ),
         Tugas(
             id = "t3",
-            kelasId = "1",
-            judul = "Laporan Basis Data",
-            deskripsi = "Penyusunan ERD dan normalisasi tabel.",
-            pertemuanKe = 4,
+            kelasId = "3",
+            judul = "Tugas Basis Data",
+            deskripsi = "Query SQL.",
+            pertemuanKe = 2,
             ikon = "ic_assignment_check",
             tipe = "individu",
-            tenggat = currentTime + 86400000L * 5,
-            totalPelajar = 25,
-            jumlahMengumpulkan = 5,
+            tenggat = currentTime - 86400000L * 1, // Past (completed) -> ~75% (19/26)
+            totalPelajar = 26,
+            jumlahMengumpulkan = 19,
             status = "dipublikasikan",
-            createdAt = currentTime - 86400000L * 1
+            createdAt = currentTime - 86400000L * 4
         )
     )
 
@@ -236,7 +262,7 @@ class FakeTugasRepository(
     )
 
     override fun tugasPerKelas(kelasId: String, filter: String): Flow<List<Tugas>> {
-        var list = tugasList.filter { it.kelasId == kelasId || kelasId == "1" }
+        var list = tugasList.filter { it.kelasId == kelasId || it.kelasId == "1" }
         if (filter.equals("BERLANGSUNG", ignoreCase = true)) {
             list = list.filter { TaskStatusUtils.hitungStatus(it.tenggat) == "Berlangsung" }
         } else if (filter.equals("SELESAI", ignoreCase = true)) {
@@ -349,7 +375,6 @@ class FakePengumpulanRepository : PengumpulanRepository {
             )
         }
 
-        // 18 sudah mengumpulkan, 7 belum
         val sudahList = allPelajar.take(18).mapIndexed { index, p ->
             Pengumpulan(
                 id = "peng_$index",
@@ -414,7 +439,7 @@ class FakeKuisRepository(
             id = "k1",
             kelasId = "1",
             pertemuanKe = 2,
-            judul = "Kuis Struktur Data",
+            judul = "Sistem Cerdas",
             instruksi = "Kerjakan soal pilihan ganda berikut dengan teliti.",
             durasiMenit = 20,
             nilaiMinimal = 70,

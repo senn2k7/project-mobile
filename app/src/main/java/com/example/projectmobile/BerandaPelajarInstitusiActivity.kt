@@ -2,7 +2,6 @@ package com.example.projectmobile
 
 import android.content.Intent
 import android.graphics.Color
-import android.graphics.Typeface
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
@@ -158,10 +157,10 @@ class BerandaPelajarInstitusiActivity : AppCompatActivity() {
 
                         val agendas = mutableListOf<AgendaUiModel>()
                         for (t in tugasList) {
-                            agendas.add(AgendaUiModel("Tugas: ${t.judul}", FormatTanggal.formatTanpaTahun(t.tenggat), t.tenggat, false))
+                            agendas.add(AgendaUiModel("Tugas: ${t.judul}", formatTanggalDenganTahun(t.tenggat), t.tenggat, false))
                         }
                         for (k in kuisList) {
-                            agendas.add(AgendaUiModel("Kuis: ${k.judul}", FormatTanggal.formatTanpaTahun(k.createdAt + 86400000L * 2), k.createdAt, true))
+                            agendas.add(AgendaUiModel("Kuis: ${k.judul}", formatTanggalDenganTahun(k.tenggat), k.tenggat, true))
                         }
                         agendas.sortedBy { it.timestamp }
                     }.collectLatest { agendaList ->
@@ -176,7 +175,7 @@ class BerandaPelajarInstitusiActivity : AppCompatActivity() {
                             }
                             containerAgendaPreview.addView(emptyAgendaTv)
                         } else {
-                            for (agenda in agendaList.take(3)) {
+                            for (agenda in agendaList.take(2)) {
                                 val card = createAgendaCard(agenda.title, agenda.dateText, agenda.isKuis)
                                 containerAgendaPreview.addView(card)
                             }
@@ -190,37 +189,58 @@ class BerandaPelajarInstitusiActivity : AppCompatActivity() {
     private fun createAgendaCard(title: String, date: String, isKuis: Boolean): View {
         val card = androidx.cardview.widget.CardView(this).apply {
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-                bottomMargin = dp(8)
+                bottomMargin = dp(6)
             }
-            radius = dp(16).toFloat()
-            cardElevation = dp(1).toFloat()
-            setCardBackgroundColor(Color.WHITE)
+            radius = dp(10).toFloat()
+            cardElevation = 0f
+            setCardBackgroundColor(Color.TRANSPARENT)
         }
         val layout = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(14), dp(14), dp(14), dp(14))
+            setPadding(dp(8), 0, dp(8), 0)
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(40))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+                cornerRadius = dp(10).toFloat()
+                setColor(Color.WHITE)
+                setStroke(dp(1), Color.parseColor("#DCE7F4"))
+            }
+        }
+
+        val iconBox = FrameLayout(this).apply {
+            minimumWidth = dp(24)
+            minimumHeight = dp(24)
+            layoutParams = LinearLayout.LayoutParams(dp(24), dp(24))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+                cornerRadius = dp(6).toFloat()
+                setColor(Color.parseColor(if (isKuis) "#168FF6" else "#FF6171"))
+            }
         }
         val icon = ImageView(this).apply {
             setImageResource(if (isKuis) R.drawable.ic_code else R.drawable.ic_description)
-            setColorFilter(if (isKuis) Color.parseColor("#8A5CF5") else Color.parseColor("#FB8C00"))
+            setColorFilter(Color.WHITE)
+            scaleType = ImageView.ScaleType.FIT_CENTER
         }
-        layout.addView(icon, LinearLayout.LayoutParams(dp(24), dp(24)))
+        iconBox.addView(icon, LinearLayout.LayoutParams(dp(12), dp(12)).apply { gravity = Gravity.CENTER })
+        layout.addView(iconBox)
 
         val titleTv = TextView(this).apply {
             text = title
-            textSize = 14f
+            textSize = 11f
             setTextColor(Color.parseColor("#19365F"))
-            setTypeface(null, Typeface.BOLD)
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
         }
-        layout.addView(titleTv, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(12) })
+        layout.addView(titleTv, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(8) })
 
         val dateTv = TextView(this).apply {
             text = date
-            textSize = 12f
+            textSize = 11f
             setTextColor(Color.parseColor("#7186A5"))
         }
-        layout.addView(dateTv)
+        layout.addView(dateTv, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
 
         card.addView(layout)
         return card
