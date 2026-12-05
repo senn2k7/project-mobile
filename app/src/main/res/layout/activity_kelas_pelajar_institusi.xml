@@ -4,160 +4,160 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F5FAFF"
+    android:background="#F7FBFF"
     android:orientation="vertical">
 
-    <!-- Top Bar -->
     <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingHorizontal="16dp"
-        android:paddingTop="16dp"
-        android:paddingBottom="8dp">
-
-        <TextView
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:fontFamily="sans-serif-medium"
-            android:text="Kelas Saya"
-            android:textColor="#19365F"
-            android:textSize="22sp"
-            android:textStyle="bold" />
-    </LinearLayout>
-
-    <!-- Search & Filter Row -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingHorizontal="16dp"
-        android:paddingVertical="8dp">
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="48dp"
-            android:layout_weight="1"
-            android:background="@drawable/bg_search"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingHorizontal="12dp">
-
-            <ImageView
-                android:layout_width="20dp"
-                android:layout_height="20dp"
-                android:contentDescription="@string/app_name"
-                android:src="@drawable/ic_search"
-                app:tint="#7186A5" />
-
-            <EditText
-                android:id="@+id/etSearchKelas"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:layout_marginStart="8dp"
-                android:autofillHints="name"
-                android:background="@null"
-                android:fontFamily="sans-serif"
-                android:hint="Cari kelas..."
-                android:imeOptions="actionSearch"
-                android:inputType="text"
-                android:textColor="#19365F"
-                android:textColorHint="#94A3B8"
-                android:textSize="14sp" />
-        </LinearLayout>
-
-        <ImageView
-            android:id="@+id/btnFilter"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:layout_marginStart="12dp"
-            android:background="@drawable/bg_search"
-            android:contentDescription="@string/app_name"
-            android:padding="12dp"
-            android:src="@drawable/ic_filter"
-            app:tint="#19365F" />
-    </LinearLayout>
-
-    <!-- Filter Chips -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center_horizontal"
-        android:orientation="horizontal"
-        android:paddingHorizontal="16dp"
-        android:paddingVertical="8dp">
-
-        <TextView
-            android:id="@+id/chipSemua"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:background="@drawable/bg_tab_selected"
-            android:fontFamily="sans-serif-medium"
-            android:paddingHorizontal="16dp"
-            android:paddingVertical="8dp"
-            android:text="Semua"
-            android:textColor="@color/white"
-            android:textSize="12sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/chipInstitusi"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
-            android:background="@drawable/bg_tab_unselected"
-            android:fontFamily="sans-serif-medium"
-            android:paddingHorizontal="16dp"
-            android:paddingVertical="8dp"
-            android:text="Institusi"
-            android:textColor="#7186A5"
-            android:textSize="12sp" />
-
-        <TextView
-            android:id="@+id/chipMandiri"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
-            android:background="@drawable/bg_tab_unselected"
-            android:fontFamily="sans-serif-medium"
-            android:paddingHorizontal="16dp"
-            android:paddingVertical="8dp"
-            android:text="Mandiri"
-            android:textColor="#7186A5"
-            android:textSize="12sp" />
-    </LinearLayout>
-
-    <!-- Content Container (fills remaining vertical space to pin bottom nav to bottom) -->
-    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:clipToPadding="false"
-        android:padding="16dp">
+        android:orientation="vertical"
+        android:paddingHorizontal="20dp"
+        android:paddingTop="15dp"
+        android:paddingBottom="10dp">
 
-        <!-- Content RecyclerView -->
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/rvKelasPelajar"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            tools:itemCount="3"
-            tools:listitem="@layout/item_kelas_pelajar" />
-
-        <!-- Empty View -->
+        <!-- Top Title Bar -->
         <TextView
-            android:id="@+id/tvEmpty"
+            android:layout_width="wrap_content"
+            android:layout_height="35dp"
+            android:fontFamily="sans-serif-medium"
+            android:text="Kelas Saya"
+            android:textColor="#19345D"
+            android:textSize="24sp"
+            android:textStyle="bold" />
+
+        <!-- Search & Filter Row -->
+        <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:gravity="center"
-            android:padding="32dp"
-            android:text="Tidak ada kelas ditemukan"
-            android:textColor="#7186A5"
-            android:textSize="14sp"
-            android:visibility="gone" />
-    </FrameLayout>
+            android:layout_height="46dp"
+            android:layout_marginTop="18dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="46dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_kelas_pelajar_search"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="13dp">
+
+                <ImageView
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:contentDescription="@string/app_name"
+                    android:src="@drawable/ic_search"
+                    app:tint="#74869F" />
+
+                <EditText
+                    android:id="@+id/etSearchKelas"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:layout_marginStart="10dp"
+                    android:autofillHints="name"
+                    android:background="@null"
+                    android:fontFamily="sans-serif"
+                    android:hint="Cari kelas..."
+                    android:imeOptions="actionSearch"
+                    android:inputType="text"
+                    android:textColor="#19345D"
+                    android:textColorHint="#74869F"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <ImageView
+                android:id="@+id/btnFilter"
+                android:layout_width="40dp"
+                android:layout_height="44dp"
+                android:layout_marginStart="10dp"
+                android:background="@drawable/bg_kelas_pelajar_filter_btn"
+                android:contentDescription="@string/app_name"
+                android:padding="12dp"
+                android:src="@drawable/ic_filter"
+                app:tint="#165DFF" />
+        </LinearLayout>
+
+        <!-- Filter Chips / Tabs -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="36dp"
+            android:layout_marginTop="18dp"
+            android:gravity="center_horizontal"
+            android:orientation="horizontal"
+            android:weightSum="3">
+
+            <TextView
+                android:id="@+id/chipSemua"
+                android:layout_width="0dp"
+                android:layout_height="36dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_kelas_pelajar_tab_active"
+                android:fontFamily="sans-serif-medium"
+                android:gravity="center"
+                android:text="Semua"
+                android:textColor="@color/white"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/chipInstitusi"
+                android:layout_width="0dp"
+                android:layout_height="36dp"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_kelas_pelajar_tab_inactive"
+                android:fontFamily="sans-serif-medium"
+                android:gravity="center"
+                android:text="Institusi"
+                android:textColor="#74869F"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/chipMandiri"
+                android:layout_width="0dp"
+                android:layout_height="36dp"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_kelas_pelajar_tab_inactive"
+                android:fontFamily="sans-serif-medium"
+                android:gravity="center"
+                android:text="Mandiri"
+                android:textColor="#74869F"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Content Container -->
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="18dp"
+            android:layout_weight="1">
+
+            <!-- Content RecyclerView -->
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvKelasPelajar"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                tools:itemCount="3"
+                tools:listitem="@layout/item_kelas_pelajar" />
+
+            <!-- Empty View -->
+            <TextView
+                android:id="@+id/tvEmpty"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:padding="32dp"
+                android:text="Tidak ada kelas ditemukan"
+                android:textColor="#74869F"
+                android:textSize="13sp"
+                android:visibility="gone" />
+        </FrameLayout>
+
+    </LinearLayout>
 
     <!-- Bottom Nav Container -->
     <FrameLayout

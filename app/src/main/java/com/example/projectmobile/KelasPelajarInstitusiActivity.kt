@@ -77,7 +77,7 @@ class KelasPelajarInstitusiActivity : AppCompatActivity() {
     private fun observeKelas(query: String) {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                kelasRepo.getKelasDiikuti(query, "pelajar_me").collectLatest { list ->
+                kelasRepo.getKelasDiikuti(query, PelajarSession.uid()).collectLatest { list ->
                     val uiModels = list.keUiModel(kelasRepo)
                     if (uiModels.isEmpty()) {
                         rvKelasPelajar.visibility = View.GONE
