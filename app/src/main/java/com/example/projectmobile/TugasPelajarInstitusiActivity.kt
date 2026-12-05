@@ -8,6 +8,7 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -98,25 +99,25 @@ class TugasPelajarInstitusiActivity : AppCompatActivity() {
     }
 
     private fun updateTabUI() {
-        val selectedBg = UiKit.rounded(this, Color.parseColor("#1D5EFF"), 20)
-        val unselectedBg = UiKit.rounded(this, Color.TRANSPARENT, 20)
+        val selectedBg = ContextCompat.getDrawable(this, R.drawable.bg_tugas_pelajar_tab_active)
+        val unselectedBg = ContextCompat.getDrawable(this, R.drawable.bg_tugas_pelajar_tab_inactive)
 
         tabSemua.background = if (currentFilter == "semua") selectedBg else unselectedBg
-        tabSemua.setTextColor(if (currentFilter == "semua") Color.WHITE else Color.parseColor("#7186A5"))
+        tabSemua.setTextColor(if (currentFilter == "semua") Color.WHITE else Color.parseColor("#74869F"))
 
         tabBelum.background = if (currentFilter == "belum") selectedBg else unselectedBg
-        tabBelum.setTextColor(if (currentFilter == "belum") Color.WHITE else Color.parseColor("#7186A5"))
+        tabBelum.setTextColor(if (currentFilter == "belum") Color.WHITE else Color.parseColor("#74869F"))
 
         tabSelesai.background = if (currentFilter == "selesai") selectedBg else unselectedBg
-        tabSelesai.setTextColor(if (currentFilter == "selesai") Color.WHITE else Color.parseColor("#7186A5"))
+        tabSelesai.setTextColor(if (currentFilter == "selesai") Color.WHITE else Color.parseColor("#74869F"))
     }
 
     private fun loadTugas() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 combine(
-                    tugasRepo.tugasUntukPelajar("pelajar_me"),
-                    pengumpulanRepo.getPengumpulanPelajar("pelajar_me")
+                    tugasRepo.tugasUntukPelajar(PelajarSession.uid()),
+                    pengumpulanRepo.getPengumpulanPelajar(PelajarSession.uid())
                 ) { tugasList, pengumpulanList ->
                     val now = System.currentTimeMillis()
                     val items = mutableListOf<TugasItemUi>()
@@ -127,17 +128,17 @@ class TugasPelajarInstitusiActivity : AppCompatActivity() {
                         val nilai = submission?.nilai
                         val isSudahKumpul = submission != null
 
-                        val (statusText, textColor, bgColor, filterGroup) = when {
-                            nilai != null -> Quad("Dinilai ($nilai)", Color.rgb(46, 125, 50), Color.rgb(232, 245, 233), "selesai")
-                            isSudahKumpul -> Quad("Menunggu Penilaian", Color.rgb(255, 152, 0), Color.rgb(255, 243, 224), "selesai")
-                            now > t.tenggat -> Quad("Terlambat", Color.rgb(244, 67, 54), Color.rgb(255, 235, 238), "belum")
-                            else -> Quad("Belum Dikerjakan", Color.rgb(244, 67, 54), Color.rgb(255, 235, 238), "belum")
+                        val (statusText, textColor, bgRes, filterGroup) = when {
+                            nilai != null -> Quad("Dinilai ($nilai)", Color.parseColor("#19B56C"), R.drawable.bg_tugas_pelajar_badge_green, "selesai")
+                            isSudahKumpul -> Quad("Menunggu Penilaian", Color.parseColor("#FFA72C"), R.drawable.bg_tugas_pelajar_badge_orange, "selesai")
+                            now > t.tenggat -> Quad("Terlambat", Color.parseColor("#FF6171"), R.drawable.bg_tugas_pelajar_badge_red, "belum")
+                            else -> Quad("Belum Dikerjakan", Color.parseColor("#FF6171"), R.drawable.bg_tugas_pelajar_badge_red, "belum")
                         }
 
                         if (currentFilter == "semua" || 
                             (currentFilter == "belum" && filterGroup == "belum") ||
                             (currentFilter == "selesai" && filterGroup == "selesai")) {
-                            items.add(TugasItemUi(t, statusText, textColor, bgColor))
+                            items.add(TugasItemUi(t, statusText, textColor, bgRes))
                         }
                     }
                     items

@@ -4,6 +4,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
@@ -14,7 +15,7 @@ data class TugasItemUi(
     val tugas: Tugas,
     val statusText: String,
     val statusTextColor: Int,
-    val statusBgColor: Int
+    val statusBgRes: Int
 )
 
 class PelajarTugasAdapter(
@@ -44,10 +45,10 @@ class PelajarTugasAdapter(
         fun bind(item: TugasItemUi, onItemClick: (Tugas) -> Unit) {
             tvJudulTugas.text = item.tugas.judul
             tvMataKuliah.text = "Pemrograman Mobile"
-            tvDeadline.text = "🕒 ${FormatTanggal.formatLengkap(item.tugas.tenggat)}"
+            tvDeadline.text = FormatTanggal.formatLengkap(item.tugas.tenggat)
             tvStatusChip.text = item.statusText
             tvStatusChip.setTextColor(item.statusTextColor)
-            tvStatusChip.background = UiKit.rounded(itemView.context, item.statusBgColor, 8)
+            tvStatusChip.background = ContextCompat.getDrawable(itemView.context, item.statusBgRes)
 
             itemView.setOnClickListener { onItemClick(item.tugas) }
         }

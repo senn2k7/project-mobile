@@ -4,123 +4,135 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F5FAFF"
+    android:background="#F7FBFF"
     android:orientation="vertical">
 
-    <!-- Top Bar -->
+    <!-- App Bar (Height 54dp, Padding 0 20dp, Gap 16dp) -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="54dp"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingHorizontal="16dp"
-        android:paddingTop="16dp"
-        android:paddingBottom="8dp">
+        android:paddingHorizontal="20dp">
 
         <ImageView
             android:id="@+id/btnBack"
-            android:layout_width="28dp"
-            android:layout_height="28dp"
+            android:layout_width="22dp"
+            android:layout_height="22dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/app_name"
             android:src="@drawable/ic_back"
-            app:tint="#19365F" />
+            app:tint="#19345D" />
 
         <TextView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
+            android:layout_marginStart="16dp"
             android:layout_weight="1"
             android:fontFamily="sans-serif-medium"
             android:text="Tugas"
-            android:textColor="#19365F"
+            android:textColor="#19345D"
             android:textSize="18sp"
             android:textStyle="bold" />
 
         <ImageView
             android:id="@+id/btnMenu"
-            android:layout_width="28dp"
-            android:layout_height="28dp"
+            android:layout_width="22dp"
+            android:layout_height="22dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/app_name"
             android:src="@drawable/ic_more_vert"
-            app:tint="#19365F" />
+            app:tint="#74869F" />
     </LinearLayout>
 
-    <!-- Filter Tabs (Semua, Belum Dikerjakan, Selesai) -->
     <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center_horizontal"
-        android:orientation="horizontal"
-        android:paddingHorizontal="16dp"
-        android:paddingVertical="8dp">
-
-        <TextView
-            android:id="@+id/tabSemua"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:background="@drawable/bg_tab_selected"
-            android:fontFamily="sans-serif-medium"
-            android:gravity="center"
-            android:paddingVertical="8dp"
-            android:text="Semua"
-            android:textColor="@color/white"
-            android:textSize="12sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/tabBelum"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:layout_weight="1"
-            android:background="@drawable/bg_tab_unselected"
-            android:fontFamily="sans-serif-medium"
-            android:gravity="center"
-            android:paddingVertical="8dp"
-            android:text="Belum Dikerjakan"
-            android:textColor="#7186A5"
-            android:textSize="12sp" />
-
-        <TextView
-            android:id="@+id/tabSelesai"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:layout_weight="1"
-            android:background="@drawable/bg_tab_unselected"
-            android:fontFamily="sans-serif-medium"
-            android:gravity="center"
-            android:paddingVertical="8dp"
-            android:text="Selesai"
-            android:textColor="#7186A5"
-            android:textSize="12sp" />
-    </LinearLayout>
-
-    <!-- RecyclerView Tugas -->
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/rvTugasPelajar"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:clipToPadding="false"
-        android:padding="16dp"
-        tools:itemCount="3"
-        tools:listitem="@layout/item_tugas_pelajar_institusi" />
+        android:orientation="vertical"
+        android:paddingHorizontal="20dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="26dp">
 
-    <!-- Empty View -->
-    <TextView
-        android:id="@+id/tvEmpty"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center"
-        android:padding="32dp"
-        android:text="Tidak ada tugas"
-        android:textColor="#7186A5"
-        android:textSize="14sp"
-        android:visibility="gone" />
+        <!-- Filter Tabs (Semua, Belum Dikerjakan, Selesai) -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="36dp"
+            android:gravity="center_horizontal"
+            android:orientation="horizontal"
+            android:weightSum="3">
+
+            <TextView
+                android:id="@+id/tabSemua"
+                android:layout_width="0dp"
+                android:layout_height="36dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_tugas_pelajar_tab_active"
+                android:fontFamily="sans-serif-medium"
+                android:gravity="center"
+                android:text="Semua"
+                android:textColor="@color/white"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tabBelum"
+                android:layout_width="0dp"
+                android:layout_height="36dp"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_tugas_pelajar_tab_inactive"
+                android:fontFamily="sans-serif-medium"
+                android:gravity="center"
+                android:text="Belum Dikerjakan"
+                android:textColor="#74869F"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tabSelesai"
+                android:layout_width="0dp"
+                android:layout_height="36dp"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_tugas_pelajar_tab_inactive"
+                android:fontFamily="sans-serif-medium"
+                android:gravity="center"
+                android:text="Selesai"
+                android:textColor="#74869F"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Content Area -->
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="22dp"
+            android:layout_weight="1">
+
+            <!-- RecyclerView Tugas -->
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvTugasPelajar"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                tools:itemCount="3"
+                tools:listitem="@layout/item_tugas_pelajar_institusi" />
+
+            <!-- Empty View -->
+            <TextView
+                android:id="@+id/tvEmpty"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:padding="32dp"
+                android:text="Tidak ada tugas"
+                android:textColor="#74869F"
+                android:textSize="13sp"
+                android:visibility="gone" />
+        </FrameLayout>
+
+    </LinearLayout>
 
     <!-- Bottom Nav Container -->
     <FrameLayout
