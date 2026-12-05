@@ -9,7 +9,6 @@ import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.DrawableCompat
-import com.example.projectmobile.ui.pengajar.institusi.FormatTanggal
 import com.example.projectmobile.ui.pengajar.institusi.KelasRepository
 import com.example.projectmobile.ui.pengajar.institusi.MateriRepository
 import com.example.projectmobile.ui.pengajar.institusi.PengajarKelas
@@ -99,7 +98,8 @@ fun formatJadwalRelatif(context: android.content.Context, timestamp: Long): Stri
                 val daySdf = SimpleDateFormat("EEEE", Locale("id", "ID"))
                 "${daySdf.format(Date(timestamp))}, $timeStr"
             } else {
-                FormatTanggal.formatTanpaTahun(timestamp)
+                val dateSdf = SimpleDateFormat("dd MMM", Locale("id", "ID"))
+                "${dateSdf.format(Date(timestamp))}, $timeStr"
             }
         }
     }

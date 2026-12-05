@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.View
 import android.widget.ImageView
@@ -13,14 +14,20 @@ import android.widget.Toast
 
 object PelajarBottomNavHelper {
     fun create(activity: Activity, activeTab: String): View {
+        val topBorderBg = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            setColor(Color.WHITE)
+            setStroke(activity.px(1), Color.parseColor("#E1EAF4"))
+        }
+
         val container = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
-            setBackgroundColor(Color.WHITE)
+            background = topBorderBg
             gravity = Gravity.CENTER_VERTICAL
-            elevation = 8f
+            setPadding(activity.px(14), activity.px(10), activity.px(14), activity.px(10))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
-                activity.px(64)
+                activity.px(70)
             )
         }
 
@@ -35,8 +42,8 @@ object PelajarBottomNavHelper {
             Triple("Profil", R.drawable.ic_person, ProfilMenuActivity::class.java)
         )
 
-        val activeColor = Color.parseColor("#1D5EFF")
-        val inactiveColor = Color.parseColor("#7186A5")
+        val activeColor = Color.parseColor("#165DFF")
+        val inactiveColor = Color.parseColor("#74869F")
 
         for ((title, iconRes, targetClass) in tabs) {
             val isActive = title.equals(activeTab, ignoreCase = true)
@@ -83,8 +90,8 @@ object PelajarBottomNavHelper {
                 textSize = 10f
                 setTextColor(color)
                 gravity = Gravity.CENTER
-                setPadding(0, activity.px(2), 0, 0)
-                if (isActive) setTypeface(null, Typeface.BOLD)
+                setPadding(0, activity.px(5), 0, 0)
+                if (isActive) setTypeface(null, Typeface.BOLD) else setTypeface(null, Typeface.NORMAL)
             }
             tabLayout.addView(textView)
 

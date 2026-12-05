@@ -2,7 +2,7 @@
     <string name="app_name">TemanStudi</string>
     <string name="halo_sapaan">Halo, %s! 👋</string>
     <string name="pertemuan_format">Pertemuan %d</string>
-    <string name="pertemuan_topik_format">Pertemuan %d: %s</string>
+    <string name="pertemuan_topik_format">Pertemuan %1$d: %2$s</string>
     <string name="persen_format">%d%%</string>
     <string name="hari_ini">Hari ini</string>
     <string name="besok">Besok</string>
@@ -15,10 +15,13 @@
     <string name="stat_pelajar">Pelajar</string>
     <string name="kelas_saya_title">Kelas Saya</string>
     <string name="lihat_semua">Lihat Semua ›</string>
+    <string name="lihat_semua_pelajar">Lihat Semua ›</string>
     <string name="tab_semua">Semua</string>
     <string name="tab_institusi">Institusi</string>
     <string name="tab_semester">Semester ▾</string>
     <string name="empty_belum_ada_kelas">Belum ada kelas</string>
     <string name="empty_kelas_tidak_ditemukan">Kelas tidak ditemukan</string>
     <string name="empty_kelas_subtitle">Kelas yang Anda ampu akan muncul di sini.</string>
+    <string name="msg_kelas_tidak_ditemukan">Kelas tidak ditemukan</string>
+    <string name="msg_kuis_tidak_ditemukan">Kuis tidak ditemukan</string>
 </resources>

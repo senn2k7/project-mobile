@@ -115,7 +115,7 @@ class BerandaPelajarInstitusiActivity : AppCompatActivity() {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 // 1. Load Kelas
                 launch {
-                    kelasRepo.getKelasDiikuti("", "pelajar_me").collectLatest { list ->
+                    kelasRepo.getKelasDiikuti("", PelajarSession.uid()).collectLatest { list ->
                         tvStatKelas.text = list.size.toString()
 
                         containerKelasPreview.removeAllViews()
@@ -149,8 +149,8 @@ class BerandaPelajarInstitusiActivity : AppCompatActivity() {
                 // 2. Load Tugas & Kuis for Stats & Agenda
                 launch {
                     combine(
-                        tugasRepo.tugasMendatang("pelajar_me"),
-                        kuisRepo.kuisMendatang("pelajar_me")
+                        tugasRepo.tugasMendatang(PelajarSession.uid()),
+                        kuisRepo.kuisMendatang(PelajarSession.uid())
                     ) { tugasList, kuisList ->
                         tvStatTugas.text = tugasList.size.toString()
                         tvStatKuis.text = kuisList.size.toString()
