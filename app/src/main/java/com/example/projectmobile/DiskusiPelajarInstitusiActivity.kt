@@ -34,8 +34,8 @@ class DiskusiPelajarInstitusiActivity : AppCompatActivity() {
     private lateinit var adapter: PelajarDiskusiAdapter
 
     private var kelasId: String = ""
-    private var currentPelajarId: String = "pelajar_me"
-    private var currentNamaPelajar: String = "Andi Pratama"
+    private var currentPelajarId: String = ""
+    private var currentNamaPelajar: String = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -45,10 +45,15 @@ class DiskusiPelajarInstitusiActivity : AppCompatActivity() {
         kelasId = intent.getStringExtra(EXTRA_KELAS_ID) ?: ""
 
         if (kelasId.isBlank()) {
-            Toast.makeText(this, "Kelas tidak ditemukan", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.msg_kelas_tidak_ditemukan), Toast.LENGTH_SHORT).show()
             finish()
             return
         }
+
+        val role = intent.getStringExtra(PilihPeranActivity.EXTRA_ROLE) ?: PilihPeranActivity.ROLE_PELAJAR
+        val mode = intent.getStringExtra(ModePembelajaranActivity.EXTRA_MODE_PEMBELAJARAN) ?: ModePembelajaranActivity.MODE_INSTITUSI
+        currentPelajarId = PelajarSession.uid()
+        currentNamaPelajar = PelajarSession.nama(this, role, mode)
 
         setContentView(R.layout.activity_diskusi_pelajar_institusi)
 

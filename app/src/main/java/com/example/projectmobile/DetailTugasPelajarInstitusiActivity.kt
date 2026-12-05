@@ -100,7 +100,7 @@ class DetailTugasPelajarInstitusiActivity : AppCompatActivity() {
             }
 
             lifecycleScope.launch {
-                val result = pengumpulanRepo.kumpulkanTugas(tugasId, "pelajar_me", jawabanText, attachedFile)
+                val result = pengumpulanRepo.kumpulkanTugas(tugasId, PelajarSession.uid(), jawabanText, attachedFile)
                 if (result.isSuccess) {
                     val role = intent.getStringExtra(PilihPeranActivity.EXTRA_ROLE) ?: PilihPeranActivity.ROLE_PELAJAR
                     val mode = intent.getStringExtra(ModePembelajaranActivity.EXTRA_MODE_PEMBELAJARAN) ?: ModePembelajaranActivity.MODE_INSTITUSI
