@@ -6,30 +6,37 @@
     android:layout_height="wrap_content"
     android:layout_marginBottom="8dp"
     app:cardBackgroundColor="@color/white"
-    app:cardCornerRadius="12dp"
-    app:cardElevation="1dp"
-    app:strokeColor="#DCE7F4"
-    app:strokeWidth="1dp">
+    app:cardCornerRadius="10dp"
+    app:cardElevation="0dp">
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="56dp"
+        android:background="@drawable/bg_detail_kelas_pelajar_file_card"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:padding="12dp">
+        android:padding="10dp">
 
-        <ImageView
-            android:id="@+id/ivFileIcon"
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            android:contentDescription="@string/app_name"
-            android:src="@drawable/ic_description"
-            app:tint="#E53935" />
+        <FrameLayout
+            android:id="@+id/flFileIconContainer"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="@drawable/bg_beranda_pelajar_agenda_task">
+
+            <ImageView
+                android:id="@+id/ivFileIcon"
+                android:layout_width="19dp"
+                android:layout_height="19dp"
+                android:layout_gravity="center"
+                android:contentDescription="@string/app_name"
+                android:src="@drawable/ic_description"
+                app:tint="@color/white" />
+        </FrameLayout>
 
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
+            android:layout_marginStart="10dp"
             android:layout_weight="1"
             android:orientation="vertical">
 
@@ -37,20 +44,21 @@
                 android:id="@+id/tvNamaFile"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="sans-serif-medium"
-                android:textColor="#19365F"
-                android:textSize="13sp"
-                android:textStyle="bold"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif"
+                android:maxLines="1"
+                android:textColor="#19345D"
+                android:textSize="11sp"
                 tools:text="Panduan Android Studio.pdf" />
 
             <TextView
                 android:id="@+id/tvUkuranFile"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
+                android:layout_marginTop="3dp"
                 android:fontFamily="sans-serif"
-                android:textColor="#7186A5"
-                android:textSize="11sp"
+                android:textColor="#74869F"
+                android:textSize="10sp"
                 tools:text="2.5 MB" />
         </LinearLayout>
 
@@ -59,9 +67,9 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:fontFamily="sans-serif-medium"
-            android:text="Buka"
-            android:textColor="#1D5EFF"
-            android:textSize="13sp"
-            android:textStyle="bold" />
+            android:textColor="#165DFF"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            tools:text="Buka" />
     </LinearLayout>
 </androidx.cardview.widget.CardView>

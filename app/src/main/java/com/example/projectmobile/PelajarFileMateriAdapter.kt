@@ -1,8 +1,11 @@
 package com.example.projectmobile
 
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.recyclerview.widget.DiffUtil
@@ -33,6 +36,7 @@ class PelajarFileMateriAdapter(
     class ViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         private val tvNamaFile: TextView = itemView.findViewById(R.id.tvNamaFile)
         private val tvUkuranFile: TextView = itemView.findViewById(R.id.tvUkuranFile)
+        private val flFileIconContainer: FrameLayout = itemView.findViewById(R.id.flFileIconContainer)
         private val ivFileIcon: ImageView = itemView.findViewById(R.id.ivFileIcon)
         private val btnActionFile: TextView = itemView.findViewById(R.id.btnActionFile)
 
@@ -43,7 +47,15 @@ class PelajarFileMateriAdapter(
 
             val iconInfo = FileIconMapper.getInfo(fileName, materi.tipeFile)
             ivFileIcon.setImageResource(iconInfo.iconRes)
-            ivFileIcon.setColorFilter(iconInfo.backgroundColor)
+            ivFileIcon.setColorFilter(Color.WHITE)
+
+            val density = itemView.resources.displayMetrics.density
+            val bg = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = 10f * density
+                setColor(iconInfo.backgroundColor)
+            }
+            flFileIconContainer.background = bg
 
             btnActionFile.text = if (materi.url.isNotBlank()) "Buka" else "Unduh"
 
