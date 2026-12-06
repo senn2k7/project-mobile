@@ -27,6 +27,7 @@ class DetailKelasPelajarActivity : AppCompatActivity() {
     private lateinit var mode: String
     private var info: ClassInfo? = null
     private var isLeaving = false
+    private var mandiriMeetings: List<Meeting>? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -43,7 +44,24 @@ class DetailKelasPelajarActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         val c = info ?: return
-        setContentView(build(c))
+
+        if (c.type == ClassStore.TYPE_MANDIRI) {
+            FirebaseManager.getClassMaterials(
+                classCode = c.code,
+                onSuccess = { meetings ->
+                    mandiriMeetings = meetings
+                    setContentView(build(c))
+                },
+                onFailure = { message ->
+                    UiKit.toast(this, message)
+                    if (mandiriMeetings != null) {
+                        setContentView(build(c))
+                    }
+                }
+            )
+        } else {
+            setContentView(build(c))
+        }
     }
 
     private fun build(c: ClassInfo): View {
@@ -221,7 +239,7 @@ class DetailKelasPelajarActivity : AppCompatActivity() {
     }
 
     private fun buildMandiri(c: ClassInfo): View {
-        val meetingList = ClassStore.meetings(this, c)
+        val meetingList = mandiriMeetings ?: emptyList()
         val materialCount = meetingList.sumOf { it.materials }
         val taskCount = TaskStore.countFor(this, c.code)
         val quizCount = QuizStore.countFor(this, c.code)
@@ -338,7 +356,11 @@ class DetailKelasPelajarActivity : AppCompatActivity() {
         content.addView(codeCard, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 12))
 
         // ---------------- Progres belajar ----------------
-        val progress = ClassStore.progress(this, c)
+        val completedMeetings = meetingList.count {
+            ClassStore.isDone(this, c.code, it.number)
+        }
+        val progress = if (meetingList.isEmpty()) 0
+            else completedMeetings * 100 / meetingList.size
         val progCard = UiKit.card(this).apply { setPadding(px(16), px(14), px(16), px(16)) }
         val progRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         progRow.addView(UiKit.tv(this, "Progres Belajar", 14f, UiKit.NAVY, true), UiKit.params(this, 0, UiKit.WRAP, weight = 1f))
@@ -404,15 +426,30 @@ class DetailKelasPelajarActivity : AppCompatActivity() {
             content.addView(empty)
         }
         for (m in meetingList) {
-            content.addView(meetingCardMandiri(c, m), UiKit.params(this, UiKit.MATCH, UiKit.WRAP, bottom = 10))
+            content.addView(
+                meetingCardMandiri(c, m, meetingList),
+                UiKit.params(this, UiKit.MATCH, UiKit.WRAP, bottom = 10)
+            )
         }
 
         root.addView(scroll, UiKit.scrollParams())
         return root
     }
 
-    private fun meetingCardMandiri(c: ClassInfo, m: Meeting): View {
-        val status = ClassStore.statusOf(this, c, m)
+    private fun meetingCardMandiri(
+        c: ClassInfo,
+        m: Meeting,
+        meetingList: List<Meeting>
+    ): View {
+        val isCompleted = ClassStore.isDone(this, c.code, m.number)
+        val firstOpen = meetingList.firstOrNull {
+            !ClassStore.isDone(this, c.code, it.number)
+        }
+        val status = when {
+            isCompleted -> "Selesai"
+            firstOpen?.number == m.number -> "Sedang"
+            else -> "Belum"
+        }
         val card = UiKit.card(this).apply {
             setPadding(px(14), px(14), px(14), px(14))
             isClickable = true

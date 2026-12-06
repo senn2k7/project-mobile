@@ -87,7 +87,7 @@ object ClassCards {
         val navy = UiKit.NAVY
         val blue = UiKit.PRIMARY
 
-        val nPeserta = TeacherClassStore.participantCount(activity, c.code)
+        val nPeserta = c.participantCount
         val nMateri = TeacherClassStore.materials(activity, c.code).size
         val nTugas = TeacherClassStore.tasks(activity, c.code).size
         val nKuis = QuizStore.quizzes(activity, c.code).size

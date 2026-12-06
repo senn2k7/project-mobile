@@ -132,6 +132,32 @@ object FirebaseAuthManager {
             }
     }
 
+    fun getIdToken(
+        onSuccess: (String) -> Unit,
+        onFailure: (String) -> Unit
+    ) {
+        val user = auth.currentUser
+
+        if (user == null) {
+            onFailure("Pengguna belum login.")
+            return
+        }
+
+        user.getIdToken(false)
+            .addOnSuccessListener { result ->
+                val token = result.token
+
+                if (!token.isNullOrBlank()) {
+                    onSuccess(token)
+                } else {
+                    onFailure("Firebase ID Token tidak tersedia.")
+                }
+            }
+            .addOnFailureListener { error ->
+                onFailure(error.message ?: "Gagal mengambil Firebase ID Token.")
+            }
+    }
+
     fun signOut() {
         auth.signOut()
     }

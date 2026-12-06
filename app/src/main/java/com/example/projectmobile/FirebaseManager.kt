@@ -500,7 +500,8 @@ object FirebaseManager {
                             capacity = document.getLong("capacity")?.toInt()
                                 ?: TeacherClassStore.CAPACITY_DEFAULT,
                             createdAt = createdAt,
-                            ownerUid = uid
+                            ownerUid = uid,
+                            participantCount = document.getLong("participantCount")?.toInt() ?: 0
                         )
                     }
                 }.sortedByDescending { it.createdAt }
@@ -961,6 +962,121 @@ object FirebaseManager {
                 error.message ?: "Gagal keluar dari kelas."
             )
         }
+    }
+
+
+    /**
+     * Mengambil materi kelas mandiri dari Firestore.
+     */
+    /**
+     * Mengambil materi pengajar dari Firestore sebagai TeacherMaterial.
+     */
+    fun getTeacherMaterials(
+        classCode: String,
+        onSuccess: (List<TeacherMaterial>) -> Unit,
+        onFailure: (String) -> Unit
+    ) {
+        val normalizedCode = classCode.trim().uppercase()
+
+        if (normalizedCode.isBlank()) {
+            onFailure("Kode kelas tidak valid.")
+            return
+        }
+
+        db.collection("kelas_mandiri")
+            .document(normalizedCode)
+            .collection("materi")
+            .get()
+            .addOnSuccessListener { snapshot ->
+                val materials = snapshot.documents.mapNotNull { document ->
+                    val title = document.getString("title").orEmpty()
+                    val meeting = document.getLong("meeting")?.toInt() ?: 0
+
+                    if (title.isBlank() || meeting <= 0) {
+                        return@mapNotNull null
+                    }
+
+                    val createdAt = document.getTimestamp("createdAt")
+                        ?.toDate()?.time
+                        ?: document.getLong("createdAt")
+                        ?: 0L
+
+                    TeacherMaterial(
+                        id = document.getString("id") ?: document.id,
+                        classCode = normalizedCode,
+                        title = title,
+                        description = document.getString("description").orEmpty(),
+                        fileName = document.getString("fileName").orEmpty(),
+                        createdAt = createdAt,
+                        meeting = meeting,
+                        filePath = document.getString("filePath").orEmpty(),
+                        mimeType = document.getString("mimeType").orEmpty(),
+                        fileSize = document.getLong("fileSize") ?: 0L
+                    )
+                }.sortedBy { it.meeting }
+
+                onSuccess(materials)
+            }
+            .addOnFailureListener { error ->
+                onFailure(error.message ?: "Gagal mengambil materi pengajar dari server.")
+            }
+    }
+
+    fun getClassMaterials(
+        classCode: String,
+        onSuccess: (List<Meeting>) -> Unit,
+        onFailure: (String) -> Unit
+    ) {
+        val normalizedCode = classCode.trim().uppercase()
+
+        if (normalizedCode.isBlank()) {
+            onFailure("Kode kelas tidak valid.")
+            return
+        }
+
+        db.collection("kelas_mandiri")
+            .document(normalizedCode)
+            .collection("materi")
+            .get()
+            .addOnSuccessListener { snapshot ->
+                val meetings = snapshot.documents.mapNotNull { document ->
+                    val number = document.getLong("meeting")?.toInt()
+                        ?: return@mapNotNull null
+                    val title = document.getString("title").orEmpty()
+
+                    if (number <= 0 || title.isBlank()) {
+                        return@mapNotNull null
+                    }
+
+                    val createdAt = document.getTimestamp("createdAt")
+                        ?.toDate()?.time
+                        ?: document.getLong("createdAt")
+                        ?: 0L
+
+                    Meeting(
+                        number = number,
+                        title = title,
+                        materials = 1,
+                        date = if (createdAt > 0L) {
+                            TeacherClassStore.formatDate(createdAt)
+                        } else {
+                            "Tanggal tidak tersedia"
+                        },
+                        description = document.getString("description").orEmpty(),
+                        fileName = document.getString("fileName").orEmpty(),
+                        custom = true,
+                        materialId = document.getString("id") ?: document.id,
+                        filePath = document.getString("filePath").orEmpty(),
+                        mimeType = document.getString("mimeType").orEmpty(),
+                        fileSize = document.getLong("fileSize") ?: 0L
+                    )
+                }.sortedBy { it.number }
+
+                onSuccess(meetings)
+            }
+            .addOnFailureListener { error ->
+                onFailure(error.message ?: "Gagal mengambil materi kelas dari server.")
+            }
     }
 
 }

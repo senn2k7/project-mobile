@@ -22,7 +22,11 @@ data class Meeting(
     val date: String,
     val description: String = "",
     val fileName: String = "",
-    val custom: Boolean = false
+    val custom: Boolean = false,
+    val materialId: String = "",
+    val filePath: String = "",
+    val mimeType: String = "",
+    val fileSize: Long = 0L
 )
 
 /**

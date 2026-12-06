@@ -36,9 +36,84 @@ class KelolaKelasActivity : AppCompatActivity() {
         outState.putString(STATE_TAB, tab)
     }
 
+    private var cloudLoadRequest = 0
+
     override fun onResume() {
         super.onResume()
-        render()
+        loadCloudData()
+    }
+
+    private fun loadCloudData() {
+        val requestId = ++cloudLoadRequest
+        val cachedClass = TeacherClassStore.byCode(this, code)
+
+        // Tampilkan cache lebih dahulu agar halaman tidak terasa kosong.
+        if (cachedClass != null) render()
+
+        FirebaseManager.getTeacherClasses(
+            onSuccess = { classes ->
+                runOnUiThread {
+                    if (requestId != cloudLoadRequest || isFinishing || isDestroyed) {
+                        return@runOnUiThread
+                    }
+
+                    TeacherClassStore.replaceWithCloud(this, classes)
+
+                    val cloudClass = classes.firstOrNull {
+                        it.code.equals(code, ignoreCase = true)
+                    }
+
+                    if (cloudClass == null) {
+                        UiKit.toast(this, "Kelas tidak ditemukan pada akun pengajar ini.")
+                        finish()
+                        return@runOnUiThread
+                    }
+
+                    FirebaseManager.getTeacherMaterials(
+                        classCode = code,
+                        onSuccess = { materials ->
+                            runOnUiThread {
+                                if (requestId != cloudLoadRequest || isFinishing || isDestroyed) {
+                                    return@runOnUiThread
+                                }
+
+                                TeacherClassStore.replaceMaterialsWithCloud(
+                                    this,
+                                    code,
+                                    materials
+                                )
+                                render()
+                            }
+                        },
+                        onFailure = { message ->
+                            runOnUiThread {
+                                if (requestId != cloudLoadRequest || isFinishing || isDestroyed) {
+                                    return@runOnUiThread
+                                }
+
+                                render()
+                                UiKit.toast(this, "Materi belum dapat diperbarui: $message")
+                            }
+                        }
+                    )
+                }
+            },
+            onFailure = { message ->
+                runOnUiThread {
+                    if (requestId != cloudLoadRequest || isFinishing || isDestroyed) {
+                        return@runOnUiThread
+                    }
+
+                    if (cachedClass != null) {
+                        render()
+                        UiKit.toast(this, "Menggunakan cache lokal: $message")
+                    } else {
+                        UiKit.toast(this, message)
+                        finish()
+                    }
+                }
+            }
+        )
     }
 
     private fun render() {
@@ -108,7 +183,7 @@ class KelolaKelasActivity : AppCompatActivity() {
 
     /** Kartu kapasitas terisi (bar) bila kapasitas dibatasi. */
     private fun capacityBlock(c: TeacherClass): View {
-        val n = TeacherClassStore.participantCount(this, c.code)
+        val n = c.participantCount
         val unlimited = TeacherClassStore.isUnlimited(c.capacity)
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val row = LinearLayout(this).apply {
@@ -221,7 +296,7 @@ class KelolaKelasActivity : AppCompatActivity() {
         // ---------------- Ringkasan angka ----------------
         val statsCard = UiKit.card(this).apply { setPadding(px(12), px(14), px(12), px(14)) }
         statsCard.addView(
-            ClassCards.statsRow(this, TeacherClassStore.participantCount(this, c.code), materials.size, tasks.size, quizzes.size)
+            ClassCards.statsRow(this, c.participantCount, materials.size, tasks.size, quizzes.size)
         )
         content.addView(statsCard, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 12))
 

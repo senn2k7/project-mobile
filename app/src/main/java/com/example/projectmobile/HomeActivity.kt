@@ -70,6 +70,26 @@ class HomeActivity : AppCompatActivity() {
                 }
             )
         }
+
+        // Sinkronkan kelas Mandiri milik pengajar dari Firestore.
+        if (
+            role == PilihPeranActivity.ROLE_PENGAJAR &&
+            mode == ModePembelajaranActivity.MODE_MANDIRI
+        ) {
+            FirebaseManager.getTeacherClasses(
+                onSuccess = { classes ->
+                    runOnUiThread {
+                        if (isFinishing || isDestroyed) return@runOnUiThread
+
+                        TeacherClassStore.replaceWithCloud(this, classes)
+                        setContentView(createDashboard(role, mode))
+                    }
+                },
+                onFailure = {
+                    // Cache lokal tetap digunakan jika koneksi gagal.
+                }
+            )
+        }
     }
 
     private fun createDashboard(role: String, mode: String): View {

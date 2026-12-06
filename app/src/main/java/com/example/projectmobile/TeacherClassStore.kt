@@ -19,7 +19,11 @@ data class TeacherMaterial(
     val title: String,
     val description: String,
     val fileName: String,
-    val createdAt: Long
+    val createdAt: Long,
+    val meeting: Int = 0,
+    val filePath: String = "",
+    val mimeType: String = "",
+    val fileSize: Long = 0L
 )
 
 data class TeacherTask(
@@ -43,7 +47,8 @@ data class TeacherClass(
     val level: String,
     val capacity: Int,
     val createdAt: Long,
-    val ownerUid: String = ""
+    val ownerUid: String = "",
+    val participantCount: Int = 0
 )
 
 /**
@@ -88,7 +93,8 @@ object TeacherClassStore {
                         level = o.optString("level"),
                         capacity = o.optInt("capacity", 30),
                         createdAt = o.optLong("createdAt"),
-                        ownerUid = o.optString("ownerUid")
+                        ownerUid = o.optString("ownerUid"),
+                        participantCount = o.optInt("participantCount", 0)
                     )
                 )
             }
@@ -112,6 +118,7 @@ object TeacherClassStore {
                     put("capacity", c.capacity)
                     put("createdAt", c.createdAt)
                     put("ownerUid", c.ownerUid)
+                    put("participantCount", c.participantCount)
                 }
             )
         }
@@ -286,7 +293,11 @@ object TeacherClassStore {
                         title = o.getString("title"),
                         description = o.optString("description"),
                         fileName = o.optString("fileName"),
-                        createdAt = o.optLong("createdAt")
+                        createdAt = o.optLong("createdAt"),
+                        meeting = o.optInt("meeting", 0),
+                        filePath = o.optString("filePath"),
+                        mimeType = o.optString("mimeType"),
+                        fileSize = o.optLong("fileSize", 0L)
                     )
                 )
             }
@@ -307,6 +318,10 @@ object TeacherClassStore {
                     put("description", m.description)
                     put("fileName", m.fileName)
                     put("createdAt", m.createdAt)
+                    put("meeting", m.meeting)
+                    put("filePath", m.filePath)
+                    put("mimeType", m.mimeType)
+                    put("fileSize", m.fileSize)
                 }
             )
         }
@@ -362,13 +377,52 @@ object TeacherClassStore {
     fun materials(ctx: Context, classCode: String): List<TeacherMaterial> =
         readMaterials(ctx).filter { it.classCode == classCode }.sortedBy { it.createdAt }
 
-    fun addMaterial(ctx: Context, classCode: String, title: String, description: String, fileName: String): TeacherMaterial {
+    /** Mengganti cache materi satu kelas berdasarkan data terbaru dari Firestore. */
+    fun replaceMaterialsWithCloud(
+        ctx: Context,
+        classCode: String,
+        materials: List<TeacherMaterial>
+    ) {
+        val normalizedCode = classCode.trim().uppercase()
+        val otherClasses = readMaterials(ctx).filter {
+            !it.classCode.equals(normalizedCode, ignoreCase = true)
+        }
+        val cloudMaterials = materials
+            .filter { it.classCode.equals(normalizedCode, ignoreCase = true) }
+            .distinctBy { it.id }
+
+        writeMaterials(ctx, otherClasses + cloudMaterials)
+    }
+
+    fun addMaterial(
+        ctx: Context,
+        classCode: String,
+        title: String,
+        description: String,
+        fileName: String,
+        meeting: Int = 0,
+        filePath: String = "",
+        mimeType: String = "",
+        fileSize: Long = 0L,
+        id: String? = null
+    ): TeacherMaterial {
         val list = readMaterials(ctx)
         val now = System.currentTimeMillis()
-        val m = TeacherMaterial("M$now", classCode, title, description, fileName, now)
-        list.add(m)
+        val material = TeacherMaterial(
+            id = id ?: "M$now",
+            classCode = classCode,
+            title = title,
+            description = description,
+            fileName = fileName,
+            createdAt = now,
+            meeting = meeting,
+            filePath = filePath,
+            mimeType = mimeType,
+            fileSize = fileSize
+        )
+        list.add(material)
         writeMaterials(ctx, list)
-        return m
+        return material
     }
 
     fun deleteMaterial(ctx: Context, id: String) {

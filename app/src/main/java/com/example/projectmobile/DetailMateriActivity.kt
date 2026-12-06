@@ -1,7 +1,11 @@
 package com.example.projectmobile
 
+import android.app.DownloadManager
+import android.content.Context
 import android.graphics.Color
+import android.net.Uri
 import android.os.Bundle
+import android.os.Environment
 import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
@@ -32,10 +36,39 @@ class DetailMateriActivity : AppCompatActivity() {
         val c = intent.getStringExtra(EXTRA_CODE)?.let { ClassStore.byCode(this, it) }
         val number = intent.getIntExtra(EXTRA_NUMBER, 1)
         info = c
-        meeting = c?.let { ClassStore.meetings(this, it).firstOrNull { m -> m.number == number } }
-        if (c == null || meeting == null) {
-            UiKit.toast(this, "Materi tidak ditemukan")
+
+        if (c == null) {
+            UiKit.toast(this, "Kelas tidak ditemukan")
             finish()
+            return
+        }
+
+        if (c.type == ClassStore.TYPE_MANDIRI) {
+            FirebaseManager.getClassMaterials(
+                classCode = c.code,
+                onSuccess = { meetings ->
+                    val selected = meetings.firstOrNull { it.number == number }
+                    if (selected == null) {
+                        UiKit.toast(this, "Materi tidak ditemukan")
+                        finish()
+                    } else {
+                        meeting = selected
+                        setContentView(build(c, selected))
+                    }
+                },
+                onFailure = { message ->
+                    UiKit.toast(this, message)
+                    finish()
+                }
+            )
+        } else {
+            meeting = ClassStore.meetings(this, c)
+                .firstOrNull { it.number == number }
+
+            if (meeting == null) {
+                UiKit.toast(this, "Materi tidak ditemukan")
+                finish()
+            }
         }
     }
 
@@ -126,7 +159,11 @@ class DetailMateriActivity : AppCompatActivity() {
         val buttons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         buttons.addView(
             UiKit.outlineButton(this, "Buka Materi") {
-                UiKit.toast(this, "Membuka materi ${m.title}...")
+                if (m.custom) {
+                    openMaterial(m)
+                } else {
+                    UiKit.toast(this, "Materi contoh: ${m.title}")
+                }
             },
             UiKit.params(this, 0, px(52), end = 6, weight = 1f)
         )
@@ -174,7 +211,7 @@ class DetailMateriActivity : AppCompatActivity() {
     private fun filesFor(m: Meeting): List<MaterialFile> =
         if (m.custom) {
             if (m.fileName.isNotBlank()) {
-                listOf(MaterialFile(m.fileName, "Lampiran pengajar", Color.parseColor("#FF6B7A"), "Buka"))
+                listOf(MaterialFile(m.fileName, formatFileSize(m.fileSize), Color.parseColor("#FF6B7A"), "Unduh"))
             } else {
                 emptyList()
             }
@@ -191,7 +228,16 @@ class DetailMateriActivity : AppCompatActivity() {
             isClickable = true
             isFocusable = true
             setOnClickListener {
-                UiKit.toast(this@DetailMateriActivity, if (f.action == "Buka") "Membuka ${f.name}..." else "Mengunduh ${f.name}...")
+                val current = meeting
+                if (current?.custom == true) {
+                    downloadMaterial(current)
+                } else {
+                    UiKit.toast(
+                        this@DetailMateriActivity,
+                        if (f.action == "Buka") "Materi contoh: ${f.name}"
+                        else "File contoh: ${f.name}"
+                    )
+                }
             }
         }
         row.addView(UiKit.badge(this, R.drawable.ic_description, Color.WHITE, f.color, 44, 10, 22))
@@ -202,6 +248,96 @@ class DetailMateriActivity : AppCompatActivity() {
         row.addView(UiKit.tv(this, f.action, 13f, UiKit.PRIMARY, true))
         return row
     }
+
+    private fun openMaterial(m: Meeting) {
+        requestSignedUrl(m) { url ->
+            try {
+                val uri = Uri.parse(url)
+                val mime = m.mimeType.ifBlank { "*/*" }
+                val intent = Intent(Intent.ACTION_VIEW).apply {
+                    setDataAndType(uri, mime)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                startActivity(Intent.createChooser(intent, "Buka materi"))
+            } catch (error: Exception) {
+                UiKit.toast(this, "Tidak ada aplikasi yang dapat membuka file ini.")
+            }
+        }
+    }
+
+    private fun downloadMaterial(m: Meeting) {
+        requestSignedUrl(m) { url ->
+            try {
+                val request = DownloadManager.Request(Uri.parse(url)).apply {
+                    setTitle(m.fileName)
+                    setDescription("Mengunduh materi kelas")
+                    setNotificationVisibility(
+                        DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED
+                    )
+                    setMimeType(m.mimeType.ifBlank { "application/octet-stream" })
+                    setAllowedOverMetered(true)
+                    setAllowedOverRoaming(false)
+                    setDestinationInExternalPublicDir(
+                        Environment.DIRECTORY_DOWNLOADS,
+                        m.fileName.substringAfterLast('/').ifBlank { "materi" }
+                    )
+                }
+
+                val manager = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+                manager.enqueue(request)
+                UiKit.toast(this, "Unduhan dimulai: ${m.fileName}")
+            } catch (error: Exception) {
+                UiKit.toast(this, "Gagal memulai unduhan: ${error.message}")
+            }
+        }
+    }
+
+    private fun requestSignedUrl(m: Meeting, onReady: (String) -> Unit) {
+        if (m.filePath.isBlank()) {
+            UiKit.toast(this, "Lokasi file materi tidak tersedia.")
+            return
+        }
+
+        UiKit.toast(this, "Menyiapkan file materi...")
+
+        FirebaseAuthManager.getIdToken(
+            onSuccess = { token ->
+                Thread {
+                    try {
+                        val url = MateriStorageApi.signedUrl(
+                            token = token,
+                            classCode = info?.code.orEmpty(),
+                            filePath = m.filePath
+                        )
+
+                        runOnUiThread {
+                            if (!isFinishing && !isDestroyed) onReady(url)
+                        }
+                    } catch (error: Exception) {
+                        runOnUiThread {
+                            if (!isFinishing && !isDestroyed) {
+                                UiKit.toast(
+                                    this,
+                                    error.message ?: "Gagal mendapatkan akses file."
+                                )
+                            }
+                        }
+                    }
+                }.start()
+            },
+            onFailure = { message ->
+                UiKit.toast(this, message)
+            }
+        )
+    }
+
+    private fun formatFileSize(size: Long): String =
+        when {
+            size <= 0L -> "Ukuran tidak diketahui"
+            size < 1024L -> "$size B"
+            size < 1024L * 1024L -> "%.1f KB".format(size / 1024.0)
+            else -> "%.1f MB".format(size / (1024.0 * 1024.0))
+        }
 
     private fun onTab(label: String, c: ClassInfo) {
         when (label) {

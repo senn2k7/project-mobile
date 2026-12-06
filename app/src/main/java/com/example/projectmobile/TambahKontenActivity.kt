@@ -36,11 +36,34 @@ class TambahKontenActivity : AppCompatActivity() {
     private var tvDate: TextView? = null
     private var tvTime: TextView? = null
     private var fileName = ""
+    private var selectedUri: Uri? = null
+    private var selectedFileSize = 0L
+    private var selectedMimeType = ""
+    private var isUploading = false
     private var deadline = 0L
     private var meeting = 0
 
     private val picker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
+            val size = querySize(uri)
+            if (size <= 0L || size > 50L * 1024L * 1024L) {
+                UiKit.toast(this, "Ukuran file tidak valid atau melebihi 50 MB.")
+                return@registerForActivityResult
+            }
+
+            try {
+                contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            } catch (_: Exception) {
+                // Beberapa penyedia dokumen tidak mendukung izin persisten.
+            }
+
+            selectedUri = uri
+            selectedFileSize = size
+            selectedMimeType =
+                contentResolver.getType(uri) ?: "application/octet-stream"
             fileName = queryName(uri)
             tvFile?.text = fileName
         }
@@ -97,6 +120,27 @@ class TambahKontenActivity : AppCompatActivity() {
             // pakai nama bawaan
         }
         return name
+    }
+
+    private fun querySize(uri: Uri): Long {
+        return try {
+            contentResolver.query(
+                uri,
+                arrayOf(OpenableColumns.SIZE),
+                null,
+                null,
+                null
+            )?.use { cursor ->
+                val index = cursor.getColumnIndex(OpenableColumns.SIZE)
+                if (index >= 0 && cursor.moveToFirst() && !cursor.isNull(index)) {
+                    cursor.getLong(index)
+                } else {
+                    0L
+                }
+            } ?: 0L
+        } catch (_: Exception) {
+            0L
+        }
     }
 
     private fun formatDateOnly(millis: Long): String =
@@ -213,7 +257,13 @@ class TambahKontenActivity : AppCompatActivity() {
             card.addView(dateTime, LinearLayout.LayoutParams(UiKit.MATCH, UiKit.WRAP))
         }
 
-        card.addView(UiKit.fieldLabel(this, if (isTask) "Lampiran Tugas (opsional)" else "Lampiran (opsional)"))
+        card.addView(
+            UiKit.fieldLabel(
+                this,
+                if (isTask) "Lampiran Tugas (opsional)" else "File Materi",
+                !isTask
+            )
+        )
         val (fileBox, fTv) = pickerBox(
             R.drawable.ic_upload,
             if (fileName.isBlank()) (if (isTask) "Pilih file lampiran" else "Pilih file materi") else fileName
@@ -316,10 +366,81 @@ class TambahKontenActivity : AppCompatActivity() {
             val task = TeacherClassStore.addTask(this, code, title, body, deadline, meeting, fileName)
             showTaskSuccess(cls, task)
         } else {
-            val number = TeacherClassStore.materials(this, code).size + 1
-            TeacherClassStore.addMaterial(this, code, title, body, fileName)
-            showMaterialSuccess(cls, number, title)
+            if (selectedUri == null) {
+                UiKit.toast(this, "Pilih file materi terlebih dahulu.")
+                return
+            }
+            uploadMaterial(cls, title, body)
         }
+    }
+
+    private fun uploadMaterial(cls: TeacherClass, title: String, description: String) {
+        if (isUploading) return
+
+        val uri = selectedUri ?: return
+        val size = selectedFileSize
+        val mimeType = selectedMimeType
+        val name = fileName
+        val number = TeacherClassStore.materials(this, code).size + 1
+
+        isUploading = true
+        UiKit.toast(this, "Mengunggah materi...")
+
+        FirebaseAuthManager.getIdToken(
+            onSuccess = { token ->
+                Thread {
+                    try {
+                        val uploaded = MateriStorageApi.upload(
+                            this,
+                            uri,
+                            token,
+                            code,
+                            name,
+                            mimeType,
+                            size
+                        )
+
+                        val saved = MateriStorageApi.saveMaterial(
+                            token,
+                            code,
+                            number,
+                            title,
+                            description,
+                            uploaded
+                        )
+
+                        runOnUiThread {
+                            TeacherClassStore.addMaterial(
+                                this,
+                                code,
+                                title,
+                                description,
+                                uploaded.fileName,
+                                meeting = number,
+                                filePath = uploaded.filePath,
+                                mimeType = uploaded.mimeType,
+                                fileSize = uploaded.fileSize,
+                                id = saved.materialId
+                            )
+                            isUploading = false
+                            showMaterialSuccess(cls, number, title)
+                        }
+                    } catch (error: Exception) {
+                        runOnUiThread {
+                            isUploading = false
+                            UiKit.toast(
+                                this,
+                                error.message ?: "Gagal mengunggah materi."
+                            )
+                        }
+                    }
+                }.start()
+            },
+            onFailure = { message ->
+                isUploading = false
+                UiKit.toast(this, message)
+            }
+        )
     }
 
     private fun showMaterialSuccess(cls: TeacherClass, number: Int, title: String) {
@@ -337,6 +458,9 @@ class TambahKontenActivity : AppCompatActivity() {
                 "Kembali ke Kelas", { finish() },
                 "Tambah Materi Lagi", {
                     fileName = ""
+                    selectedUri = null
+                    selectedFileSize = 0L
+                    selectedMimeType = ""
                     setContentView(build())
                 }
             )
