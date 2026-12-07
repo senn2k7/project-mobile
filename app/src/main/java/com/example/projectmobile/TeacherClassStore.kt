@@ -35,7 +35,9 @@ data class TeacherTask(
     val createdAt: Long,
     /** 0 = tugas umum, selain itu nomor pertemuan terkait. */
     val meeting: Int = 0,
-    val attachmentName: String = ""
+    val attachmentName: String = "",
+    /** UID Firebase pengajar yang memiliki tugas ini (migrasi dan tugas baru). */
+    val ownerUid: String = ""
 )
 
 data class TeacherClass(
@@ -344,7 +346,8 @@ object TeacherClassStore {
                         deadlineMillis = o.optLong("deadlineMillis"),
                         createdAt = o.optLong("createdAt"),
                         meeting = o.optInt("meeting", 0),
-                        attachmentName = o.optString("attachmentName")
+                        attachmentName = o.optString("attachmentName"),
+                        ownerUid = o.optString("ownerUid", "")
                     )
                 )
             }
@@ -367,11 +370,14 @@ object TeacherClassStore {
                     put("createdAt", t.createdAt)
                     put("meeting", t.meeting)
                     put("attachmentName", t.attachmentName)
+                    put("ownerUid", t.ownerUid)
                 }
             )
         }
         sp(ctx).edit().putString(KEY_TASKS, arr.toString()).apply()
     }
+
+    fun tasksForMigration(ctx: Context): List<TeacherTask> = readTasks(ctx)
 
     /** Materi sebuah kelas, yang paling lama di urutan pertama (Pertemuan 1). */
     fun materials(ctx: Context, classCode: String): List<TeacherMaterial> =
@@ -455,6 +461,34 @@ object TeacherClassStore {
 
     fun deleteTask(ctx: Context, id: String) {
         writeTasks(ctx, readTasks(ctx).filter { it.id != id })
+    }
+
+    /**
+     * Mengganti cache tugas satu kelas dengan data terbaru dari Firestore.
+     * Hanya dipanggil setelah pembacaan Firestore berhasil.
+     */
+    fun replaceTasksWithCloud(
+        ctx: Context,
+        classCode: String,
+        tasks: List<TeacherTask>
+    ) {
+        val normalizedCode = classCode.trim().uppercase()
+        val others = readTasks(ctx).filter {
+            !it.classCode.equals(normalizedCode, ignoreCase = true)
+        }
+        val cloud = tasks
+            .filter { it.classCode.equals(normalizedCode, ignoreCase = true) }
+            .distinctBy { it.id }
+
+        writeTasks(ctx, others + cloud)
+    }
+
+    /** Menyalin satu tugas yang sudah dikonfirmasi Firestore ke cache lokal. */
+    fun cacheTask(ctx: Context, task: TeacherTask) {
+        val list = readTasks(ctx)
+        val index = list.indexOfFirst { it.id == task.id }
+        if (index >= 0) list[index] = task else list.add(task)
+        writeTasks(ctx, list)
     }
 
     // ------------------------------------------------------------ Peserta & hapus kelas

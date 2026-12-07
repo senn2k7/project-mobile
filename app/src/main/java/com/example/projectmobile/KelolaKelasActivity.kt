@@ -682,7 +682,23 @@ class KelolaKelasActivity : AppCompatActivity() {
             UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 3)
         )
         head.addView(col, UiKit.params(this, 0, UiKit.WRAP, start = 12, weight = 1f))
-        head.addView(moreMenu("tugas", t.title) { TeacherClassStore.deleteTask(this, t.id) })
+        head.addView(moreMenu("tugas", t.title) {
+            FirebaseManager.deleteTeacherTask(
+                t.classCode,
+                t.id,
+                onSuccess = {
+                    TeacherClassStore.deleteTask(this, t.id)
+                    runOnUiThread {
+                        UiKit.toast(this, "Tugas berhasil dihapus")
+                        finish()
+                        startActivity(intent)
+                    }
+                },
+                onFailure = { error ->
+                    runOnUiThread { UiKit.toast(this, "Gagal menghapus tugas: ${error ?: "Error"}") }
+                }
+            )
+        })
         card.addView(head)
         if (t.instructions.isNotBlank()) {
             card.addView(
