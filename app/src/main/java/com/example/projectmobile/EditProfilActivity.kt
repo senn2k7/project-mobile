@@ -32,6 +32,11 @@ class EditProfilActivity : AppCompatActivity() {
     private lateinit var mode: String
     private var avatar: UiKit.AvatarHandle? = null
 
+    override fun finish() {
+        super.finish()
+        if (UiKit.isMandiriScreen(this)) UiKit.profileTransition(this, opening = false)
+    }
+
     // Setiap kolom mengembalikan nilainya lewat fungsi ini.
     private val getters = LinkedHashMap<String, () -> String>()
     private val labels = LinkedHashMap<String, String>()

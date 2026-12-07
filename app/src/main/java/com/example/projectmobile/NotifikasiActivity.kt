@@ -14,6 +14,11 @@ class NotifikasiActivity : AppCompatActivity() {
 
     private data class Pref(val key: String, val icon: Int, val title: String, val default: Boolean = true)
 
+    override fun finish() {
+        super.finish()
+        if (UiKit.isMandiriScreen(this)) UiKit.profileTransition(this, opening = false)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(build())

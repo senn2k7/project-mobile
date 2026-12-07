@@ -20,6 +20,11 @@ class KeamananActivity : AppCompatActivity() {
     private lateinit var etNew: EditText
     private lateinit var etConfirm: EditText
 
+    override fun finish() {
+        super.finish()
+        if (UiKit.isMandiriScreen(this)) UiKit.profileTransition(this, opening = false)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(build())

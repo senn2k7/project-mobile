@@ -15,6 +15,11 @@ import androidx.appcompat.app.AppCompatActivity
 /** Halaman Bantuan & Dukungan. */
 class BantuanActivity : AppCompatActivity() {
 
+    override fun finish() {
+        super.finish()
+        if (UiKit.isMandiriScreen(this)) UiKit.profileTransition(this, opening = false)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(build())

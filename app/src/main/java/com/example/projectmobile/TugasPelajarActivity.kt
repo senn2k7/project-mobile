@@ -45,6 +45,14 @@ class TugasPelajarActivity : AppCompatActivity() {
         root.addView(UiKit.topBar(this, "Tugas") { finish() })
         val (scroll, content) = UiKit.scroll(this, padTop = 12)
 
+        val className = classCode?.let { ClassStore.byCode(this, it)?.name }
+        if (!className.isNullOrBlank()) {
+            content.addView(
+                UiKit.tv(this, className, 14f, UiKit.MUTED),
+                UiKit.params(this, UiKit.WRAP, UiKit.WRAP, bottom = 10)
+            )
+        }
+
         val chips = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         chipViews.clear()
         for (label in listOf(FILTER_SEMUA, FILTER_BELUM, FILTER_SELESAI)) {
@@ -94,22 +102,28 @@ class TugasPelajarActivity : AppCompatActivity() {
         }
 
         if (items.isEmpty()) {
-            val empty = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER
-                setPadding(px(16), px(56), px(16), px(16))
+            val empty = UiKit.card(this).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                setPadding(px(24), px(32), px(24), px(32))
             }
-            empty.addView(UiKit.tv(this, "Belum ada tugas", 16f, UiKit.NAVY, true).apply { gravity = Gravity.CENTER })
-            val hint = if (ClassStore.joined(this).isEmpty()) {
-                "Gabung kelas dengan kode dari pengajar untuk melihat tugas."
-            } else {
-                "Tugas pada kategori ini akan tampil di sini."
+            empty.addView(UiKit.badge(this, R.drawable.ic_description, UiKit.PRIMARY, UiKit.SOFT, 64, 32, 28))
+            val titleText = if (filter == FILTER_SEMUA) "Belum Ada Tugas" else "Belum Ada Tugas ($filter)"
+            empty.addView(
+                UiKit.tv(this, titleText, 16f, UiKit.NAVY, true),
+                UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 16)
+            )
+            val hint = when {
+                classCode != null && filter == FILTER_SEMUA ->
+                    "Tugas dari pengajar pada kelas ini akan tampil di sini."
+                classCode == null && ClassStore.joined(this).isEmpty() ->
+                    "Gabung kelas dengan kode dari pengajar untuk melihat tugas."
+                else -> "Tugas pada kategori ini akan tampil di sini."
             }
             empty.addView(
                 UiKit.tv(this, hint, 13f, UiKit.MUTED).apply { gravity = Gravity.CENTER },
                 UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 6)
             )
-            if (ClassStore.joined(this).isEmpty()) {
+            if (classCode == null && ClassStore.joined(this).isEmpty()) {
                 empty.addView(
                     UiKit.primaryButton(this, "Gabung Kelas") {
                         UiKit.open(this, GabungKelasActivity::class.java, role, mode)
@@ -146,6 +160,9 @@ class TugasPelajarActivity : AppCompatActivity() {
                 val detail = UiKit.withProfile(Intent(this@TugasPelajarActivity, DetailTugasPelajarActivity::class.java), role, mode)
                 detail.putExtra(DetailTugasPelajarActivity.EXTRA_TASK_ID, task.id)
                 startActivity(detail)
+                if (UiKit.isStudentMandiriScreen(this@TugasPelajarActivity)) {
+                    UiKit.slideTransition(this@TugasPelajarActivity, opening = true)
+                }
             }
         }
         card.addView(UiKit.badge(this, R.drawable.ic_description, Color.WHITE, UiKit.PRIMARY, 48, 12, 26))

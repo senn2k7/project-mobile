@@ -12,6 +12,11 @@ class NilaiPelajarActivity : AppCompatActivity() {
 
     private var code = ""
 
+    override fun finish() {
+        super.finish()
+        if (UiKit.isStudentMandiriScreen(this)) UiKit.slideTransition(this, opening = false)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         code = intent.getStringExtra(EXTRA_CODE) ?: ""
@@ -64,10 +69,39 @@ class NilaiPelajarActivity : AppCompatActivity() {
         )
         content.addView(summary)
 
+        if (info.type == ClassStore.TYPE_MANDIRI && tasks.isEmpty() && quizzes.isEmpty()) {
+            val empty = UiKit.card(this).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                setPadding(px(24), px(32), px(24), px(32))
+            }
+            empty.addView(UiKit.badge(this, R.drawable.ic_trophy, UiKit.PRIMARY, UiKit.SOFT, 64, 32, 28))
+            empty.addView(
+                UiKit.tv(this, "Belum Ada Nilai", 16f, UiKit.NAVY, true),
+                UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 16)
+            )
+            empty.addView(
+                UiKit.tv(
+                    this,
+                    "Tugas dan kuis pada kelas ini belum tersedia. Nilaimu akan tampil di sini setelah dinilai.",
+                    13f,
+                    UiKit.MUTED
+                ).apply { gravity = Gravity.CENTER },
+                UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 6)
+            )
+            content.addView(empty, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 16))
+            root.addView(scroll, UiKit.scrollParams())
+            return root
+        }
+
         // Tugas
         content.addView(UiKit.tv(this, "Tugas", 16f, UiKit.NAVY, true), UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 22))
         if (tasks.isEmpty()) {
-            content.addView(emptyText("Belum ada tugas pada kelas ini."), UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 8))
+            val emptyView = if (info.type == ClassStore.TYPE_MANDIRI) {
+                emptyCard("Belum ada tugas pada kelas ini.")
+            } else {
+                emptyText("Belum ada tugas pada kelas ini.")
+            }
+            content.addView(emptyView, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 8))
         }
         for (t in tasks) {
             val sub = TaskStore.submission(this, t.id)
@@ -81,7 +115,12 @@ class NilaiPelajarActivity : AppCompatActivity() {
         // Kuis
         content.addView(UiKit.tv(this, "Kuis", 16f, UiKit.NAVY, true), UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 22))
         if (quizzes.isEmpty()) {
-            content.addView(emptyText("Belum ada kuis pada kelas ini."), UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 8))
+            val emptyView = if (info.type == ClassStore.TYPE_MANDIRI) {
+                emptyCard("Belum ada kuis pada kelas ini.")
+            } else {
+                emptyText("Belum ada kuis pada kelas ini.")
+            }
+            content.addView(emptyView, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 8))
         }
         for (z in quizzes) {
             val a = QuizStore.attempt(this, z.id)
@@ -94,6 +133,11 @@ class NilaiPelajarActivity : AppCompatActivity() {
     }
 
     private fun emptyText(text: String): View = UiKit.tv(this, text, 13f, UiKit.MUTED)
+
+    private fun emptyCard(text: String): View = UiKit.card(this).apply {
+        setPadding(px(16), px(16), px(16), px(16))
+        addView(UiKit.tv(this@NilaiPelajarActivity, text, 13f, UiKit.MUTED))
+    }
 
     private fun row(title: String, right: String, graded: Boolean, note: String): View {
         val card = UiKit.card(this).apply {

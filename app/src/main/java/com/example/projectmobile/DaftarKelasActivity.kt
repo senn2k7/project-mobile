@@ -20,6 +20,7 @@ class DaftarKelasActivity : AppCompatActivity() {
     private var filter = "Semua"
     private var query = ""
     private var ascending = true
+    private var syncGen = 0
 
     private lateinit var listContainer: LinearLayout
     private val chipViews = LinkedHashMap<String, android.widget.TextView>()
@@ -47,12 +48,20 @@ class DaftarKelasActivity : AppCompatActivity() {
             role == PilihPeranActivity.ROLE_PELAJAR &&
             mode == ModePembelajaranActivity.MODE_MANDIRI
         ) {
-            FirebaseManager.getJoinedTeacherClasses(
-                onSuccess = { classes ->
+            val gen = ++syncGen
+            ClassStore.syncJoinedClassesWithMaterials(
+                ctx = this,
+                onClassesSynced = {
                     runOnUiThread {
-                        if (isFinishing || isDestroyed) return@runOnUiThread
+                        if (isFinishing || isDestroyed || gen != syncGen) return@runOnUiThread
 
-                        ClassStore.syncCloudJoined(this, classes)
+                        renderList()
+                    }
+                },
+                onComplete = {
+                    runOnUiThread {
+                        if (isFinishing || isDestroyed || gen != syncGen) return@runOnUiThread
+
                         renderList()
                     }
                 },
@@ -220,8 +229,13 @@ class DaftarKelasActivity : AppCompatActivity() {
         }
 
         for (info in items) {
+            val card = if (mode == ModePembelajaranActivity.MODE_MANDIRI) {
+                ClassUi.homeCard(this, info) { openClass(info) }
+            } else {
+                ClassUi.listCard(this, info) { openClass(info) }
+            }
             listContainer.addView(
-                ClassUi.listCard(this, info) { openClass(info) },
+                card,
                 UiKit.params(this, UiKit.MATCH, UiKit.WRAP, bottom = 12)
             )
         }
@@ -232,5 +246,6 @@ class DaftarKelasActivity : AppCompatActivity() {
             android.content.Intent(this, DetailKelasPelajarActivity::class.java), role, mode
         ).apply { putExtra(DetailKelasPelajarActivity.EXTRA_CODE, info.code) }
         startActivity(intent)
+        if (UiKit.isStudentMandiriScreen(this)) UiKit.slideTransition(this, opening = true)
     }
 }
