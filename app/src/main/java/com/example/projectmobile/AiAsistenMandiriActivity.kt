@@ -35,7 +35,7 @@ class AiAsistenMandiriActivity : AppCompatActivity() {
 
     override fun finish() {
         super.finish()
-        UiKit.tabTransition(this, opening = false)
+        if (UiKit.isMandiriScreen(this)) UiKit.tabTransition(this, opening = false)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

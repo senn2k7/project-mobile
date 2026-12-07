@@ -21,6 +21,11 @@ class DetailMateriActivity : AppCompatActivity() {
     private var info: ClassInfo? = null
     private var meeting: Meeting? = null
 
+    override fun finish() {
+        super.finish()
+        if (UiKit.isStudentMandiriScreen(this)) UiKit.slideTransition(this, opening = false)
+    }
+
     private data class MaterialFile(val name: String, val size: String, val color: Int, val action: String)
 
     private val files = listOf(
@@ -340,31 +345,24 @@ class DetailMateriActivity : AppCompatActivity() {
         }
 
     private fun onTab(label: String, c: ClassInfo) {
-        when (label) {
-            "Materi" -> Unit
-            "Presensi" -> {
-                val next = UiKit.withProfile(Intent(this, PresensiPelajarActivity::class.java), role, mode)
-                next.putExtra(PresensiPelajarActivity.EXTRA_CODE, c.code)
-                next.putExtra(PresensiPelajarActivity.EXTRA_NUMBER, meeting?.number ?: 0)
-                startActivity(next)
+        val next = when (label) {
+            "Materi" -> return
+            "Presensi" -> UiKit.withProfile(Intent(this, PresensiPelajarActivity::class.java), role, mode)
+                .putExtra(PresensiPelajarActivity.EXTRA_CODE, c.code)
+                .putExtra(PresensiPelajarActivity.EXTRA_NUMBER, meeting?.number ?: 0)
+            "Kuis" -> UiKit.withProfile(Intent(this, KuisPelajarMandiriActivity::class.java), role, mode)
+                .putExtra(KuisPelajarMandiriActivity.EXTRA_CODE, c.code)
+            "Tugas" -> UiKit.withProfile(Intent(this, TugasPelajarActivity::class.java), role, mode)
+                .putExtra(TugasPelajarActivity.EXTRA_CODE, c.code)
+            "Diskusi" -> UiKit.withProfile(Intent(this, DiskusiKelasActivity::class.java), role, mode)
+                .putExtra(DiskusiKelasActivity.EXTRA_CODE, c.code)
+            else -> {
+                UiKit.toast(this, "Halaman $label akan segera hadir")
+                return
             }
-            "Kuis" -> {
-                val next = UiKit.withProfile(Intent(this, KuisPelajarMandiriActivity::class.java), role, mode)
-                next.putExtra(KuisPelajarMandiriActivity.EXTRA_CODE, c.code)
-                startActivity(next)
-            }
-            "Tugas" -> {
-                val next = UiKit.withProfile(Intent(this, TugasPelajarActivity::class.java), role, mode)
-                next.putExtra(TugasPelajarActivity.EXTRA_CODE, c.code)
-                startActivity(next)
-            }
-            "Diskusi" -> {
-                val next = UiKit.withProfile(Intent(this, DiskusiKelasActivity::class.java), role, mode)
-                next.putExtra(DiskusiKelasActivity.EXTRA_CODE, c.code)
-                startActivity(next)
-            }
-            else -> UiKit.toast(this, "Halaman $label akan segera hadir")
         }
+        startActivity(next)
+        if (UiKit.isStudentMandiriScreen(this)) UiKit.slideTransition(this, opening = true)
     }
 
     companion object {

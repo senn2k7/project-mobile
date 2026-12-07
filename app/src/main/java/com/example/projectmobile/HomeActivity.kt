@@ -16,6 +16,13 @@ import androidx.appcompat.app.AppCompatActivity
 
 class HomeActivity : AppCompatActivity() {
 
+    private var studentMandiriSyncGen = 0
+    private var studentMandiriSyncing = false
+    private var studentMandiriActiveCountTv: TextView? = null
+    private var studentMandiriSeeAllChip: View? = null
+    private var studentMandiriSyncStatusTv: TextView? = null
+    private var studentMandiriClassesContainer: LinearLayout? = null
+
     override fun finish() {
         super.finish()
         if (UiKit.isMandiriScreen(this)) UiKit.tabTransition(this, opening = false)
@@ -43,6 +50,13 @@ class HomeActivity : AppCompatActivity() {
         val mode = intent.getStringExtra(ModePembelajaranActivity.EXTRA_MODE_PEMBELAJARAN)
             ?: ModePembelajaranActivity.MODE_INSTITUSI
 
+        val isStudentMandiri =
+            role == PilihPeranActivity.ROLE_PELAJAR &&
+            mode == ModePembelajaranActivity.MODE_MANDIRI
+        if (isStudentMandiri) {
+            studentMandiriSyncing = true
+        }
+
         setContentView(createDashboard(role, mode))
 
         ProfileStore.refresh(this, role, mode) {
@@ -52,21 +66,35 @@ class HomeActivity : AppCompatActivity() {
         }
 
         // Sinkronkan kelas Mandiri yang diikuti pelajar dari Firestore.
-        if (
-            role == PilihPeranActivity.ROLE_PELAJAR &&
-            mode == ModePembelajaranActivity.MODE_MANDIRI
-        ) {
-            FirebaseManager.getJoinedTeacherClasses(
-                onSuccess = { classes ->
+        if (isStudentMandiri) {
+            val gen = ++studentMandiriSyncGen
+            ClassStore.syncJoinedClassesWithMaterials(
+                ctx = this,
+                onClassesSynced = {
                     runOnUiThread {
-                        if (isFinishing || isDestroyed) return@runOnUiThread
-
-                        ClassStore.syncCloudJoined(this, classes)
-                        setContentView(createDashboard(role, mode))
+                        if (isFinishing || isDestroyed || gen != studentMandiriSyncGen) {
+                            return@runOnUiThread
+                        }
+                        refreshStudentMandiriClassesSection()
+                    }
+                },
+                onComplete = {
+                    runOnUiThread {
+                        if (isFinishing || isDestroyed || gen != studentMandiriSyncGen) {
+                            return@runOnUiThread
+                        }
+                        studentMandiriSyncing = false
+                        refreshStudentMandiriClassesSection()
                     }
                 },
                 onFailure = {
-                    // Cache lokal tetap digunakan jika koneksi gagal.
+                    runOnUiThread {
+                        if (isFinishing || isDestroyed || gen != studentMandiriSyncGen) {
+                            return@runOnUiThread
+                        }
+                        studentMandiriSyncing = false
+                        studentMandiriSyncStatusTv?.visibility = View.GONE
+                    }
                 }
             )
         }
@@ -860,11 +888,11 @@ class HomeActivity : AppCompatActivity() {
             val q = query.trim().lowercase()
             var shown = allClasses.filter { c ->
                 q.isEmpty() ||
-                    c.name.lowercase().contains(q) ||
-                    c.code.lowercase().contains(q) ||
-                    c.topic.lowercase().contains(q) ||
-                    c.category.lowercase().contains(q) ||
-                    TeacherClassStore.materials(this, c.code).any { it.title.lowercase().contains(q) }
+                        c.name.lowercase().contains(q) ||
+                        c.code.lowercase().contains(q) ||
+                        c.topic.lowercase().contains(q) ||
+                        c.category.lowercase().contains(q) ||
+                        TeacherClassStore.materials(this, c.code).any { it.title.lowercase().contains(q) }
             }
             shown = when (sortMode) {
                 1 -> shown.sortedBy { it.createdAt }
@@ -1334,7 +1362,7 @@ class HomeActivity : AppCompatActivity() {
         bell.isClickable = true
         bell.isFocusable = true
         bell.elevation = dp(2).toFloat()
-        bell.setOnClickListener { startActivity(Intent(this, NotifikasiActivity::class.java)) }
+        bell.setOnClickListener { UiKit.open(this, NotifikasiActivity::class.java, role, mode) }
         applyRipple(bell, 22, Color.argb(40, 29, 94, 255))
         header.addView(bell, LinearLayout.LayoutParams(dp(44), dp(44)))
         content.addView(header)
@@ -1386,11 +1414,12 @@ class HomeActivity : AppCompatActivity() {
         val statsRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         fun tileParams(last: Boolean) = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f)
             .apply { if (!last) marginEnd = dp(10) }
-        statsRow.addView(
-            createTeacherStatTile(R.drawable.ic_book, Color.rgb(29, 94, 255), Color.rgb(232, 242, 255),
-                "${joinedClasses.size}", "Kelas Aktif"),
-            tileParams(false)
+        val activeClassTile = createTeacherStatTile(
+            R.drawable.ic_book, Color.rgb(29, 94, 255), Color.rgb(232, 242, 255),
+            "${joinedClasses.size}", "Kelas Aktif"
         )
+        studentMandiriActiveCountTv = (activeClassTile as? LinearLayout)?.getChildAt(1) as? TextView
+        statsRow.addView(activeClassTile, tileParams(false))
         statsRow.addView(
             createTeacherStatTile(R.drawable.ic_description, Color.rgb(245, 124, 0), Color.rgb(255, 241, 224),
                 "${TaskStore.pendingCount(this)}", "Tugas"),
@@ -1405,23 +1434,15 @@ class HomeActivity : AppCompatActivity() {
 
         // ---------------- 4. Kelas Saya (tanpa tombol Gabung di bawah judul) ----------------
         content.addView(
-            createTeacherSectionHeader("Kelas Saya", hasClasses) {
+            createStudentMandiriSectionHeader(hasClasses) {
                 UiKit.open(this, DaftarKelasActivity::class.java, role, mode)
             },
             top(28)
         )
-        if (!hasClasses) {
-            content.addView(createStudentEmptyClassCard(), top(14))
-        } else {
-            for (joinedClass in joinedClasses) {
-                val card = ClassUi.homeCard(this, joinedClass) {
-                    val detail = UiKit.withProfile(Intent(this, DetailKelasPelajarActivity::class.java), role, mode)
-                    detail.putExtra(DetailKelasPelajarActivity.EXTRA_CODE, joinedClass.code)
-                    startActivity(detail)
-                }
-                content.addView(card, top(12))
-            }
-        }
+        val classesContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        studentMandiriClassesContainer = classesContainer
+        populateStudentMandiriClasses(classesContainer, joinedClasses, animateJoinButton = true)
+        content.addView(classesContainer, top(0))
 
         // ---------------- 5. Agenda Mendatang ----------------
         content.addView(createTeacherSectionHeader("Agenda Mendatang", false) {}, top(28))
@@ -1448,6 +1469,210 @@ class HomeActivity : AppCompatActivity() {
         rootLayout.addView(scrollView)
         rootLayout.addView(createBottomNav(role, mode))
         return rootLayout
+    }
+
+    private fun createStudentMandiriSectionHeader(hasClasses: Boolean, onActionClick: () -> Unit): View {
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val titleCol = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        titleCol.addView(
+            TextView(this).apply {
+                text = "Kelas Saya"
+                textSize = 18f
+                setTextColor(Color.rgb(25, 54, 95))
+                setTypeface(null, Typeface.BOLD)
+            }
+        )
+        val syncTv = TextView(this).apply {
+            text = "Memperbarui progres..."
+            textSize = 11.5f
+            setTextColor(Color.rgb(117, 139, 169))
+            visibility = if (studentMandiriSyncing) View.VISIBLE else View.GONE
+        }
+        studentMandiriSyncStatusTv = syncTv
+        titleCol.addView(
+            syncTv,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(2) }
+        )
+        header.addView(titleCol, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+
+        val chip = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = dp(36)
+            setPadding(dp(14), dp(6), dp(8), dp(6))
+            background = roundedBackground(Color.rgb(232, 242, 255), 18)
+            isClickable = true
+            isFocusable = true
+            contentDescription = "Lihat semua kelas"
+            visibility = if (hasClasses) View.VISIBLE else View.GONE
+            setOnClickListener { onActionClick() }
+        }
+        applyRipple(chip, 18, Color.argb(40, 29, 94, 255))
+        chip.addView(
+            TextView(this).apply {
+                text = "Lihat Semua"
+                textSize = 13f
+                setTextColor(Color.rgb(29, 94, 255))
+                setTypeface(null, Typeface.BOLD)
+            }
+        )
+        chip.addView(
+            ImageView(this).apply {
+                setImageResource(R.drawable.ic_chevron_right)
+                setColorFilter(Color.rgb(29, 94, 255))
+            },
+            LinearLayout.LayoutParams(dp(18), dp(18))
+        )
+        studentMandiriSeeAllChip = chip
+        header.addView(chip)
+        return header
+    }
+
+    private fun refreshStudentMandiriClassesSection() {
+        val container = studentMandiriClassesContainer ?: return
+        val joinedClasses = ClassStore.joined(this)
+        val hasClasses = joinedClasses.isNotEmpty()
+
+        studentMandiriActiveCountTv?.text = "${joinedClasses.size}"
+        studentMandiriSeeAllChip?.visibility = if (hasClasses) View.VISIBLE else View.GONE
+        studentMandiriSyncStatusTv?.visibility = if (studentMandiriSyncing) View.VISIBLE else View.GONE
+
+        populateStudentMandiriClasses(container, joinedClasses, animateJoinButton = false)
+    }
+
+    private fun populateStudentMandiriClasses(
+        container: LinearLayout,
+        joinedClasses: List<ClassInfo>,
+        animateJoinButton: Boolean
+    ) {
+        val role = PilihPeranActivity.ROLE_PELAJAR
+        val mode = ModePembelajaranActivity.MODE_MANDIRI
+        container.removeAllViews()
+
+        if (joinedClasses.isEmpty()) {
+            container.addView(
+                createStudentEmptyClassCard(),
+                LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = dp(14) }
+            )
+            return
+        }
+
+        for (joinedClass in joinedClasses) {
+            val card = ClassUi.homeCard(this, joinedClass) {
+                val detail = UiKit.withProfile(Intent(this, DetailKelasPelajarActivity::class.java), role, mode)
+                detail.putExtra(DetailKelasPelajarActivity.EXTRA_CODE, joinedClass.code)
+                startActivity(detail)
+                UiKit.slideTransition(this, opening = true)
+            }
+            container.addView(
+                card,
+                LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = dp(12) }
+            )
+        }
+
+        // Sudah punya kelas: tombol sekunder agar tetap bisa bergabung ke kelas lain.
+        container.addView(
+            createStudentJoinButton(animateJoinButton),
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(64)).apply {
+                topMargin = dp(14)
+            }
+        )
+    }
+
+    /**
+     * Ajakan "Gabung Kelas Baru" untuk pelajar yang sudah punya kelas: kartu garis putus-putus
+     * dengan ikon plus, teks bantuan, panah, animasi masuk, dan efek tekan.
+     */
+    private fun createStudentJoinButton(animate: Boolean = true): View {
+        val primary = Color.rgb(29, 94, 255)
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(14), 0, dp(14), 0)
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(Color.rgb(240, 246, 255))
+                cornerRadius = dp(16).toFloat()
+                setStroke(dp(1), primary, dp(6).toFloat(), dp(4).toFloat())
+            }
+            isClickable = true
+            isFocusable = true
+            contentDescription = "Gabung kelas baru"
+            setOnClickListener {
+                UiKit.open(
+                    this@HomeActivity, GabungKelasActivity::class.java,
+                    PilihPeranActivity.ROLE_PELAJAR, ModePembelajaranActivity.MODE_MANDIRI
+                )
+            }
+            // Efek tekan: mengecil sedikit lalu kembali.
+            setOnTouchListener { v, event ->
+                when (event.actionMasked) {
+                    android.view.MotionEvent.ACTION_DOWN ->
+                        v.animate().scaleX(0.97f).scaleY(0.97f).setDuration(100).start()
+                    android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL ->
+                        v.animate().scaleX(1f).scaleY(1f).setDuration(140).start()
+                }
+                false
+            }
+            if (animate) {
+                // Animasi masuk: muncul pelan sambil naik sedikit.
+                alpha = 0f
+                translationY = dp(10).toFloat()
+                animate().alpha(1f).translationY(0f).setDuration(300).setStartDelay(120).start()
+            }
+        }
+        applyRipple(row, 16, Color.argb(30, 29, 94, 255))
+
+        row.addView(
+            vectorBox(R.drawable.ic_add, primary, 22, roundedBackground(Color.WHITE, 20, Color.rgb(200, 218, 252), 1)),
+            LinearLayout.LayoutParams(dp(40), dp(40))
+        )
+        val texts = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), 0, dp(8), 0)
+        }
+        texts.addView(
+            TextView(this).apply {
+                text = "Gabung Kelas Baru"
+                textSize = 15f
+                setTextColor(primary)
+                setTypeface(null, Typeface.BOLD)
+                includeFontPadding = false
+            }
+        )
+        texts.addView(
+            TextView(this).apply {
+                text = "Masukkan kode dari pengajar"
+                textSize = 12f
+                setTextColor(Color.rgb(117, 139, 169))
+                includeFontPadding = false
+            },
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(4) }
+        )
+        row.addView(texts, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        row.addView(
+            ImageView(this).apply {
+                setImageResource(R.drawable.ic_chevron_right)
+                setColorFilter(primary)
+            },
+            LinearLayout.LayoutParams(dp(20), dp(20))
+        )
+        return row
     }
 
     /** Empty state Kelas Saya: ilustrasi buku, teks singkat, dan SATU tombol utama (Gabung Kelas). */
@@ -1876,6 +2101,7 @@ class HomeActivity : AppCompatActivity() {
                 .putExtra(DetailKuisMandiriActivity.EXTRA_QUIZ_ID, a.refId)
         }
         startActivity(next)
+        UiKit.slideTransition(this, opening = true)
     }
 
     private fun createAgendaItem(title: String, date: String, badgeColor: Int, icon: String, onClick: (() -> Unit)? = null): View {
@@ -2026,11 +2252,7 @@ class HomeActivity : AppCompatActivity() {
                         startActivity(intent)
                     }
                     "Profil" -> {
-                        if (navMode == ModePembelajaranActivity.MODE_MANDIRI) {
-                            UiKit.openTab(this@HomeActivity, ProfilMenuActivity::class.java, navRole, navMode)
-                        } else {
-                            UiKit.openProfile(this@HomeActivity, navRole, navMode)
-                        }
+                        UiKit.openProfile(this@HomeActivity, navRole, navMode)
                     }
                 }
             }

@@ -15,6 +15,11 @@ class KuisPelajarMandiriActivity : AppCompatActivity() {
     private lateinit var mode: String
     private var code = ""
 
+    override fun finish() {
+        super.finish()
+        UiKit.slideTransition(this, opening = false)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         role = PilihPeranActivity.ROLE_PELAJAR
@@ -77,6 +82,7 @@ class KuisPelajarMandiriActivity : AppCompatActivity() {
                 val next = UiKit.withProfile(Intent(this@KuisPelajarMandiriActivity, DetailKuisMandiriActivity::class.java), role, mode)
                 next.putExtra(DetailKuisMandiriActivity.EXTRA_QUIZ_ID, q.id)
                 startActivity(next)
+                UiKit.slideTransition(this@KuisPelajarMandiriActivity, opening = true)
             }
         }
         card.addView(UiKit.badge(this, R.drawable.ic_assignment_check, Color.WHITE, UiKit.PRIMARY, 48, 12, 24))

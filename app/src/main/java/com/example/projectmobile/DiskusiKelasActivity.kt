@@ -24,6 +24,11 @@ class DiskusiKelasActivity : AppCompatActivity() {
     private lateinit var etMessage: EditText
     private lateinit var tvSubtitle: android.widget.TextView
 
+    override fun finish() {
+        super.finish()
+        if (UiKit.isStudentMandiriScreen(this)) UiKit.slideTransition(this, opening = false)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         role = UiKit.roleOf(intent)
@@ -94,11 +99,33 @@ class DiskusiKelasActivity : AppCompatActivity() {
         tvSubtitle.text = if (messages.isEmpty()) className else "$className  •  ${messages.size} pesan"
         list.removeAllViews()
         if (messages.isEmpty()) {
-            list.addView(
-                UiKit.tv(this, "Belum ada pesan. Mulai diskusi dengan menulis pesan di bawah.", 13.5f, UiKit.MUTED)
-                    .apply { gravity = Gravity.CENTER },
-                UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 48)
-            )
+            if (role == PilihPeranActivity.ROLE_PELAJAR && mode == ModePembelajaranActivity.MODE_MANDIRI) {
+                val empty = UiKit.card(this).apply {
+                    gravity = Gravity.CENTER_HORIZONTAL
+                    setPadding(px(24), px(32), px(24), px(32))
+                }
+                empty.addView(UiKit.badge(this, R.drawable.ic_forum, UiKit.PRIMARY, UiKit.SOFT, 64, 32, 28))
+                empty.addView(
+                    UiKit.tv(this, "Belum Ada Diskusi", 16f, UiKit.NAVY, true),
+                    UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 16)
+                )
+                empty.addView(
+                    UiKit.tv(
+                        this,
+                        "Mulai diskusi kelas dengan menulis pesan di kolom bawah.",
+                        13f,
+                        UiKit.MUTED
+                    ).apply { gravity = Gravity.CENTER },
+                    UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 6)
+                )
+                list.addView(empty, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 16))
+            } else {
+                list.addView(
+                    UiKit.tv(this, "Belum ada pesan. Mulai diskusi dengan menulis pesan di bawah.", 13.5f, UiKit.MUTED)
+                        .apply { gravity = Gravity.CENTER },
+                    UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 48)
+                )
+            }
         }
         for (m in messages) {
             list.addView(bubble(m), UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 12))

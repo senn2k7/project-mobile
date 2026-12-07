@@ -96,6 +96,9 @@ object UiKit {
 
     fun open(from: Activity, target: Class<*>, role: String, mode: String) {
         from.startActivity(withProfile(Intent(from, target), role, mode))
+        if (mode == ModePembelajaranActivity.MODE_MANDIRI) {
+            profileTransition(from, opening = true)
+        }
     }
 
     /** Dipanggil dari tombol "Profil" di bottom navigation semua halaman. */
@@ -104,6 +107,9 @@ object UiKit {
             flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
         }
         from.startActivity(intent)
+        if (mode == ModePembelajaranActivity.MODE_MANDIRI) {
+            profileTransition(from, opening = true)
+        }
     }
 
     // ------------------------------------------------------------------
@@ -674,6 +680,10 @@ object UiKit {
     private fun navigate(activity: Activity, label: String, role: String, mode: String) {
         val teacher = ProfileStore.isTeacher(role)
         val mandiri = mode == ModePembelajaranActivity.MODE_MANDIRI
+        if (label == "Profil") {
+            openProfile(activity, role, mode)
+            return
+        }
         val target: Class<*> = when (label) {
             "Beranda" -> HomeActivity::class.java
             "Kelas" -> when {
@@ -687,33 +697,63 @@ object UiKit {
                 else -> TugasActivity::class.java
             }
             "AI" -> if (mandiri) AiAsistenMandiriActivity::class.java else AiAssistantActivity::class.java
-            "Profil" -> ProfilMenuActivity::class.java
             else -> return
         }
         openTab(activity, target, role, mode)
     }
 
-    /** Pindah tab: tidak menumpuk layar yang sama dan tanpa animasi geser. */
+    /** Pindah tab: tidak menumpuk layar yang sama. Transisi antar-tab utama memakai tabTransition (fade). */
     fun openTab(from: Activity, target: Class<*>, role: String, mode: String) {
         val intent = withProfile(Intent(from, target), role, mode).apply {
-            flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or
-                Intent.FLAG_ACTIVITY_SINGLE_TOP or
-                Intent.FLAG_ACTIVITY_NO_ANIMATION
+            flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
         }
         from.startActivity(intent)
-        // Mode mandiri: pindah tab memudar halus, bukan menggeser.
-        if (mode == ModePembelajaranActivity.MODE_MANDIRI) tabTransition(from, opening = true)
+        if (mode == ModePembelajaranActivity.MODE_MANDIRI) {
+            if (target == ProfilMenuActivity::class.java) {
+                profileTransition(from, opening = true)
+            } else {
+                tabTransition(from, opening = true)
+            }
+        }
     }
 
     /** True jika layar ini dibuka untuk mode mandiri. Mode institusi tidak terpengaruh. */
     fun isMandiriScreen(activity: Activity): Boolean =
         modeOf(activity.intent) == ModePembelajaranActivity.MODE_MANDIRI
 
+    fun isStudentMandiri(role: String, mode: String): Boolean =
+        role == PilihPeranActivity.ROLE_PELAJAR &&
+            mode == ModePembelajaranActivity.MODE_MANDIRI
+
+    /** True jika layar ini dibuka untuk pelajar mode mandiri. */
+    fun isStudentMandiriScreen(activity: Activity): Boolean =
+        isStudentMandiri(roleOf(activity.intent), modeOf(activity.intent))
+
+    /** Animasi geser halus khusus pelajar mode mandiri. */
+    @Suppress("DEPRECATION")
+    fun slideTransition(activity: Activity, opening: Boolean) {
+        if (opening) {
+            activity.overridePendingTransition(R.anim.slide_in_right, R.anim.slide_out_left)
+        } else {
+            activity.overridePendingTransition(R.anim.slide_in_left, R.anim.slide_out_right)
+        }
+    }
+
     /** Animasi tab mandiri: fade singkat. [opening] = layar baru dibuka; false = layar ditutup. */
     @Suppress("DEPRECATION")
     fun tabTransition(activity: Activity, opening: Boolean) {
         if (opening) activity.overridePendingTransition(R.anim.tab_fade_in, R.anim.tab_hold)
         else activity.overridePendingTransition(R.anim.tab_hold, R.anim.tab_fade_out)
+    }
+
+    /** Animasi khusus halaman profil / sub-halaman profil: slide in/out dari kanan. */
+    @Suppress("DEPRECATION")
+    fun profileTransition(activity: Activity, opening: Boolean) {
+        if (opening) {
+            activity.overridePendingTransition(R.anim.profile_slide_in_right, R.anim.profile_hold)
+        } else {
+            activity.overridePendingTransition(R.anim.profile_hold, R.anim.profile_slide_out_right)
+        }
     }
 
     /** Latar jendela sewarna layar agar tidak ada kilatan putih saat pindah tab (mandiri saja). */

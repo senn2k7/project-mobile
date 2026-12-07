@@ -20,6 +20,11 @@ class TampilanActivity : AppCompatActivity() {
     private val radios = LinkedHashMap<String, ImageView>()
     private val cards = LinkedHashMap<String, LinearLayout>()
 
+    override fun finish() {
+        super.finish()
+        if (UiKit.isMandiriScreen(this)) UiKit.profileTransition(this, opening = false)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         locked = ProfileStore.isTeacher(UiKit.roleOf(intent)) &&

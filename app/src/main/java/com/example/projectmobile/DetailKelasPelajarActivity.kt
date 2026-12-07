@@ -15,7 +15,6 @@ import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.PopupMenu
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -28,6 +27,11 @@ class DetailKelasPelajarActivity : AppCompatActivity() {
     private var info: ClassInfo? = null
     private var isLeaving = false
     private var mandiriMeetings: List<Meeting>? = null
+
+    override fun finish() {
+        super.finish()
+        if (UiKit.isStudentMandiriScreen(this)) UiKit.slideTransition(this, opening = false)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -46,17 +50,20 @@ class DetailKelasPelajarActivity : AppCompatActivity() {
         val c = info ?: return
 
         if (c.type == ClassStore.TYPE_MANDIRI) {
+            mandiriMeetings = ClassStore.meetings(this, c)
+            setContentView(build(c))
+
             FirebaseManager.getClassMaterials(
                 classCode = c.code,
                 onSuccess = { meetings ->
+                    if (isFinishing || isDestroyed) return@getClassMaterials
+                    ClassStore.syncCloudMeetings(this, c.code, meetings)
                     mandiriMeetings = meetings
                     setContentView(build(c))
                 },
                 onFailure = { message ->
+                    if (isFinishing || isDestroyed) return@getClassMaterials
                     UiKit.toast(this, message)
-                    if (mandiriMeetings != null) {
-                        setContentView(build(c))
-                    }
                 }
             )
         } else {
@@ -212,7 +219,7 @@ class DetailKelasPelajarActivity : AppCompatActivity() {
         val bar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(px(20), px(16), px(20), px(8))
+            setPadding(px(20), px(16), px(12), px(8))
         }
         bar.addView(
             ImageView(this).apply {
@@ -228,13 +235,18 @@ class DetailKelasPelajarActivity : AppCompatActivity() {
             UiKit.tv(this, "Detail Kelas", 20f, UiKit.NAVY, true),
             UiKit.params(this, 0, UiKit.WRAP, start = 16, weight = 1f)
         )
-        val more = UiKit.icon(this, R.drawable.ic_more_vert, 24, UiKit.NAVY).apply {
-            isClickable = true
-            isFocusable = true
-            contentDescription = "Menu kelas"
-        }
-        more.setOnClickListener { showMenu(it, c) }
-        bar.addView(more, LinearLayout.LayoutParams(px(24), px(24)))
+        bar.addView(
+            ImageView(this).apply {
+                setImageResource(R.drawable.ic_more_vert)
+                setColorFilter(UiKit.NAVY)
+                setPadding(px(8), px(8), px(8), px(8))
+                contentDescription = "Menu kelas"
+                isClickable = true
+                isFocusable = true
+                setOnClickListener { showMenu(it, c) }
+            },
+            LinearLayout.LayoutParams(px(40), px(40))
+        )
         return bar
     }
 
@@ -520,33 +532,27 @@ class DetailKelasPelajarActivity : AppCompatActivity() {
             putExtra(DetailMateriActivity.EXTRA_NUMBER, m.number)
         }
         startActivity(intent)
+        if (UiKit.isStudentMandiriScreen(this)) UiKit.slideTransition(this, opening = true)
     }
 
     private fun onTab(label: String, c: ClassInfo) {
-        when (label) {
-            "Materi" -> Unit
-            "Kuis" -> {
-                val next = UiKit.withProfile(Intent(this, KuisPelajarMandiriActivity::class.java), role, mode)
-                next.putExtra(KuisPelajarMandiriActivity.EXTRA_CODE, c.code)
-                startActivity(next)
+        val next = when (label) {
+            "Materi" -> return
+            "Kuis" -> UiKit.withProfile(Intent(this, KuisPelajarMandiriActivity::class.java), role, mode)
+                .putExtra(KuisPelajarMandiriActivity.EXTRA_CODE, c.code)
+            "Tugas" -> UiKit.withProfile(Intent(this, TugasPelajarActivity::class.java), role, mode)
+                .putExtra(TugasPelajarActivity.EXTRA_CODE, c.code)
+            "Diskusi" -> UiKit.withProfile(Intent(this, DiskusiKelasActivity::class.java), role, mode)
+                .putExtra(DiskusiKelasActivity.EXTRA_CODE, c.code)
+            "Nilai" -> UiKit.withProfile(Intent(this, NilaiPelajarActivity::class.java), role, mode)
+                .putExtra(NilaiPelajarActivity.EXTRA_CODE, c.code)
+            else -> {
+                UiKit.toast(this, "Halaman $label akan segera hadir")
+                return
             }
-            "Tugas" -> {
-                val next = UiKit.withProfile(Intent(this, TugasPelajarActivity::class.java), role, mode)
-                next.putExtra(TugasPelajarActivity.EXTRA_CODE, c.code)
-                startActivity(next)
-            }
-            "Diskusi" -> {
-                val next = UiKit.withProfile(Intent(this, DiskusiKelasActivity::class.java), role, mode)
-                next.putExtra(DiskusiKelasActivity.EXTRA_CODE, c.code)
-                startActivity(next)
-            }
-            "Nilai" -> {
-                val next = UiKit.withProfile(Intent(this, NilaiPelajarActivity::class.java), role, mode)
-                next.putExtra(NilaiPelajarActivity.EXTRA_CODE, c.code)
-                startActivity(next)
-            }
-            else -> UiKit.toast(this, "Halaman $label akan segera hadir")
         }
+        startActivity(next)
+        if (UiKit.isStudentMandiriScreen(this)) UiKit.slideTransition(this, opening = true)
     }
 
     private fun copyCode(code: String) {
@@ -555,18 +561,19 @@ class DetailKelasPelajarActivity : AppCompatActivity() {
         UiKit.toast(this, "Kode kelas disalin")
     }
 
+    @Suppress("UNUSED_PARAMETER")
     private fun showMenu(anchor: View, c: ClassInfo) {
-        val popup = PopupMenu(this, anchor)
-        popup.menu.add(0, 1, 0, "Salin kode kelas")
-        if (c.type == ClassStore.TYPE_MANDIRI) popup.menu.add(0, 2, 1, "Keluar dari kelas")
-        popup.setOnMenuItemClickListener { item ->
-            when (item.itemId) {
-                1 -> copyCode(c.code)
-                2 -> confirmLeave(c)
-            }
-            true
-        }
-        popup.show()
+        ClassActionSheet.show(
+            this,
+            "Aksi Kelas ${c.name}",
+            listOf(
+                ClassActionSheet.Row(
+                    iconRes = R.drawable.ic_logout,
+                    label = "Keluar dari kelas",
+                    danger = true
+                ) { confirmLeave(c) }
+            )
+        )
     }
 
     private fun confirmLeave(c: ClassInfo) {

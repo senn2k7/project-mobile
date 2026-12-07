@@ -23,7 +23,7 @@ class ProfilMenuActivity : AppCompatActivity() {
 
     override fun finish() {
         super.finish()
-        if (UiKit.isMandiriScreen(this)) UiKit.tabTransition(this, opening = false)
+        if (UiKit.isMandiriScreen(this)) UiKit.profileTransition(this, opening = false)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -79,6 +79,7 @@ class ProfilMenuActivity : AppCompatActivity() {
         if (!ProfileStore.isTeacher(role)) {
             items.add(MenuItem(R.drawable.ic_book, "Mode Pembelajaran") {
                 startActivity(android.content.Intent(this, ModePembelajaranActivity::class.java))
+                if (UiKit.isStudentMandiriScreen(this)) UiKit.slideTransition(this, opening = true)
             })
         }
         items.add(MenuItem(R.drawable.ic_headset, "Bantuan & Dukungan") { go(BantuanActivity::class.java) })

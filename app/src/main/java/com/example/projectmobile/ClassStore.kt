@@ -1,6 +1,9 @@
 package com.example.projectmobile
 
 import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
+import java.util.concurrent.atomic.AtomicInteger
 
 data class ClassInfo(
     val code: String,
@@ -42,6 +45,7 @@ object ClassStore {
     private const val PREFS = "class_prefs"
     private const val KEY_JOINED = "joined_codes"
     private const val KEY_DONE = "done_meetings"
+    private const val KEY_CLOUD_MEETINGS_PREFIX = "cloud_meetings_"
 
     private val institusiClasses = listOf(
         ClassInfo(
@@ -75,6 +79,9 @@ object ClassStore {
     )
 
     private fun sp(ctx: Context) = UserPrefs.of(ctx, PREFS)
+
+    private fun cloudMeetingsKey(code: String): String =
+        KEY_CLOUD_MEETINGS_PREFIX + code.trim().uppercase()
 
     /** Mencari kelas dari kode. TODO: ganti dengan permintaan ke server. */
     fun find(code: String): ClassInfo? =
@@ -139,11 +146,153 @@ object ClassStore {
 
         val updatedCodes = (
             sampleCodes + localTeacherCodes + cloudCodes
-        ).toSet()
+        ).map { it.trim().uppercase() }.filter { it.isNotBlank() }.toSet()
 
         sp(ctx).edit()
             .putStringSet(KEY_JOINED, updatedCodes)
             .apply()
+
+        currentCodes
+            .map { it.trim().uppercase() }
+            .filter { it.isNotBlank() && it !in updatedCodes }
+            .forEach { clearCloudMeetings(ctx, it) }
+
+        sp(ctx).all.keys
+            .filter { it.startsWith(KEY_CLOUD_MEETINGS_PREFIX) }
+            .forEach { key ->
+                val cachedCode = key.removePrefix(KEY_CLOUD_MEETINGS_PREFIX).trim().uppercase()
+                if (cachedCode.isBlank() || cachedCode !in updatedCodes) {
+                    clearCloudMeetings(ctx, cachedCode)
+                }
+            }
+    }
+
+    /**
+     * Menyimpan daftar pertemuan/materi hasil sinkronisasi Firestore untuk suatu kelas.
+     */
+    fun syncCloudMeetings(ctx: Context, code: String, meetings: List<Meeting>) {
+        val normalizedCode = code.trim().uppercase()
+        if (normalizedCode.isBlank()) return
+
+        val arr = JSONArray()
+        for (m in meetings.sortedBy { it.number }) {
+            arr.put(
+                JSONObject().apply {
+                    put("number", m.number)
+                    put("title", m.title)
+                    put("materials", m.materials)
+                    put("date", m.date)
+                    put("description", m.description)
+                    put("fileName", m.fileName)
+                    put("custom", m.custom)
+                    put("materialId", m.materialId)
+                    put("filePath", m.filePath)
+                    put("mimeType", m.mimeType)
+                    put("fileSize", m.fileSize)
+                }
+            )
+        }
+
+        sp(ctx).edit()
+            .putString(cloudMeetingsKey(normalizedCode), arr.toString())
+            .apply()
+    }
+
+    private fun hasCloudMeetingsCache(ctx: Context, code: String): Boolean {
+        val normalizedCode = code.trim().uppercase()
+        if (normalizedCode.isBlank()) return false
+        return sp(ctx).contains(cloudMeetingsKey(normalizedCode))
+    }
+
+    private fun cloudMeetings(ctx: Context, code: String): List<Meeting> {
+        val normalizedCode = code.trim().uppercase()
+        if (normalizedCode.isBlank()) return emptyList()
+
+        val raw = sp(ctx).getString(cloudMeetingsKey(normalizedCode), null) ?: return emptyList()
+        val out = mutableListOf<Meeting>()
+
+        try {
+            val arr = JSONArray(raw)
+            for (i in 0 until arr.length()) {
+                val o = arr.optJSONObject(i) ?: continue
+                val number = o.optInt("number", 0)
+                val title = o.optString("title", "")
+                if (number <= 0 || title.isBlank()) continue
+
+                out.add(
+                    Meeting(
+                        number = number,
+                        title = title,
+                        materials = o.optInt("materials", 1).coerceAtLeast(1),
+                        date = o.optString("date", ""),
+                        description = o.optString("description", ""),
+                        fileName = o.optString("fileName", ""),
+                        custom = o.optBoolean("custom", true),
+                        materialId = o.optString("materialId", ""),
+                        filePath = o.optString("filePath", ""),
+                        mimeType = o.optString("mimeType", ""),
+                        fileSize = o.optLong("fileSize", 0L)
+                    )
+                )
+            }
+        } catch (_: Exception) {
+            // Cache rusak: abaikan.
+        }
+
+        return out.sortedBy { it.number }
+    }
+
+    private fun clearCloudMeetings(ctx: Context, code: String) {
+        val normalizedCode = code.trim().uppercase()
+        if (normalizedCode.isBlank()) return
+        sp(ctx).edit().remove(cloudMeetingsKey(normalizedCode)).apply()
+    }
+
+    /**
+     * Menyinkronkan daftar kelas mandiri yang diikuti pelajar sekaligus daftar pertemuan/materi
+     * tiap kelas dari Firestore ke cache lokal ClassStore secara paralel.
+     */
+    fun syncJoinedClassesWithMaterials(
+        ctx: Context,
+        onClassesSynced: (List<ClassInfo>) -> Unit = {},
+        onComplete: (List<ClassInfo>) -> Unit = {},
+        onFailure: (String) -> Unit = {}
+    ) {
+        val appCtx = ctx.applicationContext
+
+        FirebaseManager.getJoinedTeacherClasses(
+            onSuccess = { classes ->
+                syncCloudJoined(appCtx, classes)
+                onClassesSynced(classes)
+
+                if (classes.isEmpty()) {
+                    onComplete(classes)
+                    return@getJoinedTeacherClasses
+                }
+
+                val remaining = AtomicInteger(classes.size)
+                for (info in classes) {
+                    FirebaseManager.getClassMaterials(
+                        classCode = info.code,
+                        onSuccess = { meetings ->
+                            syncCloudMeetings(appCtx, info.code, meetings)
+                            if (remaining.decrementAndGet() == 0) {
+                                onComplete(classes)
+                            }
+                        },
+                        onFailure = {
+                            // Pertahankan cache lokal kelas ini jika pemuatan materi gagal.
+                            if (remaining.decrementAndGet() == 0) {
+                                onComplete(classes)
+                            }
+                        }
+                    )
+                }
+            },
+            onFailure = { message ->
+                onFailure(message)
+            }
+        )
     }
 
     fun leave(ctx: Context, code: String) {
@@ -154,6 +303,7 @@ object ClassStore {
 
         sp(ctx).edit().putStringSet(KEY_JOINED, set).apply()
         JoinedClassStore.remove(ctx, normalizedCode)
+        clearCloudMeetings(ctx, normalizedCode)
     }
 
     /** Kelas yang ditampilkan sesuai mode pembelajaran. */
@@ -194,6 +344,22 @@ object ClassStore {
             ?: TeacherClassStore.byCode(ctx, code.trim())?.let { fromTeacher(ctx, it) }
 
     fun meetings(ctx: Context, info: ClassInfo): List<Meeting> {
+        if (info.type == TYPE_MANDIRI) {
+            if (joinable.any { it.code.equals(info.code, ignoreCase = true) }) {
+                return sampleMeetings(info)
+            }
+            if (hasCloudMeetingsCache(ctx, info.code)) {
+                return cloudMeetings(ctx, info.code)
+            }
+            val own = TeacherClassStore.byCode(ctx, info.code)
+            if (own != null) {
+                return TeacherClassStore.materials(ctx, own.code).mapIndexed { i, m ->
+                    Meeting(i + 1, m.title, 1, TeacherClassStore.formatDate(m.createdAt), m.description, m.fileName, true)
+                }
+            }
+            return emptyList()
+        }
+
         val own = TeacherClassStore.byCode(ctx, info.code)
         if (own != null) {
             return TeacherClassStore.materials(ctx, own.code).mapIndexed { i, m ->
@@ -237,16 +403,23 @@ object ClassStore {
 
     // ----------------------------------------------------------- Progres
 
-    private fun doneKey(code: String, number: Int) = "$code|$number"
+    private fun doneKey(code: String, number: Int) = "${code.trim().uppercase()}|$number"
 
     fun isDone(ctx: Context, code: String, number: Int): Boolean {
         val set = sp(ctx).getStringSet(KEY_DONE, emptySet()) ?: emptySet()
-        return doneKey(code, number) in set
+        return doneKey(code, number) in set || "$code|$number" in set
     }
 
     fun setDone(ctx: Context, code: String, number: Int, done: Boolean) {
         val set = (sp(ctx).getStringSet(KEY_DONE, emptySet()) ?: emptySet()).toMutableSet()
-        if (done) set.add(doneKey(code, number)) else set.remove(doneKey(code, number))
+        val normalizedKey = doneKey(code, number)
+        val rawKey = "$code|$number"
+        if (done) {
+            set.add(normalizedKey)
+        } else {
+            set.remove(normalizedKey)
+            set.remove(rawKey)
+        }
         sp(ctx).edit().putStringSet(KEY_DONE, set).apply()
     }
 
