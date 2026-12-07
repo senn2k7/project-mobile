@@ -126,7 +126,7 @@ class PencarianPelajarActivity : AppCompatActivity() {
         fun match(vararg texts: String): Boolean = texts.any { it.contains(q, ignoreCase = true) }
 
         for (c in ClassStore.joined(this)) {
-            if (match(c.name, c.teacher, c.field)) {
+            if (match(c.name, c.teacher, c.field, c.code)) {
                 hits.add(Hit(T_KELAS, c.name, "${c.teacher}  •  ${c.field}") {
                     startActivity(profileIntent(DetailKelasPelajarActivity::class.java).putExtra(DetailKelasPelajarActivity.EXTRA_CODE, c.code))
                 })
@@ -185,6 +185,28 @@ class PencarianPelajarActivity : AppCompatActivity() {
                 message("Tidak ada hasil untuk \"$query\"."),
                 UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 48)
             )
+            // Pelajar sering menempel kode kelas di sini: arahkan ke halaman Gabung Kelas.
+            if (filter == T_SEMUA && Regex("^[A-Za-z0-9]{6}$").matches(query)) {
+                val card = UiKit.card(this).apply {
+                    setPadding(px(16), px(16), px(16), px(16))
+                }
+                card.addView(UiKit.tv(this, "Ini kode kelas?", 15f, UiKit.NAVY, true))
+                card.addView(
+                    UiKit.tv(
+                        this,
+                        "Kode ${query.uppercase()} belum ada di kelas yang kamu ikuti. Gabung lewat halaman Gabung Kelas.",
+                        13f, UiKit.MUTED
+                    ),
+                    UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 6)
+                )
+                card.addView(
+                    UiKit.primaryButton(this, "Gabung Kelas") {
+                        UiKit.open(this, GabungKelasActivity::class.java, role, mode)
+                    },
+                    UiKit.params(this, UiKit.MATCH, px(48), top = 14)
+                )
+                results.addView(card, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 24))
+            }
             return
         }
         results.addView(
