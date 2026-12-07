@@ -7,6 +7,7 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import com.example.projectmobile.FirebaseManager
 
 data class TaskAttachment(val name: String, val size: String, val color: Int)
 
@@ -127,6 +128,24 @@ object TaskStore {
     }
 
     fun byId(ctx: Context, id: String): TaskInfo? = tasks(ctx).firstOrNull { it.id == id }
+
+    /** Refresh tugas dari server Firestore untuk kelas yang diikuti pelajar. */
+    fun refreshCloudTasks(
+        ctx: Context,
+        onSuccess: (List<TaskInfo>) -> Unit,
+        onFailure: (String) -> Unit
+    ) {
+        FirebaseManager.getJoinedClassTasks(
+            onSuccess = { teacherTasks ->
+                val byClass = teacherTasks.groupBy { it.classCode.trim().uppercase() }
+                for ((code, tasks) in byClass) {
+                    TeacherClassStore.replaceTasksWithCloud(ctx, code, tasks)
+                }
+                onSuccess(tasks(ctx))
+            },
+            onFailure = onFailure
+        )
+    }
 
     // ------------------------------------------------------------ Pengumpulan
 
