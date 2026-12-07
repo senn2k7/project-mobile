@@ -2,13 +2,13 @@ package com.example.projectmobile.ui.pengajar.institusi
 
 import android.app.Activity
 import android.content.Intent
-import android.graphics.Color
 import android.graphics.Typeface
 import android.view.Gravity
 import android.view.View
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import com.example.projectmobile.AiAssistantActivity
 import com.example.projectmobile.ProfilMenuActivity
 import com.example.projectmobile.R
@@ -20,12 +20,12 @@ object PengajarBottomNavHelper {
     fun create(activity: Activity, activeTab: String): View {
         val container = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
-            setBackgroundColor(Color.WHITE)
+            background = ContextCompat.getDrawable(activity, R.drawable.inst_bg_bottom_nav)
             gravity = Gravity.CENTER
-            elevation = 8f
+            setPadding(activity.px(14), activity.px(10), activity.px(14), activity.px(10))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
-                activity.px(64)
+                activity.resources.getDimensionPixelSize(R.dimen.inst_height_bottom_nav)
             )
         }
 
@@ -37,8 +37,8 @@ object PengajarBottomNavHelper {
             Triple("Profil", R.drawable.ic_person, ProfilMenuActivity::class.java)
         )
 
-        val activeColor = Color.parseColor("#1D5EFF")
-        val inactiveColor = Color.parseColor("#7186A5")
+        val activeColor = ContextCompat.getColor(activity, R.color.inst_primary)
+        val inactiveColor = ContextCompat.getColor(activity, R.color.inst_muted)
 
         for ((title, iconRes, targetClass) in tabs) {
             val isActive = title.equals(activeTab, ignoreCase = true)
@@ -73,11 +73,11 @@ object PengajarBottomNavHelper {
 
             val textView = TextView(activity).apply {
                 text = title
-                textSize = 11f
+                textSize = 10f
                 setTextColor(color)
                 gravity = Gravity.CENTER
-                setPadding(0, activity.px(2), 0, 0)
-                if (isActive) setTypeface(null, Typeface.BOLD)
+                setPadding(0, activity.px(5), 0, 0)
+                if (isActive) setTypeface(null, Typeface.BOLD) else setTypeface(null, Typeface.NORMAL)
             }
             tabLayout.addView(textView)
 

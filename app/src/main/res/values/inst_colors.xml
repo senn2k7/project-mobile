@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="inst_bg">#F5FAFF</color>
+    <color name="inst_navy">#19365F</color>
+    <color name="inst_muted">#7186A5</color>
+    <color name="inst_primary">#1D5EFF</color>
+    <color name="inst_border">#DCE7F4</color>
+    <color name="inst_soft">#E8F0FF</color>
+    <color name="inst_success">#1FAF6E</color>
+    <color name="inst_success_soft">#E6F7EF</color>
+    <color name="inst_danger">#FF4D6A</color>
+    <color name="inst_danger_soft">#FFE9EC</color>
+    <color name="inst_disabled">#EEF2F8</color>
+    <color name="inst_warning">#FFA72C</color>
+    <color name="inst_white">#FFFFFF</color>
+</resources>

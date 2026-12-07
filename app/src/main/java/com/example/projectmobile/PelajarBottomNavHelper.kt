@@ -2,32 +2,25 @@ package com.example.projectmobile
 
 import android.app.Activity
 import android.content.Intent
-import android.graphics.Color
 import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.View
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.core.content.ContextCompat
 
 object PelajarBottomNavHelper {
     fun create(activity: Activity, activeTab: String): View {
-        val topBorderBg = GradientDrawable().apply {
-            shape = GradientDrawable.RECTANGLE
-            setColor(Color.WHITE)
-            setStroke(activity.px(1), Color.parseColor("#E1EAF4"))
-        }
-
         val container = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
-            background = topBorderBg
+            background = ContextCompat.getDrawable(activity, R.drawable.inst_bg_bottom_nav)
             gravity = Gravity.CENTER_VERTICAL
             setPadding(activity.px(14), activity.px(10), activity.px(14), activity.px(10))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
-                activity.px(70)
+                activity.resources.getDimensionPixelSize(R.dimen.inst_height_bottom_nav)
             )
         }
 
@@ -42,8 +35,8 @@ object PelajarBottomNavHelper {
             Triple("Profil", R.drawable.ic_person, ProfilMenuActivity::class.java)
         )
 
-        val activeColor = Color.parseColor("#165DFF")
-        val inactiveColor = Color.parseColor("#74869F")
+        val activeColor = ContextCompat.getColor(activity, R.color.inst_primary)
+        val inactiveColor = ContextCompat.getColor(activity, R.color.inst_muted)
 
         for ((title, iconRes, targetClass) in tabs) {
             val isActive = title.equals(activeTab, ignoreCase = true)

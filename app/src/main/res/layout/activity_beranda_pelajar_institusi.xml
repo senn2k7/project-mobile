@@ -4,7 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F7FBFF"
+    android:background="@color/inst_bg"
     android:orientation="vertical">
 
     <ScrollView
@@ -37,7 +37,7 @@
                     android:backgroundTint="#DFEAF5"
                     android:fontFamily="sans-serif-medium"
                     android:gravity="center"
-                    android:textColor="#19345D"
+                    android:textColor="@color/inst_navy"
                     android:textSize="16sp"
                     android:textStyle="bold"
                     tools:text="AP" />
@@ -54,7 +54,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:fontFamily="sans-serif-medium"
-                        android:textColor="#19345D"
+                        android:textColor="@color/inst_navy"
                         android:textSize="17sp"
                         android:textStyle="bold"
                         tools:text="Halo, Andi! 👋" />
@@ -65,7 +65,7 @@
                         android:layout_marginTop="2dp"
                         android:fontFamily="sans-serif"
                         android:text="Semangat belajar hari ini!"
-                        android:textColor="#74869F"
+                        android:textColor="@color/inst_muted"
                         android:textSize="11sp" />
                 </LinearLayout>
 
@@ -74,7 +74,7 @@
                     android:layout_height="24dp"
                     android:contentDescription="@string/app_name"
                     android:src="@drawable/ic_bell"
-                    app:tint="#19345D" />
+                    app:tint="@color/inst_navy" />
             </LinearLayout>
 
             <!-- Search Bar (Height 34dp, Radius 8dp) -->
@@ -82,7 +82,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="34dp"
                 android:layout_marginTop="11dp"
-                android:background="@drawable/bg_beranda_pelajar_search"
+                android:background="@drawable/inst_bg_input"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:paddingHorizontal="10dp">
@@ -92,7 +92,7 @@
                     android:layout_height="16dp"
                     android:contentDescription="@string/app_name"
                     android:src="@drawable/ic_search"
-                    app:tint="#74869F" />
+                    app:tint="@color/inst_muted" />
 
                 <EditText
                     android:layout_width="match_parent"
@@ -103,8 +103,8 @@
                     android:fontFamily="sans-serif"
                     android:hint="Cari kelas atau materi..."
                     android:inputType="text"
-                    android:textColor="#19345D"
-                    android:textColorHint="#74869F"
+                    android:textColor="@color/inst_navy"
+                    android:textColorHint="@color/inst_muted"
                     android:textSize="11sp" />
             </LinearLayout>
 
@@ -129,7 +129,10 @@
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
-                        android:background="@drawable/bg_beranda_pelajar_card"
+                        android:background="@drawable/inst_bg_card_list"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:foreground="?attr/selectableItemBackground"
                         android:gravity="center_vertical"
                         android:orientation="vertical"
                         android:padding="11dp">
@@ -155,7 +158,7 @@
                             android:layout_marginTop="3dp"
                             android:fontFamily="sans-serif-medium"
                             android:text="0"
-                            android:textColor="#19345D"
+                            android:textColor="@color/inst_navy"
                             android:textSize="15sp"
                             android:textStyle="bold" />
 
@@ -166,7 +169,7 @@
                             android:fontFamily="sans-serif-medium"
                             android:maxLines="1"
                             android:text="Kelas Aktif"
-                            android:textColor="#19345D"
+                            android:textColor="@color/inst_navy"
                             android:textSize="9sp"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -185,7 +188,10 @@
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
-                        android:background="@drawable/bg_beranda_pelajar_card"
+                        android:background="@drawable/inst_bg_card_list"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:foreground="?attr/selectableItemBackground"
                         android:gravity="center_vertical"
                         android:orientation="vertical"
                         android:padding="11dp">
@@ -211,7 +217,7 @@
                             android:layout_marginTop="3dp"
                             android:fontFamily="sans-serif-medium"
                             android:text="0"
-                            android:textColor="#19345D"
+                            android:textColor="@color/inst_navy"
                             android:textSize="15sp"
                             android:textStyle="bold" />
 
@@ -222,7 +228,7 @@
                             android:fontFamily="sans-serif-medium"
                             android:maxLines="1"
                             android:text="Tugas Pending"
-                            android:textColor="#19345D"
+                            android:textColor="@color/inst_navy"
                             android:textSize="9sp"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -241,7 +247,10 @@
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
-                        android:background="@drawable/bg_beranda_pelajar_card"
+                        android:background="@drawable/inst_bg_card_list"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:foreground="?attr/selectableItemBackground"
                         android:gravity="center_vertical"
                         android:orientation="vertical"
                         android:padding="11dp">
@@ -267,7 +276,7 @@
                             android:layout_marginTop="3dp"
                             android:fontFamily="sans-serif-medium"
                             android:text="0"
-                            android:textColor="#19345D"
+                            android:textColor="@color/inst_navy"
                             android:textSize="15sp"
                             android:textStyle="bold" />
 
@@ -278,7 +287,7 @@
                             android:fontFamily="sans-serif-medium"
                             android:maxLines="1"
                             android:text="Kuis Mendatang"
-                            android:textColor="#19345D"
+                            android:textColor="@color/inst_navy"
                             android:textSize="9sp"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -300,7 +309,7 @@
                     android:layout_weight="1"
                     android:fontFamily="sans-serif-medium"
                     android:text="Kelas Saya"
-                    android:textColor="#19345D"
+                    android:textColor="@color/inst_navy"
                     android:textSize="14sp"
                     android:textStyle="bold" />
 
@@ -308,9 +317,12 @@
                     android:id="@+id/tvLihatSemuaKelas"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:clickable="true"
+                    android:focusable="true"
                     android:fontFamily="sans-serif"
+                    android:foreground="?attr/selectableItemBackground"
                     android:text="@string/lihat_semua_pelajar"
-                    android:textColor="#165DFF"
+                    android:textColor="@color/inst_primary"
                     android:textSize="10sp" />
             </LinearLayout>
 
@@ -336,16 +348,19 @@
                     android:layout_weight="1"
                     android:fontFamily="sans-serif-medium"
                     android:text="Agenda Mendatang"
-                    android:textColor="#19345D"
+                    android:textColor="@color/inst_navy"
                     android:textSize="13sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:clickable="true"
+                    android:focusable="true"
                     android:fontFamily="sans-serif"
+                    android:foreground="?attr/selectableItemBackground"
                     android:text="@string/lihat_semua_pelajar"
-                    android:textColor="#165DFF"
+                    android:textColor="@color/inst_primary"
                     android:textSize="10sp" />
             </LinearLayout>
 
@@ -411,12 +426,15 @@
                     android:layout_width="wrap_content"
                     android:layout_height="27dp"
                     android:background="@drawable/bg_pill_white"
+                    android:clickable="true"
+                    android:focusable="true"
                     android:fontFamily="sans-serif-medium"
+                    android:foreground="?attr/selectableItemBackground"
                     android:gravity="center"
                     android:paddingHorizontal="10dp"
                     android:paddingVertical="7dp"
                     android:text="Mulai Bertanya"
-                    android:textColor="#165DFF"
+                    android:textColor="@color/inst_primary"
                     android:textSize="9sp"
                     android:textStyle="bold" />
             </LinearLayout>
