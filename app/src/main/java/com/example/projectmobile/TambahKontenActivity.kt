@@ -349,53 +349,22 @@ class TambahKontenActivity : AppCompatActivity() {
                 return
             }
             if (old != null) {
-                val updatedTask = old.copy(
-                    title = title,
-                    instructions = body,
-                    deadlineMillis = deadline,
-                    meeting = meeting,
-                    attachmentName = fileName
+                TeacherClassStore.updateTask(
+                    this,
+                    old.copy(
+                        title = title,
+                        instructions = body,
+                        deadlineMillis = deadline,
+                        meeting = meeting,
+                        attachmentName = fileName
+                    )
                 )
-                FirebaseManager.updateTeacherTask(
-                    code,
-                    updatedTask,
-                    onSuccess = { firebaseTask ->
-                        TeacherClassStore.cacheTask(this, firebaseTask)
-                        runOnUiThread {
-                            UiKit.toast(this, "Tugas diperbarui")
-                            finish()
-                        }
-                    },
-                    onFailure = { error ->
-                        runOnUiThread { UiKit.toast(this, "Gagal memperbarui ke server: $error") }
-                    }
-                )
+                UiKit.toast(this, "Tugas diperbarui")
+                finish()
                 return
             }
-
-            val now = System.currentTimeMillis()
-            val tempTask = TeacherTask(
-                id = "T$now",
-                classCode = code,
-                title = title,
-                instructions = body,
-                deadlineMillis = deadline,
-                createdAt = now,
-                meeting = meeting,
-                attachmentName = fileName
-            )
-
-            FirebaseManager.createTeacherTask(
-                code,
-                tempTask,
-                onSuccess = { firebaseTask ->
-                    TeacherClassStore.cacheTask(this, firebaseTask)
-                    runOnUiThread { showTaskSuccess(cls, firebaseTask) }
-                },
-                onFailure = { error ->
-                    runOnUiThread { UiKit.toast(this, "Gagal menyimpan ke server: $error") }
-                }
-            )
+            val task = TeacherClassStore.addTask(this, code, title, body, deadline, meeting, fileName)
+            showTaskSuccess(cls, task)
         } else {
             if (selectedUri == null) {
                 UiKit.toast(this, "Pilih file materi terlebih dahulu.")

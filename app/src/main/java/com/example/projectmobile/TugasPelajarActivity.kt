@@ -37,30 +37,7 @@ class TugasPelajarActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         setContentView(build())
-        loadTasks()
-    }
-
-    private fun loadTasks() {
-        // Sumber kelas yang diikuti harus berasal dari Firestore.
-        FirebaseManager.getJoinedTeacherClasses(
-            onSuccess = { classes ->
-                ClassStore.syncCloudJoined(this, classes)
-                TaskStore.refreshCloudTasks(
-                    this,
-                    onSuccess = { runOnUiThread { renderList() } },
-                    onFailure = { runOnUiThread { renderList() } }
-                )
-            },
-            onFailure = {
-                // Fallback: coba refresh tugas dari Firestore (jika keanggotaan cache masih valid)
-                // lalu tampilkan cache.
-                TaskStore.refreshCloudTasks(
-                    this,
-                    onSuccess = { runOnUiThread { renderList() } },
-                    onFailure = { runOnUiThread { renderList() } }
-                )
-            }
-        )
+        renderList()
     }
 
     private fun build(): View {

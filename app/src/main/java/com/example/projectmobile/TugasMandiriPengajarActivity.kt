@@ -48,43 +48,6 @@ class TugasMandiriPengajarActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         setContentView(build())
-        
-        // Trigger migrasi tugas lama ke server
-        FirebaseManager.migrateLocalTasks(this) { report ->
-            if (report.created > 0) {
-                runOnUiThread { UiKit.toast(this, "${report.created} tugas lama berhasil disinkronkan ke server.") }
-            }
-            // Refresh dari Firestore setelah migrasi selesai (atau jika tidak ada yang dimigrasi)
-            refreshTeacherTasks()
-        }
-    }
-
-    private fun refreshTeacherTasks() {
-        val codes = TeacherClassStore.all(this)
-            .map { it.code.trim().uppercase() }
-            .filter { it.isNotBlank() }
-            .distinct()
-        if (codes.isEmpty()) {
-            renderList()
-            return
-        }
-
-        var remaining = codes.size
-        fun oneDone() {
-            remaining -= 1
-            if (remaining <= 0) runOnUiThread { renderList() }
-        }
-
-        for (code in codes) {
-            FirebaseManager.getTeacherTasks(
-                code,
-                onSuccess = { tasks ->
-                    TeacherClassStore.replaceTasksWithCloud(this, code, tasks)
-                    oneDone()
-                },
-                onFailure = { oneDone() }
-            )
-        }
     }
 
     private fun allItems(): List<Item> =
