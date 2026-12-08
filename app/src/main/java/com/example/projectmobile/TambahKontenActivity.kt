@@ -343,28 +343,69 @@ class TambahKontenActivity : AppCompatActivity() {
         val cls = TeacherClassStore.byCode(this, code) ?: return
 
         if (isTask) {
+            if (isUploading) return
+
             val old = editing
             if ((old == null || deadline != old.deadlineMillis) && deadline <= System.currentTimeMillis()) {
                 UiKit.toast(this, "Batas pengumpulan harus di waktu yang akan datang")
                 return
             }
-            if (old != null) {
-                TeacherClassStore.updateTask(
-                    this,
-                    old.copy(
-                        title = title,
-                        instructions = body,
-                        deadlineMillis = deadline,
-                        meeting = meeting,
-                        attachmentName = fileName
-                    )
+
+            val now = System.currentTimeMillis()
+            val task = if (old != null) {
+                old.copy(
+                    title = title,
+                    instructions = body,
+                    deadlineMillis = deadline,
+                    meeting = meeting,
+                    attachmentName = fileName
                 )
-                UiKit.toast(this, "Tugas diperbarui")
-                finish()
-                return
+            } else {
+                TeacherTask(
+                    id = "T$now",
+                    classCode = code,
+                    title = title,
+                    instructions = body,
+                    deadlineMillis = deadline,
+                    createdAt = now,
+                    meeting = meeting,
+                    attachmentName = fileName
+                )
             }
-            val task = TeacherClassStore.addTask(this, code, title, body, deadline, meeting, fileName)
-            showTaskSuccess(cls, task)
+
+            isUploading = true
+            UiKit.toast(this, if (old != null) "Memperbarui tugas..." else "Menyimpan tugas...")
+
+            FirebaseManager.saveTeacherTask(
+                task = task,
+                onSuccess = {
+                    runOnUiThread {
+                        isUploading = false
+
+                        val updatedTasks = TeacherClassStore.tasks(this, code)
+                            .filterNot { it.id == task.id } + task
+
+                        TeacherClassStore.replaceTasksWithCloud(
+                            this,
+                            code,
+                            updatedTasks
+                        )
+
+                        if (old != null) {
+                            UiKit.toast(this, "Tugas berhasil diperbarui")
+                            finish()
+                        } else {
+                            showTaskSuccess(cls, task)
+                        }
+                    }
+                },
+                onFailure = { message ->
+                    runOnUiThread {
+                        isUploading = false
+                        UiKit.toast(this, message)
+                    }
+                }
+            )
         } else {
             if (selectedUri == null) {
                 UiKit.toast(this, "Pilih file materi terlebih dahulu.")

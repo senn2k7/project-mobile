@@ -411,20 +411,35 @@ class BuatKelasActivity : AppCompatActivity() {
             return
         }
 
-        // Alur edit kelas tetap menggunakan penyimpanan lokal seperti sebelumnya.
-        TeacherClassStore.update(
-            this,
-            ed.copy(
-                name = name,
-                description = desc,
-                topic = ddTopic.selected,
-                category = ddCategory.selected,
-                level = ddLevel.selected,
-                capacity = finalCapacity
-            )
+        val updatedClass = ed.copy(
+            name = name,
+            description = desc,
+            topic = ddTopic.selected,
+            category = ddCategory.selected,
+            level = ddLevel.selected,
+            capacity = finalCapacity
         )
-        UiKit.toast(this, "Perubahan disimpan")
-        finish()
+
+        isSubmitting = true
+        submitButton?.isEnabled = false
+
+        FirebaseManager.updateTeacherClass(
+            teacherClass = updatedClass,
+            onSuccess = {
+                if (isFinishing || isDestroyed) return@updateTeacherClass
+
+                TeacherClassStore.update(this, updatedClass)
+                UiKit.toast(this, "Perubahan kelas berhasil disimpan.")
+                finish()
+            },
+            onFailure = { message ->
+                if (isFinishing || isDestroyed) return@updateTeacherClass
+
+                isSubmitting = false
+                submitButton?.isEnabled = true
+                UiKit.toast(this, message)
+            }
+        )
     }
 
     companion object {

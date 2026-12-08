@@ -12,6 +12,7 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import androidx.appcompat.app.AppCompatActivity
+import com.google.firebase.firestore.ListenerRegistration
 
 /** Menu bawah "Tugas" untuk pengajar mode mandiri: semua tugas dari semua kelas buatannya. */
 class TugasMandiriPengajarActivity : AppCompatActivity() {
@@ -22,6 +23,11 @@ class TugasMandiriPengajarActivity : AppCompatActivity() {
     private var query = ""
     private var sortMode = SORT_TENGGAT_DEKAT
     private var listBox: LinearLayout? = null
+
+    private var cloudClassTasks: List<Pair<TeacherClass, List<TeacherTask>>>? = null
+    private var taskListener: ListenerRegistration? = null
+    private var fetchRetry = 0
+    private val fetchHandler = android.os.Handler(android.os.Looper.getMainLooper())
 
     private data class Item(val task: TeacherTask, val cls: TeacherClass)
 
@@ -48,10 +54,92 @@ class TugasMandiriPengajarActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         setContentView(build())
+        startTaskFetch()
     }
 
-    private fun allItems(): List<Item> =
-        TeacherClassStore.all(this).flatMap { c -> TeacherClassStore.tasks(this, c.code).map { Item(it, c) } }
+    private fun startTaskFetch() {
+        val uid = FirebaseAuthManager.currentUser?.uid
+        if (uid.isNullOrBlank()) {
+            if (fetchRetry < 3) {
+                fetchRetry++
+                fetchHandler.postDelayed({ startTaskFetch() }, 1500)
+            } else {
+                UiKit.toast(this, "Sesi belum valid, harap login ulang")
+            }
+            return
+        }
+        fetchRetry = 0
+        taskListener?.remove()
+
+        taskListener = FirebaseManager.listenTeacherTasksForCurrentUser(
+            onUpdate = { classTasks ->
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+
+                    cloudClassTasks = classTasks
+                    TeacherClassStore.replaceWithCloud(
+                        this,
+                        classTasks.map { it.first }
+                    )
+                    classTasks.forEach { (teacherClass, tasks) ->
+                        TeacherClassStore.replaceTasksWithCloud(
+                            this,
+                            teacherClass.code,
+                            tasks
+                        )
+                    }
+                    setContentView(build())
+                }
+            },
+            onFailure = { message ->
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    FirebaseManager.getTeacherTasksForCurrentUser(
+                        onSuccess = { classTasks ->
+                            runOnUiThread {
+                                if (isFinishing || isDestroyed) return@runOnUiThread
+                                cloudClassTasks = classTasks
+                                TeacherClassStore.replaceWithCloud(
+                                    this,
+                                    classTasks.map { it.first }
+                                )
+                                classTasks.forEach { (teacherClass, tasks) ->
+                                    TeacherClassStore.replaceTasksWithCloud(
+                                        this,
+                                        teacherClass.code,
+                                        tasks
+                                    )
+                                }
+                                setContentView(build())
+                            }
+                        },
+                        onFailure = { err ->
+                            runOnUiThread {
+                                if (isFinishing || isDestroyed) return@runOnUiThread
+                                UiKit.toast(
+                                    this,
+                                    "Gagal memuat tugas dari server: $err"
+                                )
+                            }
+                        }
+                    )
+                }
+            }
+        )
+    }
+
+    override fun onPause() {
+        taskListener?.remove()
+        taskListener = null
+        super.onPause()
+    }
+
+    private fun allItems(): List<Item> {
+        cloudClassTasks?.let { classTasks ->
+            return classTasks.flatMap { (cls, tasks) -> tasks.map { Item(it, cls) } }
+        }
+        return TeacherClassStore.all(this).flatMap { c -> TeacherClassStore.tasks(this, c.code).map { Item(it, c) } }
+    }
 
     private fun needsGrading(item: Item): Boolean {
         val sub = TaskStore.submission(this, item.task.id)

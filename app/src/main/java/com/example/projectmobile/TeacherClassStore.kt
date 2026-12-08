@@ -432,6 +432,25 @@ object TeacherClassStore {
     fun tasks(ctx: Context, classCode: String): List<TeacherTask> =
         readTasks(ctx).filter { it.classCode == classCode }.sortedBy { it.createdAt }
 
+    /** Mengganti cache tugas satu kelas berdasarkan data terbaru dari Firestore. */
+    fun replaceTasksWithCloud(
+        ctx: Context,
+        classCode: String,
+        tasks: List<TeacherTask>
+    ) {
+        val normalizedCode = classCode.trim().uppercase()
+
+        val otherClasses = readTasks(ctx).filter {
+            !it.classCode.equals(normalizedCode, ignoreCase = true)
+        }
+
+        val cloudTasks = tasks
+            .filter { it.classCode.equals(normalizedCode, ignoreCase = true) }
+            .distinctBy { it.id }
+
+        writeTasks(ctx, otherClasses + cloudTasks)
+    }
+
     fun addTask(
         ctx: Context,
         classCode: String,
