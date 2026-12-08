@@ -13,4 +13,10 @@
     <color name="inst_disabled">#EEF2F8</color>
     <color name="inst_warning">#FFA72C</color>
     <color name="inst_white">#FFFFFF</color>
+    <color name="inst_pastel_blue">#E8F2FF</color>
+    <color name="inst_orange">#F57C00</color>
+    <color name="inst_pastel_orange">#FFF1E0</color>
+    <color name="inst_purple">#7C4DE6</color>
+    <color name="inst_pastel_purple">#F3EDFF</color>
+    <color name="inst_dashed_bg">#F0F6FF</color>
 </resources>

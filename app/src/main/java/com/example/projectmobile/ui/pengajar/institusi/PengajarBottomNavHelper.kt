@@ -21,20 +21,21 @@ object PengajarBottomNavHelper {
         val container = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
             background = ContextCompat.getDrawable(activity, R.drawable.inst_bg_bottom_nav)
-            gravity = Gravity.CENTER
-            setPadding(activity.px(14), activity.px(10), activity.px(14), activity.px(10))
+            elevation = activity.resources.getDimension(R.dimen.inst_elev_bottom_nav)
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(activity.px(16), activity.px(8), activity.px(16), activity.px(8))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
-                activity.resources.getDimensionPixelSize(R.dimen.inst_height_bottom_nav)
+                LinearLayout.LayoutParams.WRAP_CONTENT
             )
         }
 
         val tabs = listOf(
-            Triple("Beranda", R.drawable.ic_book, PengajarBerandaActivity::class.java),
-            Triple("Kelas", R.drawable.ic_folder, PengajarKelasSayaActivity::class.java),
-            Triple("Tugas", R.drawable.ic_assignment_check, TugasActivity::class.java),
-            Triple("AI", R.drawable.ic_code, AiAssistantActivity::class.java),
-            Triple("Profil", R.drawable.ic_person, ProfilMenuActivity::class.java)
+            Triple("Beranda", R.drawable.ic_nav_home, PengajarBerandaActivity::class.java),
+            Triple("Kelas", R.drawable.ic_nav_book, PengajarKelasSayaActivity::class.java),
+            Triple("Tugas", R.drawable.ic_nav_clipboard, TugasActivity::class.java),
+            Triple("AI", R.drawable.ic_nav_robot, AiAssistantActivity::class.java),
+            Triple("Profil", R.drawable.ic_nav_person, ProfilMenuActivity::class.java)
         )
 
         val activeColor = ContextCompat.getColor(activity, R.color.inst_primary)
@@ -47,7 +48,8 @@ object PengajarBottomNavHelper {
             val tabLayout = LinearLayout(activity).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f)
+                setPadding(activity.px(4), activity.px(6), activity.px(4), activity.px(6))
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                 isClickable = true
                 isFocusable = true
                 setOnClickListener {
@@ -67,16 +69,16 @@ object PengajarBottomNavHelper {
             val iconView = ImageView(activity).apply {
                 setImageResource(iconRes)
                 setColorFilter(color)
-                layoutParams = LinearLayout.LayoutParams(activity.px(22), activity.px(22))
+                layoutParams = LinearLayout.LayoutParams(activity.px(24), activity.px(24))
             }
             tabLayout.addView(iconView)
 
             val textView = TextView(activity).apply {
                 text = title
-                textSize = 10f
+                textSize = 11f
                 setTextColor(color)
                 gravity = Gravity.CENTER
-                setPadding(0, activity.px(5), 0, 0)
+                setPadding(0, activity.px(2), 0, 0)
                 if (isActive) setTypeface(null, Typeface.BOLD) else setTypeface(null, Typeface.NORMAL)
             }
             tabLayout.addView(textView)

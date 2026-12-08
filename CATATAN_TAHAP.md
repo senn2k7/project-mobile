@@ -9,8 +9,7 @@
 - **Sesi 5**: Diskusi Kelas Pelajar (UI chat statis reaktif) & `ProfilPelajarRepository` terpisah (`uid = "pelajar_me"`).
 - **Sesi 6**: Kelola AI Asisten Pelajar (UI chat AI, konteks dinamis, balasan placeholder).
 - **Sesi 7**: Audit Final Menyeluruh (Validasi navigasi, singleton repository, orientasi portrait, zero default senyap).
-- **Sesi Penyelarasan Gaya (Batch 1)**: Pembuatan fondasi resource `inst_colors.xml`, `inst_dimens.xml`, 6 drawable `inst_`, serta penyelarasan `PelajarBottomNavHelper.kt` & `PengajarBottomNavHelper.kt`.
-- **Sesi Penyelarasan Gaya (Batch 2)**: Penyelarasan layar `activity_beranda_pelajar_institusi.xml` dan `activity_pengajar_beranda.xml`.
+- **Sesi Penyelarasan Gaya (Koreksi K1)**: Penambahan token warna & dimensi acuan Beranda Mandiri, penyelarasan `inst_bg_bottom_nav.xml` (putih polos tanpa border, elevation 8dp via dimen), serta update `PelajarBottomNavHelper.kt` & `PengajarBottomNavHelper.kt` menggunakan ikon outline `ic_nav_*`, label 11sp, dan layout WRAP_CONTENT.
 
 ---
 
