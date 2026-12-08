@@ -10,6 +10,7 @@
 - **Sesi 6**: Kelola AI Asisten Pelajar (UI chat AI, konteks dinamis, balasan placeholder).
 - **Sesi 7**: Audit Final Menyeluruh (Validasi navigasi, singleton repository, orientasi portrait, zero default senyap).
 - **Sesi Penyelarasan Gaya (Koreksi K1)**: Penambahan token warna & dimensi acuan Beranda Mandiri, penyelarasan `inst_bg_bottom_nav.xml` (putih polos tanpa border, elevation 8dp via dimen), serta update `PelajarBottomNavHelper.kt` & `PengajarBottomNavHelper.kt` menggunakan ikon outline `ic_nav_*`, label 11sp, dan layout WRAP_CONTENT.
+- **Sesi Penyelarasan Gaya (Koreksi K2)**: Penyelarasan layout Beranda Pelajar Institusi (`activity_beranda_pelajar_institusi.xml`) sesuai token `ACUAN_BERANDA_MANDIRI.md` (Avatar 52dp, Header 20sp bold, Search Bar 52dp radius 14dp, Lonceng 44dp radius 22dp, Tile statistik icon box pastel dengan ikon berwarna, Chip "Lihat Semua" 13sp bold `#1D5EFF` pill `#E8F2FF`). Zero perubahan pada file Kotlin atau android:id / android:text.
 
 ---
 
