@@ -43,8 +43,84 @@ object TaskStore {
     private const val PREFS = "task_prefs"
     private const val KEY_BASE = "task_base_time"
     private const val KEY_SUB = "submission_"
+    private const val KEY_CLOUD_TASKS_PREFIX = "cloud_tasks_"
 
     private fun sp(ctx: Context) = UserPrefs.of(ctx, PREFS)
+
+    private fun cloudTasksKey(classCode: String): String =
+        KEY_CLOUD_TASKS_PREFIX + classCode.trim().uppercase()
+
+    /** Menyimpan tugas hasil sinkronisasi Firestore untuk satu kelas. */
+    fun syncCloudTasks(ctx: Context, classCode: String, tasks: List<TeacherTask>) {
+        val code = classCode.trim().uppercase()
+        if (code.isBlank()) return
+
+        val arr = JSONArray()
+        for (t in tasks) {
+            arr.put(
+                JSONObject().apply {
+                    put("id", t.id)
+                    put("title", t.title)
+                    put("instructions", t.instructions)
+                    put("deadlineMillis", t.deadlineMillis)
+                    put("createdAt", t.createdAt)
+                    put("meeting", t.meeting)
+                    put("attachmentName", t.attachmentName)
+                }
+            )
+        }
+        sp(ctx).edit().putString(cloudTasksKey(code), arr.toString()).apply()
+    }
+
+    /** True bila kelas ini sudah pernah disinkronkan (termasuk hasil kosong). */
+    fun hasCloudTasks(ctx: Context, classCode: String): Boolean =
+        sp(ctx).contains(cloudTasksKey(classCode))
+
+    fun clearCloudTasks(ctx: Context, classCode: String) {
+        val code = classCode.trim().uppercase()
+        if (code.isBlank()) return
+        sp(ctx).edit().remove(cloudTasksKey(code)).apply()
+    }
+
+    private fun cloudTasks(ctx: Context, classCode: String): List<TeacherTask> {
+        val raw = sp(ctx).getString(cloudTasksKey(classCode), null) ?: return emptyList()
+        val out = mutableListOf<TeacherTask>()
+        try {
+            val arr = JSONArray(raw)
+            for (i in 0 until arr.length()) {
+                val o = arr.optJSONObject(i) ?: continue
+                val title = o.optString("title", "")
+                if (title.isBlank()) continue
+                out.add(
+                    TeacherTask(
+                        id = o.optString("id", ""),
+                        classCode = classCode.trim().uppercase(),
+                        title = title,
+                        instructions = o.optString("instructions", ""),
+                        deadlineMillis = o.optLong("deadlineMillis", 0L),
+                        createdAt = o.optLong("createdAt", 0L),
+                        meeting = o.optInt("meeting", 0),
+                        attachmentName = o.optString("attachmentName", "")
+                    )
+                )
+            }
+        } catch (_: Exception) {
+            // Cache rusak: abaikan.
+        }
+        return out.sortedBy { it.createdAt }
+    }
+
+    private fun TaskInfo_of(c: ClassInfo, t: TeacherTask): TaskInfo = TaskInfo(
+        id = t.id,
+        classCode = c.code,
+        className = c.name,
+        title = t.title,
+        deadlineMillis = t.deadlineMillis,
+        instructions = t.instructions.split("\n").map { it.trim() }.filter { it.isNotEmpty() },
+        attachments = if (t.attachmentName.isBlank()) emptyList()
+        else listOf(TaskAttachment(t.attachmentName, "", 0xFF1D5EFF.toInt()))
+    )
+
 
     private fun baseTime(ctx: Context): Long {
         val saved = sp(ctx).getLong(KEY_BASE, 0L)
@@ -64,24 +140,21 @@ object TaskStore {
         return cal.timeInMillis
     }
 
-    /** Tugas dari semua kelas mandiri yang diikuti (atau satu kelas bila classCode diberikan). */
     fun tasks(ctx: Context, classCode: String? = null): List<TaskInfo> {
         val list = mutableListOf<TaskInfo>()
         for (c in ClassStore.joined(ctx)) {
-            if (classCode != null && c.code != classCode) continue
+            if (classCode != null && !c.code.equals(classCode.trim(), ignoreCase = true)) continue
+            // Tugas dari Firestore untuk kelas yang diikuti pelajar (sumber utama).
+            if (hasCloudTasks(ctx, c.code)) {
+                for (t in cloudTasks(ctx, c.code)) {
+                    list.add(TaskInfo_of(c, t))
+                }
+                continue
+            }
+            // Kelas lokal buatan pengajar di perangkat ini.
             if (TeacherClassStore.byCode(ctx, c.code) != null) {
                 for (t in TeacherClassStore.tasks(ctx, c.code)) {
-                    list.add(
-                        TaskInfo(
-                            id = t.id,
-                            classCode = c.code,
-                            className = c.name,
-                            title = t.title,
-                            deadlineMillis = t.deadlineMillis,
-                            instructions = t.instructions.split("\n").map { it.trim() }.filter { it.isNotEmpty() },
-                            attachments = emptyList()
-                        )
-                    )
+                    list.add(TaskInfo_of(c, t))
                 }
                 continue
             }

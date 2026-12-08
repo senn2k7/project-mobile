@@ -38,6 +38,18 @@ class TugasPelajarActivity : AppCompatActivity() {
         super.onResume()
         setContentView(build())
         renderList()
+        // Sinkronkan tugas dari Firestore agar daftar tampil otomatis dari backend.
+        ClassStore.syncJoinedClassesWithMaterials(
+            this,
+            onComplete = {
+                if (isFinishing || isDestroyed) return@syncJoinedClassesWithMaterials
+                setContentView(build())
+                renderList()
+            },
+            onFailure = {
+                // Tampilan lama tetap dipertahankan bila sinkronisasi gagal.
+            }
+        )
     }
 
     private fun build(): View {

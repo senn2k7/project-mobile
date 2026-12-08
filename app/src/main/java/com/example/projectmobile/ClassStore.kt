@@ -272,19 +272,29 @@ object ClassStore {
 
                 val remaining = AtomicInteger(classes.size)
                 for (info in classes) {
+                    val finishOne = {
+                        if (remaining.decrementAndGet() == 0) onComplete(classes)
+                    }
+                    val loadTasks = {
+                        FirebaseManager.getClassTasks(
+                            classCode = info.code,
+                            onSuccess = { tasks ->
+                                TaskStore.syncCloudTasks(appCtx, info.code, tasks)
+                                finishOne()
+                            },
+                            onFailure = { finishOne() }
+                        )
+                        Unit
+                    }
                     FirebaseManager.getClassMaterials(
                         classCode = info.code,
                         onSuccess = { meetings ->
                             syncCloudMeetings(appCtx, info.code, meetings)
-                            if (remaining.decrementAndGet() == 0) {
-                                onComplete(classes)
-                            }
+                            loadTasks()
                         },
                         onFailure = {
                             // Pertahankan cache lokal kelas ini jika pemuatan materi gagal.
-                            if (remaining.decrementAndGet() == 0) {
-                                onComplete(classes)
-                            }
+                            loadTasks()
                         }
                     )
                 }
@@ -304,6 +314,7 @@ object ClassStore {
         sp(ctx).edit().putStringSet(KEY_JOINED, set).apply()
         JoinedClassStore.remove(ctx, normalizedCode)
         clearCloudMeetings(ctx, normalizedCode)
+        TaskStore.clearCloudTasks(ctx, normalizedCode)
     }
 
     /** Kelas yang ditampilkan sesuai mode pembelajaran. */

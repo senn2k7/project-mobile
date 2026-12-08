@@ -66,6 +66,17 @@ class DetailKelasPelajarActivity : AppCompatActivity() {
                     UiKit.toast(this, message)
                 }
             )
+
+            // Sinkron tugas dari backend supaya jumlah tugas tampil otomatis.
+            FirebaseManager.getClassTasks(
+                classCode = c.code,
+                onSuccess = { tasks ->
+                    if (isFinishing || isDestroyed) return@getClassTasks
+                    TaskStore.syncCloudTasks(this, c.code, tasks)
+                    setContentView(build(c))
+                },
+                onFailure = { }
+            )
         } else {
             setContentView(build(c))
         }
