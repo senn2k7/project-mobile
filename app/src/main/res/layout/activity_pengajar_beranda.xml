@@ -16,7 +16,9 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="16dp">
+            android:paddingHorizontal="16dp"
+            android:paddingTop="16dp"
+            android:paddingBottom="24dp">
 
             <!-- Header Top -->
             <LinearLayout
@@ -45,16 +47,18 @@
                         android:id="@+id/tvGreeting"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:ellipsize="end"
                         android:fontFamily="sans-serif-medium"
+                        android:maxLines="1"
                         android:text="Halo, Pak Budi! 👋"
                         android:textColor="@color/inst_navy"
-                        android:textSize="18sp"
+                        android:textSize="20sp"
                         android:textStyle="bold" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
+                        android:layout_marginTop="3dp"
                         android:text="@string/sub_selamat_belajar"
                         android:textColor="@color/inst_muted"
                         android:textSize="13sp" />
@@ -64,8 +68,9 @@
                     android:id="@+id/btnNotification"
                     android:layout_width="44dp"
                     android:layout_height="44dp"
-                    android:background="@drawable/inst_bg_card_list"
+                    android:background="@drawable/inst_bg_bell"
                     android:clickable="true"
+                    android:elevation="@dimen/inst_elev_bell"
                     android:focusable="true"
                     android:foreground="?attr/selectableItemBackground">
 
@@ -92,15 +97,16 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
-                android:layout_marginTop="20dp"
-                android:background="@drawable/inst_bg_input"
+                android:layout_marginTop="16dp"
+                android:background="@drawable/inst_bg_search"
+                android:elevation="@dimen/inst_elev_search"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingHorizontal="12dp">
+                android:paddingHorizontal="14dp">
 
                 <ImageView
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
                     android:contentDescription="@string/app_name"
                     android:src="@drawable/ic_search"
                     app:tint="@color/inst_muted" />
@@ -109,21 +115,21 @@
                     android:id="@+id/etSearchBeranda"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:layout_marginStart="8dp"
+                    android:layout_marginStart="10dp"
                     android:background="@null"
                     android:hint="Cari kelas, materi, atau tugas..."
                     android:imeOptions="actionSearch"
                     android:inputType="text"
                     android:textColor="@color/inst_navy"
-                    android:textColorHint="@color/inst_muted"
-                    android:textSize="14sp" />
+                    android:textColorHint="@color/inst_hint"
+                    android:textSize="13sp" />
             </LinearLayout>
 
             <!-- 4 Statistik Cards Grid -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
+                android:layout_marginTop="16dp"
                 android:orientation="horizontal"
                 android:weightSum="4">
 
@@ -131,176 +137,194 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:layout_marginEnd="6dp"
-                    android:background="@drawable/inst_bg_card_list"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:foreground="?attr/selectableItemBackground"
+                    android:layout_marginEnd="4dp"
+                    android:background="@drawable/inst_bg_tile"
+                    android:elevation="@dimen/inst_elev_tile"
                     android:orientation="vertical"
-                    android:padding="12dp">
+                    android:paddingStart="10dp"
+                    android:paddingTop="10dp"
+                    android:paddingEnd="8dp"
+                    android:paddingBottom="10dp">
 
                     <FrameLayout
-                        android:layout_width="36dp"
-                        android:layout_height="36dp"
-                        android:background="@drawable/bg_stat_blue">
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
+                        android:background="@drawable/inst_bg_tile_icon_blue">
                         <ImageView
-                            android:layout_width="18dp"
-                            android:layout_height="18dp"
+                            android:layout_width="16dp"
+                            android:layout_height="16dp"
                             android:layout_gravity="center"
+                            android:contentDescription="@string/app_name"
                             android:src="@drawable/ic_book"
-                            app:tint="@color/white" />
+                            app:tint="@color/inst_primary" />
                     </FrameLayout>
 
                     <TextView
                         android:id="@+id/tvStatKelasDiampu"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
+                        android:layout_marginTop="8dp"
                         android:fontFamily="sans-serif-medium"
                         android:text="0"
                         android:textColor="@color/inst_navy"
-                        android:textSize="20sp"
+                        android:textSize="18sp"
                         android:textStyle="bold" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
+                        android:fontFamily="sans-serif"
+                        android:minLines="2" android:maxLines="2"
                         android:text="Kelas Diampu"
                         android:textColor="@color/inst_muted"
-                        android:textSize="11sp" />
+                        android:textSize="10sp" />
                 </LinearLayout>
 
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:layout_marginHorizontal="3dp"
-                    android:background="@drawable/inst_bg_card_list"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:foreground="?attr/selectableItemBackground"
+                    android:layout_marginStart="4dp"
+                    android:layout_marginEnd="4dp"
+                    android:background="@drawable/inst_bg_tile"
+                    android:elevation="@dimen/inst_elev_tile"
                     android:orientation="vertical"
-                    android:padding="12dp">
+                    android:paddingStart="10dp"
+                    android:paddingTop="10dp"
+                    android:paddingEnd="8dp"
+                    android:paddingBottom="10dp">
 
                     <FrameLayout
-                        android:layout_width="36dp"
-                        android:layout_height="36dp"
-                        android:background="@drawable/bg_stat_orange">
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
+                        android:background="@drawable/inst_bg_tile_icon_orange">
                         <ImageView
-                            android:layout_width="18dp"
-                            android:layout_height="18dp"
+                            android:layout_width="16dp"
+                            android:layout_height="16dp"
                             android:layout_gravity="center"
+                            android:contentDescription="@string/app_name"
                             android:src="@drawable/ic_assignment_check"
-                            app:tint="@color/white" />
+                            app:tint="@color/inst_orange" />
                     </FrameLayout>
 
                     <TextView
                         android:id="@+id/tvStatTugasAktif"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
+                        android:layout_marginTop="8dp"
                         android:fontFamily="sans-serif-medium"
                         android:text="0"
                         android:textColor="@color/inst_navy"
-                        android:textSize="20sp"
+                        android:textSize="18sp"
                         android:textStyle="bold" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
+                        android:fontFamily="sans-serif"
+                        android:minLines="2" android:maxLines="2"
                         android:text="Tugas Aktif"
                         android:textColor="@color/inst_muted"
-                        android:textSize="11sp" />
+                        android:textSize="10sp" />
                 </LinearLayout>
 
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:layout_marginHorizontal="3dp"
-                    android:background="@drawable/inst_bg_card_list"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:foreground="?attr/selectableItemBackground"
+                    android:layout_marginStart="4dp"
+                    android:layout_marginEnd="4dp"
+                    android:background="@drawable/inst_bg_tile"
+                    android:elevation="@dimen/inst_elev_tile"
                     android:orientation="vertical"
-                    android:padding="12dp">
+                    android:paddingStart="10dp"
+                    android:paddingTop="10dp"
+                    android:paddingEnd="8dp"
+                    android:paddingBottom="10dp">
 
                     <FrameLayout
-                        android:layout_width="36dp"
-                        android:layout_height="36dp"
-                        android:background="@drawable/bg_stat_purple">
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
+                        android:background="@drawable/inst_bg_tile_icon_purple">
                         <ImageView
-                            android:layout_width="18dp"
-                            android:layout_height="18dp"
+                            android:layout_width="16dp"
+                            android:layout_height="16dp"
                             android:layout_gravity="center"
+                            android:contentDescription="@string/app_name"
                             android:src="@drawable/ic_clock"
-                            app:tint="@color/white" />
+                            app:tint="@color/inst_purple" />
                     </FrameLayout>
 
                     <TextView
                         android:id="@+id/tvStatPerluDinilai"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
+                        android:layout_marginTop="8dp"
                         android:fontFamily="sans-serif-medium"
                         android:text="0"
                         android:textColor="@color/inst_navy"
-                        android:textSize="20sp"
+                        android:textSize="18sp"
                         android:textStyle="bold" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
+                        android:fontFamily="sans-serif"
+                        android:minLines="2" android:maxLines="2"
                         android:text="Perlu Dinilai"
                         android:textColor="@color/inst_muted"
-                        android:textSize="11sp" />
+                        android:textSize="10sp" />
                 </LinearLayout>
 
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:layout_marginStart="6dp"
-                    android:background="@drawable/inst_bg_card_list"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:foreground="?attr/selectableItemBackground"
+                    android:layout_marginStart="4dp"
+                    android:background="@drawable/inst_bg_tile"
+                    android:elevation="@dimen/inst_elev_tile"
                     android:orientation="vertical"
-                    android:padding="12dp">
+                    android:paddingStart="10dp"
+                    android:paddingTop="10dp"
+                    android:paddingEnd="8dp"
+                    android:paddingBottom="10dp">
 
                     <FrameLayout
-                        android:layout_width="36dp"
-                        android:layout_height="36dp"
-                        android:background="@drawable/bg_stat_green">
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
+                        android:background="@drawable/inst_bg_tile_icon_green">
                         <ImageView
-                            android:layout_width="18dp"
-                            android:layout_height="18dp"
+                            android:layout_width="16dp"
+                            android:layout_height="16dp"
                             android:layout_gravity="center"
+                            android:contentDescription="@string/app_name"
                             android:src="@drawable/ic_people"
-                            app:tint="@color/white" />
+                            app:tint="@color/inst_green" />
                     </FrameLayout>
 
                     <TextView
                         android:id="@+id/tvStatPelajar"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
+                        android:layout_marginTop="8dp"
                         android:fontFamily="sans-serif-medium"
                         android:text="0"
                         android:textColor="@color/inst_navy"
-                        android:textSize="20sp"
+                        android:textSize="18sp"
                         android:textStyle="bold" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
+                        android:fontFamily="sans-serif"
+                        android:minLines="2" android:maxLines="2"
                         android:text="Pelajar"
                         android:textColor="@color/inst_muted"
-                        android:textSize="11sp" />
+                        android:textSize="10sp" />
                 </LinearLayout>
 
             </LinearLayout>
@@ -320,20 +344,26 @@
                     android:fontFamily="sans-serif-medium"
                     android:text="Kelas Saya"
                     android:textColor="@color/inst_navy"
-                    android:textSize="14sp"
+                    android:textSize="18sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/tvLihatSemua"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:minHeight="36dp"
+                    android:background="@drawable/inst_bg_chip_action"
                     android:clickable="true"
                     android:focusable="true"
-                    android:fontFamily="sans-serif"
+                    android:fontFamily="sans-serif-medium"
                     android:foreground="?attr/selectableItemBackground"
+                    android:gravity="center"
+                    android:paddingHorizontal="14dp"
+                    android:paddingVertical="6dp"
                     android:text="Lihat Semua >"
                     android:textColor="@color/inst_primary"
-                    android:textSize="10sp" />
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
             </LinearLayout>
 
             <!-- RecyclerView -->
@@ -349,9 +379,12 @@
                 android:id="@+id/layoutEmptyBeranda"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="24dp"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/inst_bg_card_empty"
+                android:elevation="@dimen/inst_elev_tile"
                 android:gravity="center"
                 android:orientation="vertical"
+                android:padding="20dp"
                 android:visibility="gone">
 
                 <TextView
@@ -363,10 +396,10 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="12dp"
                     android:text="Belum ada kelas"
                     android:textColor="@color/inst_navy"
-                    android:textSize="15sp"
+                    android:textSize="18sp"
                     android:textStyle="bold" />
             </LinearLayout>
 

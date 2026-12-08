@@ -20,4 +20,5 @@
     <dimen name="inst_elev_search">1dp</dimen>
     <dimen name="inst_elev_bell">2dp</dimen>
     <dimen name="inst_elev_bottom_nav">8dp</dimen>
+    <dimen name="inst_radius_card_xl">20dp</dimen>
 </resources>

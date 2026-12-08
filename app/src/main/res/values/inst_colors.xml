@@ -19,4 +19,7 @@
     <color name="inst_purple">#7C4DE6</color>
     <color name="inst_pastel_purple">#F3EDFF</color>
     <color name="inst_dashed_bg">#F0F6FF</color>
+    <color name="inst_green">#16A34A</color>
+    <color name="inst_pastel_green">#E8F8EE</color>
+    <color name="inst_hint">#96A6BE</color>
 </resources>
