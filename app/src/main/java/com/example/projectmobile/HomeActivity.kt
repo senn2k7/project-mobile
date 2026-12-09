@@ -110,11 +110,65 @@ class HomeActivity : AppCompatActivity() {
                         if (isFinishing || isDestroyed) return@runOnUiThread
 
                         TeacherClassStore.replaceWithCloud(this, classes)
-                        setContentView(createDashboard(role, mode))
+
+                        // Sinkronkan tugas dan materi untuk setiap kelas agar dashboard langsung terupdate
+                        val totalTasks = classes.size * 2
+                        val done = java.util.concurrent.atomic.AtomicInteger(0)
+                        fun onOneDone() {
+                            if (done.incrementAndGet() >= totalTasks) {
+                                if (!isFinishing && !isDestroyed) {
+                                    runOnUiThread { setContentView(createDashboard(role, mode)) }
+                                }
+                            }
+                        }
+                        if (totalTasks == 0) {
+                            runOnUiThread { setContentView(createDashboard(role, mode)) }
+                        }
+                        for (c in classes) {
+                            FirebaseManager.getClassTasks(
+                                classCode = c.code,
+                                onSuccess = { tasks ->
+                                    if (!isFinishing && !isDestroyed) {
+                                        TeacherClassStore.replaceTasksWithCloud(this, c.code, tasks)
+                                    }
+                                    onOneDone()
+                                },
+                                onFailure = { onOneDone() }
+                            )
+                            FirebaseManager.getClassMaterials(
+                                classCode = c.code,
+                                onSuccess = { meetings ->
+                                    if (!isFinishing && !isDestroyed) {
+                                        val materials = meetings.map { m ->
+                                            TeacherMaterial(
+                                                id = if (m.materialId.isNotBlank()) m.materialId else "M${System.currentTimeMillis()}${m.number}",
+                                                classCode = c.code,
+                                                title = m.title,
+                                                description = m.description,
+                                                fileName = m.fileName,
+                                                createdAt = try { java.text.SimpleDateFormat("dd MMM yyyy").parse(m.date).time } catch (_: Exception) { System.currentTimeMillis() },
+                                                meeting = m.number,
+                                                filePath = m.filePath,
+                                                mimeType = m.mimeType,
+                                                fileSize = m.fileSize
+                                            )
+                                        }
+                                        TeacherClassStore.replaceMaterialsWithCloud(this, c.code, materials)
+                                    }
+                                    onOneDone()
+                                },
+                                onFailure = { onOneDone() }
+                            )
+                        }
                     }
                 },
                 onFailure = {
                     // Cache lokal tetap digunakan jika koneksi gagal.
+                    runOnUiThread {
+                        if (!isFinishing && !isDestroyed) {
+                            setContentView(createDashboard(role, mode))
+                        }
+                    }
                 }
             )
         }

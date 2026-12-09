@@ -48,6 +48,44 @@ class KelasMandiriPengajarActivity : AppCompatActivity() {
                 if (!isFinishing && !isDestroyed) {
                     TeacherClassStore.replaceWithCloud(this, classes)
                     renderList()
+
+                    // Sinkronkan tugas untuk setiap kelas agar langsung siap di aplikasi
+                    for (c in classes) {
+                        FirebaseManager.getClassTasks(
+                            classCode = c.code,
+                            onSuccess = { tasks ->
+                                if (!isFinishing && !isDestroyed) {
+                                    TeacherClassStore.replaceTasksWithCloud(this, c.code, tasks)
+                                }
+                            },
+                            onFailure = {}
+                        )
+                        // Sinkron materi (List<Meeting>) ke format TeacherMaterial
+                        FirebaseManager.getClassMaterials(
+                            classCode = c.code,
+                            onSuccess = { meetings ->
+                                if (!isFinishing && !isDestroyed) {
+                                    val materials = meetings.map { m ->
+                                        TeacherMaterial(
+                                            id = if (m.materialId.isNotBlank()) m.materialId else "M${System.currentTimeMillis()}${m.number}",
+                                            classCode = c.code,
+                                            title = m.title,
+                                            description = m.description,
+                                            fileName = m.fileName,
+                                            createdAt = try { java.text.SimpleDateFormat("dd MMM yyyy").parse(m.date).time } catch (_: Exception) { System.currentTimeMillis() },
+                                            meeting = m.number,
+                                            filePath = m.filePath,
+                                            mimeType = m.mimeType,
+                                            fileSize = m.fileSize
+                                        )
+                                    }
+                                    TeacherClassStore.replaceMaterialsWithCloud(this, c.code, materials)
+                                }
+                            },
+                            onFailure = {}
+                        )
+                    }
+                    renderList()
                 }
             },
             onFailure = { message ->
