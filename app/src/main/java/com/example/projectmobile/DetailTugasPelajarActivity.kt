@@ -280,6 +280,21 @@ class DetailTugasPelajarActivity : AppCompatActivity() {
             return
         }
         val at = TaskStore.submit(this, t.id, answer, pickedFiles.toList())
+        
+        // Simpan juga ke Firestore (cloud) jika user sudah login
+        val uid = FirebaseAuthManager.currentUser?.uid
+        if (!uid.isNullOrBlank()) {
+            FirebaseManager.saveStudentSubmission(
+                classCode = t.classCode,
+                taskId = t.id,
+                studentUid = uid,
+                answer = answer,
+                files = pickedFiles.toList(),
+                onSuccess = { /* silent */ },
+                onFailure = { /* log tapi jangan block */ }
+            )
+        }
+        
         val next = UiKit.withProfile(Intent(this, TugasBerhasilActivity::class.java), role, mode).apply {
             putExtra(TugasBerhasilActivity.EXTRA_TITLE, t.title)
             putExtra(TugasBerhasilActivity.EXTRA_TIME, at)

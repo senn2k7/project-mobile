@@ -1584,4 +1584,72 @@ object FirebaseManager {
             }
     }
 
+    /** Menyimpan pengumpulan tugas pelajar ke Firestore. */
+    fun saveStudentSubmission(
+        classCode: String,
+        taskId: String,
+        studentUid: String,
+        answer: String,
+        files: List<String>,
+        onSuccess: () -> Unit,
+        onFailure: (String) -> Unit
+    ) {
+        val normalizedCode = classCode.trim().uppercase()
+        if (normalizedCode.isBlank() || taskId.isBlank() || studentUid.isBlank()) {
+            onFailure("Data pengumpulan tidak lengkap.")
+            return
+        }
+        val studentRef = db.collection("kelas_mandiri").document(normalizedCode).collection("tugas").document(taskId).collection("pengumpulan").document(studentUid)
+        val data = hashMapOf<String, Any>(
+            "answer" to answer,
+            "files" to files.joinToString("|"),
+            "submittedAt" to FieldValue.serverTimestamp(),
+            "taskId" to taskId
+        )
+        studentRef.set(data)
+            .addOnSuccessListener { onSuccess() }
+            .addOnFailureListener { error -> onFailure(error.message ?: "Gagal menyimpan pengumpulan.") }
+    }
+
+    /** Mengambil semua pengumpulan tugas untuk kelas dan tugas tertentu. */
+    fun getTaskSubmissions(
+        classCode: String,
+        taskId: String,
+        onSuccess: (List<StudentSubmissionDto>) -> Unit,
+        onFailure: (String) -> Unit
+    ) {
+        val normalizedCode = classCode.trim().uppercase()
+        if (normalizedCode.isBlank() || taskId.isBlank()) {
+            onFailure("Kode kelas atau ID tugas tidak valid.")
+            return
+        }
+        db.collection("kelas_mandiri").document(normalizedCode).collection("tugas").document(taskId).collection("pengumpulan").get()
+            .addOnSuccessListener { snapshot ->
+                val submissions = snapshot.documents.mapNotNull { doc ->
+                    val uid = doc.id
+                    val answer = doc.getString("answer").orEmpty()
+                    val files = doc.getString("files")?.split("|")?.mapNotNull { it.trim() } ?: emptyList()
+                    val submittedAt = doc.getLong("submittedAt") ?: 0L
+                    
+                    StudentSubmissionDto(
+                        uid = uid,
+                        taskId = taskId,
+                        answer = answer,
+                        files = files,
+                        submittedAt = submittedAt
+                    )
+                }
+                onSuccess(submissions)
+            }
+            .addOnFailureListener { error -> onFailure(error.message ?: "Gagal mengambil pengumpulan.") }
+    }
+
 }
+
+data class StudentSubmissionDto(
+    val uid: String,
+    val taskId: String,
+    val answer: String,
+    val files: List<String>,
+    val submittedAt: Long
+)
