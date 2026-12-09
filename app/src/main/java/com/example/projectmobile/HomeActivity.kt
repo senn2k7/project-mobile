@@ -19,6 +19,8 @@ class HomeActivity : AppCompatActivity() {
     private var studentMandiriSyncGen = 0
     private var studentMandiriSyncing = false
     private var studentMandiriActiveCountTv: TextView? = null
+    private var studentMandiriTaskCountTv: TextView? = null
+    private var studentMandiriQuizCountTv: TextView? = null
     private var studentMandiriSeeAllChip: View? = null
     private var studentMandiriSyncStatusTv: TextView? = null
     private var studentMandiriClassesContainer: LinearLayout? = null
@@ -1474,16 +1476,14 @@ class HomeActivity : AppCompatActivity() {
         )
         studentMandiriActiveCountTv = (activeClassTile as? LinearLayout)?.getChildAt(1) as? TextView
         statsRow.addView(activeClassTile, tileParams(false))
-        statsRow.addView(
-            createTeacherStatTile(R.drawable.ic_description, Color.rgb(245, 124, 0), Color.rgb(255, 241, 224),
-                "${TaskStore.pendingCount(this)}", "Tugas"),
-            tileParams(false)
-        )
-        statsRow.addView(
-            createTeacherStatTile(R.drawable.ic_assignment_check, Color.rgb(124, 77, 230), Color.rgb(243, 237, 255),
-                "${QuizStore.pendingCount(this)}", "Kuis"),
-            tileParams(true)
-        )
+        val taskTile = createTeacherStatTile(R.drawable.ic_description, Color.rgb(245, 124, 0), Color.rgb(255, 241, 224),
+            "${TaskStore.pendingCount(this)}", "Tugas")
+        studentMandiriTaskCountTv = (taskTile as? LinearLayout)?.getChildAt(1) as? TextView
+        statsRow.addView(taskTile, tileParams(false))
+        val quizTile = createTeacherStatTile(R.drawable.ic_assignment_check, Color.rgb(124, 77, 230), Color.rgb(243, 237, 255),
+            "${QuizStore.pendingCount(this)}", "Kuis")
+        studentMandiriQuizCountTv = (quizTile as? LinearLayout)?.getChildAt(1) as? TextView
+        statsRow.addView(quizTile, tileParams(true))
         content.addView(statsRow, top(20))
 
         // ---------------- 4. Kelas Saya (tanpa tombol Gabung di bawah judul) ----------------
@@ -1596,6 +1596,8 @@ class HomeActivity : AppCompatActivity() {
         val hasClasses = joinedClasses.isNotEmpty()
 
         studentMandiriActiveCountTv?.text = "${joinedClasses.size}"
+        studentMandiriTaskCountTv?.text = "${TaskStore.pendingCount(this)}"
+        studentMandiriQuizCountTv?.text = "${QuizStore.pendingCount(this)}"
         studentMandiriSeeAllChip?.visibility = if (hasClasses) View.VISIBLE else View.GONE
         studentMandiriSyncStatusTv?.visibility = if (studentMandiriSyncing) View.VISIBLE else View.GONE
 
