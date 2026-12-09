@@ -2,6 +2,6 @@
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
     <solid android:color="@color/inst_white" />
-    <corners android:radius="@dimen/inst_radius_btn_input" />
+    <corners android:radius="@dimen/inst_radius_input" />
     <stroke android:width="1dp" android:color="@color/inst_border" />
 </shape>

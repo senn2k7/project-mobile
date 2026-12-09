@@ -11,6 +11,7 @@
 - **Sesi 7**: Audit Final Menyeluruh (Validasi navigasi, singleton repository, orientasi portrait, zero default senyap).
 - **Sesi Penyelarasan Gaya (Koreksi K1)**: Penambahan token warna & dimensi acuan Beranda Mandiri, penyelarasan `inst_bg_bottom_nav.xml` (putih polos tanpa border, elevation 8dp via dimen), serta update `PelajarBottomNavHelper.kt` & `PengajarBottomNavHelper.kt` menggunakan ikon outline `ic_nav_*`, label 11sp, dan layout WRAP_CONTENT.
 - **Sesi Penyelarasan Gaya (Koreksi K2)**: Penyelarasan layout Beranda Pelajar Institusi (`activity_beranda_pelajar_institusi.xml`) sesuai token `ACUAN_BERANDA_MANDIRI.md` (Avatar 52dp, Header 20sp bold, Search Bar 52dp radius 14dp, Lonceng 44dp radius 22dp, Tile statistik icon box pastel dengan ikon berwarna, Chip "Lihat Semua" 13sp bold `#1D5EFF` pill `#E8F2FF`). Zero perubahan pada file Kotlin atau android:id / android:text.
+- **Sesi Penyelarasan Gaya (Koreksi K4a)**: Pembaruan token dimensi tombol (14dp), input (12dp), height form (52dp), warna `inst_hint_input` (`#9AABC4`), update drawable radius `inst_bg_btn_primary.xml` (14dp), `inst_bg_btn_outline.xml` (14dp), `inst_bg_input.xml` (12dp), penambahan `inst_bg_bottom_nav_line.xml` (layer-list border top 1dp), serta penambahan dua gaya bottom nav pada `PelajarBottomNavHelper.kt` & `PengajarBottomNavHelper.kt` (Beranda: elevasi 8dp, padding 16/8/16/8dp; Tab lain: `inst_bg_bottom_nav_line`, elevasi 0f, padding 8/9/8/8dp). Zero perubahan pada tab, urutan, listener, atau layout XML.
 
 ---
 

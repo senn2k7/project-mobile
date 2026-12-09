@@ -3,6 +3,9 @@
     <dimen name="inst_radius_card_list">12dp</dimen>
     <dimen name="inst_radius_card_large">16dp</dimen>
     <dimen name="inst_radius_btn_input">10dp</dimen>
+    <dimen name="inst_radius_button">14dp</dimen>
+    <dimen name="inst_radius_input">12dp</dimen>
+    <dimen name="inst_height_input_form">52dp</dimen>
     <dimen name="inst_radius_chip_pill">100dp</dimen>
     <dimen name="inst_radius_tab">10dp</dimen>
     <dimen name="inst_radius_bottom_sheet">20dp</dimen>

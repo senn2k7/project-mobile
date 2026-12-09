@@ -13,12 +13,19 @@ import androidx.core.content.ContextCompat
 
 object PelajarBottomNavHelper {
     fun create(activity: Activity, activeTab: String): View {
+        val isBeranda = activeTab.equals("Beranda", ignoreCase = true)
         val container = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
-            background = ContextCompat.getDrawable(activity, R.drawable.inst_bg_bottom_nav)
-            elevation = activity.resources.getDimension(R.dimen.inst_elev_bottom_nav)
+            if (isBeranda) {
+                background = ContextCompat.getDrawable(activity, R.drawable.inst_bg_bottom_nav)
+                elevation = activity.resources.getDimension(R.dimen.inst_elev_bottom_nav)
+                setPadding(activity.px(16), activity.px(8), activity.px(16), activity.px(8))
+            } else {
+                background = ContextCompat.getDrawable(activity, R.drawable.inst_bg_bottom_nav_line)
+                elevation = 0f
+                setPadding(activity.px(8), activity.px(9), activity.px(8), activity.px(8))
+            }
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(activity.px(16), activity.px(8), activity.px(16), activity.px(8))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
