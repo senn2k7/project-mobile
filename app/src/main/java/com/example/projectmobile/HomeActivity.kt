@@ -566,7 +566,7 @@ class HomeActivity : AppCompatActivity() {
         bellView.isFocusable = true
         bellView.elevation = dp(2).toFloat()
         bellView.setOnClickListener {
-            startActivity(Intent(this, NotifikasiActivity::class.java))
+            UiKit.open(this, PusatNotifikasiActivity::class.java, role, mode)
         }
         applyRipple(bellView, 22, Color.argb(40, 29, 94, 255))
         headerLayout.addView(bellView, LinearLayout.LayoutParams(dp(44), dp(44)))
@@ -1418,7 +1418,7 @@ class HomeActivity : AppCompatActivity() {
         bell.isClickable = true
         bell.isFocusable = true
         bell.elevation = dp(2).toFloat()
-        bell.setOnClickListener { UiKit.open(this, NotifikasiActivity::class.java, role, mode) }
+        bell.setOnClickListener { UiKit.open(this, PusatNotifikasiActivity::class.java, role, mode) }
         applyRipple(bell, 22, Color.argb(40, 29, 94, 255))
         header.addView(bell, LinearLayout.LayoutParams(dp(44), dp(44)))
         content.addView(header)
