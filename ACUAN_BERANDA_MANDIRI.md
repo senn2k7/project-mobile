@@ -59,3 +59,30 @@ Banner AI ungu, avatar berinisial, tab "Aktivitas", teks label, urutan elemen, i
 
 ## 6. Belum terbaca (jangan ditebak)
 - UiKit.bottomNav (UiKit.kt sekitar baris 500): bottom nav yang dipakai layar mandiri selain Beranda. Jika berbeda dari HomeActivity.createBottomNav, tulis perbedaannya dan jangan dipakai untuk Beranda.
+
+## 7. Tambahan khusus PENGAJAR (terverifikasi dari HomeActivity.createTeacherMandiriDashboard dan addTeacherDashboardWithClasses)
+Acuan utama: Beranda pengajar mandiri yang SUDAH punya kelas. Struktur institusi (header, pencarian, 4 tile, Kelas Saya, tampilan kosong) adalah himpunan bagiannya. Untuk pengajar, bagian ini MENANG atas bagian 2 bila nilainya berbeda.
+
+| Elemen | Nilai |
+| :--- | :--- |
+| Layar | padding 16dp kiri/kanan/atas, 24dp bawah; latar inst_bg |
+| Avatar | 48dp bulat (bukan 52dp) |
+| Teks header | judul 20sp bold inst_navy, 1 baris, ellipsize akhir; subjudul 13sp inst_muted; jarak antar baris 3dp; padding kiri teks 12dp. Urutan teks di institusi TIDAK dibalik: baris judul ("Halo, ...") memakai gaya judul, baris "Selamat mengajar..." memakai gaya subjudul |
+| Lonceng | sama dengan bagian 2 (lingkaran 44dp, border 1dp, ikon 22dp inst_navy, elevation 2dp) |
+| Kolom pencarian | margin atas 16dp; tinggi 48dp, radius 14dp, putih, border 1dp, elevation 1dp, padding horizontal 14dp; ikon cari 18dp inst_muted; teks 13sp inst_navy; hint 13sp inst_hint (#96A6BE); padding kiri teks 10dp. Tombol filter 48dp ada di mandiri tetapi TIDAK ada di institusi: jangan ditambahkan |
+| Tile statistik | empat tile sama lebar, margin atas 16dp, jarak antar tile 8dp, tinggi wrap_content; isi tile sama dengan ClassCards.statTile di bagian 2 (padding 10/10/8/10dp, radius 14dp, border 1dp, elevation 2dp, kotak ikon 28dp radius 8dp, ikon 16dp BERWARNA, angka 18sp bold, label 10sp muted 2 baris) |
+| Warna tile per urutan | 1 biru: ikon inst_primary, kotak inst_pastel_blue; 2 oranye: inst_orange / inst_pastel_orange; 3 ungu: inst_purple / inst_pastel_purple; 4 hijau: inst_green (#16A34A) / inst_pastel_green (#E8F8EE) |
+| Judul section | margin atas 24dp; 18sp bold inst_navy |
+| "Lihat Semua" | gaya chip seperti bagian 2 (latar inst_pastel_blue radius 18dp, padding 14/6/14/6dp, 13sp bold inst_primary, tinggi min 36dp). Teks tetap "Lihat Semua >" (tanda > tetap di teks; jangan menambah ikon) |
+| Kartu kosong kelas (mandiri: createMandiriTeacherEmptyClassCard) | wadah putih, radius 20dp, border 1dp, elevation 2dp, padding 20dp, isi rata tengah; judul 18sp bold inst_navy (jarak atas 12dp); deskripsi 13sp inst_muted, line spacing 2dp (jarak atas 6dp). Terapkan HANYA bila elemen wadah sudah ada di layout institusi; jika tidak, TAFSIRAN, jangan membungkus |
+| Agenda kosong (jika ada di institusi) | latar inst_pastel_blue radius 16dp tanpa border, padding 16dp; kotak ikon 44dp putih radius 12dp, ikon 22dp inst_primary; judul 14sp bold inst_navy; deskripsi 12sp inst_muted line spacing 2dp; padding kiri teks 14dp |
+| Item agenda | putih radius 16dp border 1dp elevation 1dp, padding 14/12dp; kotak ikon 40dp radius 12dp pastel |
+
+Catatan: fungsi generik createSectionHeader (teks polos "Lihat Semua >" 13sp #2160F5) di HomeActivity BUKAN acuan; chip pada createTeacherSectionHeader adalah yang tampil untuk "Kelas Saya".
+
+Resource tambahan untuk pengajar:
+- Warna: inst_green #16A34A, inst_pastel_green #E8F8EE, inst_hint #96A6BE.
+- Dimen: inst_radius_card_xl 20dp.
+- Drawable: inst_bg_tile_icon_green (radius 8dp, inst_pastel_green), inst_bg_card_empty (putih, radius 20dp, border 1dp inst_border; hanya jika wadah kosong ada).
+
+Kartu kelas pengajar (ClassCards.teacherClassCard, untuk layar Kelas Saya pengajar nanti): UiKit.card (putih radius 16dp border 1dp), padding 14dp; badge 44dp radius 12dp ikon 22dp putih di latar primary; nama 15sp bold navy 1 baris; chip kode kelas (padding 8/4dp, radius 8dp, latar inst_pastel_blue, 12sp bold primary, ikon salin 14dp, jarak atas 6dp); tombol menu 36dp (ikon more_vert muted); baris kapasitas jarak atas 14dp (label 11sp muted, nilai 11sp bold navy); jalur kapasitas radius 4dp.

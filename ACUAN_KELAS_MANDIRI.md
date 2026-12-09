@@ -1,0 +1,84 @@
+# ACUAN_KELAS_MANDIRI.md - Nilai gaya layar "Kelas Saya" mode mandiri (pelajar)
+
+STATUS: DRAFT, BELUM FINAL. Sudah terbaca: UiKit.loadFonts/tv, root, topBar, scroll, bottomBar, primaryButton, outlineButton, input, bottomNav. Masih menunggu: (1) layout institusi (activity_kelas_pelajar_institusi.xml, item_kelas_pelajar.xml); (2) screenshot; (3) UiKit.tintedIcon (ukuran ikon di dalam kotak pencarian). Nilai di bawah SUDAH terverifikasi dari kode. Yang tidak ada di sini = "TIDAK ADA DI ACUAN": jangan menebak, tanyakan.
+Sumber: DaftarKelasActivity.kt, ClassUi.kt (chip, progressBar, statusChip, listCard, homeCard), UiKit.kt (navIcon, icon, badge, divider, card, root).
+URUTAN PADDING: angka "a/b/c/d" dibaca KIRI/ATAS/KANAN/BAWAH (sama dengan setPadding di Kotlin).
+Prioritas: untuk layar Kelas, file ini menang atas ACUAN_BERANDA_MANDIRI.md bila nilainya berbeda (mis. padding layar).
+
+## 1. Kerangka layar (DaftarKelasActivity.build)
+| Elemen | Nilai |
+| :--- | :--- |
+| Latar | inst_bg (#F5FAFF); status bar dan navigation bar juga inst_bg (UiKit.root) |
+| Padding atas konten | 20dp (UiKit.scroll padTop = 20) |
+| Padding konten (UiKit.scroll) | kiri 20dp, atas 20dp (argumen padTop), kanan 20dp, bawah 24dp. TERKONFIRMASI. (Beranda memakai 16/20/16/28dp, jangan disamakan) |
+| Judul "Kelas Saya" | teks biasa (bukan top bar), 26sp bold inst_navy |
+| Baris pencarian | margin atas 16dp; isi: kotak pencarian + tombol urutkan |
+| Kotak pencarian (UiKit.input) | tinggi 52dp, lebar sisa (weight 1), latar putih, radius 12dp, border 1dp inst_border, TANPA elevasi; padding kiri 16dp, atas 0, kanan 16dp, bawah 0; teks 15sp inst_navy; hint 15sp warna #9AABC4 (resource baru inst_hint_input, BERBEDA dari inst_hint #96A6BE milik Beranda pengajar); ikon ic_search di awal dengan jarak ke teks 12dp (ukuran ikon: UiKit.tintedIcon belum dibaca) |
+| Tombol urutkan | kotak 52dp x 52dp, latar putih, radius 12dp, border 1dp inst_border, ikon ic_filter 24dp inst_primary di tengah, margin kiri 10dp |
+| Chip filter (hanya mode non-mandiri) | margin atas 14dp; tiap chip tinggi 40dp, lebar sama (weight 1), jarak antar chip 8dp (margin kanan), teks 13,5sp bold, rata tengah, radius 12dp. Aktif: latar inst_primary, teks putih. Nonaktif: latar inst_disabled, teks inst_muted |
+| Daftar kelas | margin atas 14dp; jarak antar kartu 12dp |
+| Tombol "+ Gabung Kelas" | hanya mode mandiri. Bottom bar (UiKit.bottomBar): latar inst_bg, padding kiri 20dp, atas 8dp, kanan 20dp, bawah 16dp. Tombol primer (UiKit.primaryButton): tinggi 52dp, lebar penuh, radius 14dp, latar inst_primary, teks 16sp bold putih rata tengah. Institusi tidak punya tombol ini: jangan ditambahkan |
+| Bottom nav (UiKit.bottomNav, dipakai semua layar tab selain Beranda) | garis atas 1dp inst_border, lalu baris dengan latar putih, padding kiri 8dp, atas 8dp, kanan 8dp, bawah 8dp, TANPA elevasi; item padding kiri 4dp, atas 6dp, kanan 4dp, bawah 6dp; ikon outline 24dp (aktif inst_primary, nonaktif inst_muted); label 11sp, jarak ikon-label 2dp (aktif bold inst_primary, nonaktif regular inst_muted). BERBEDA dari bottom nav Beranda (elevasi 8dp, padding 16/8/16/8dp, tanpa garis) |
+
+## 2. Kartu kelas - dua versi
+Mandiri memakai homeCard. listCard hanya untuk mode non-mandiri. Versi mana yang dipakai institusi ditentukan setelah item_kelas_pelajar.xml dibaca (elemen yang ada di item itu menentukan padanan).
+
+### homeCard (layar mandiri)
+| Elemen | Nilai |
+| :--- | :--- |
+| Kartu | UiKit.card: putih, radius 16dp, border 1dp inst_border, TANPA elevasi; padding kiri 16dp, atas 16dp, kanan 16dp, bawah 16dp |
+| Baris atas | horizontal, gravity atas |
+| Badge ikon | 64dp x 64dp, radius 14dp, latar inst_primary, ikon 34dp putih |
+| Kolom teks | margin kiri 14dp, lebar sisa |
+| Judul | 16sp bold inst_navy |
+| Chip jenis kelas | jarak atas 4dp; 11,5sp bold, teks inst_primary, latar inst_soft, radius 8dp, padding kiri 10dp, atas 3dp, kanan 10dp, bawah 3dp, 1 baris ellipsize |
+| Pengajar | "Pengajar: ..." 12,5sp inst_muted, jarak atas 4dp |
+| Progres | jarak atas 8dp; bar tinggi 6dp (lebar sisa) tint inst_primary, jalur inst_soft; persen 12sp inst_muted, margin kiri 8dp |
+| Baris statistik | jarak atas 16dp; 4 kolom sama lebar. Tiap kolom: ikon 20dp inst_muted, lalu margin kiri 6dp: angka 14sp bold inst_navy dan label 11sp inst_muted. Urutan: Peserta (ic_people), Materi (ic_folder), Tugas (ic_description), Kuis (ic_assignment_check) |
+
+### listCard (mode non-mandiri)
+| Elemen | Nilai |
+| :--- | :--- |
+| Kartu | UiKit.card (radius 16dp, border 1dp); padding kiri 16dp, atas 16dp, kanan 16dp, bawah 14dp |
+| Badge ikon | 48dp, radius 12dp, latar inst_primary, ikon 26dp putih |
+| Kolom teks | margin kiri 14dp; judul 16sp bold navy; subjudul "pengajar dan bidang" 11,5sp muted (jarak atas 2dp); chip jenis (jarak atas 8dp, nilai chip seperti di atas) |
+| Menu | ikon ic_more_vert 22dp inst_muted di kanan atas |
+| Baris info 1 | jarak atas 14dp; kiri: ic_calendar 14dp muted + teks 11,5sp muted (margin kiri 6dp), kanan: ic_people 14dp + "N peserta" |
+| Baris info 2 | jarak atas 8dp: ic_clock 14dp + jadwal 11,5sp muted |
+
+## 3. Chip status (statusChip)
+Bentuk chip sama dengan chip jenis kelas (11,5sp bold, radius 8dp, padding 10/3/10/3dp). Warna: Selesai = teks inst_success di latar inst_success_soft; Sedang = teks inst_primary di latar inst_soft; selain itu = teks inst_muted di latar inst_disabled.
+
+## 4. Tampilan kosong
+| Kondisi | Nilai |
+| :--- | :--- |
+| Belum punya kelas (mandiri) | wadah vertikal rata tengah, padding kiri 16dp, atas 40dp, kanan 16dp, bawah 16dp; badge ikon 64dp radius 28dp latar inst_soft ikon 32dp inst_primary (ic_book); judul "Belum ada kelas" 16sp bold inst_navy rata tengah (jarak atas 16dp); deskripsi 13sp inst_muted rata tengah (jarak atas 6dp) |
+| Pencarian tanpa hasil | sama, ikon ic_search, judul "Kelas tidak ditemukan" |
+| Tampilan kosong non-mandiri | padding kiri 16dp, atas 48dp, kanan 16dp, bawah 16dp; tanpa badge; judul 16sp bold navy, deskripsi 13sp muted (jarak atas 6dp); tombol primer (tinggi 52dp, jarak atas 20dp) hanya mode mandiri |
+
+## 5. Pemetaan ke institusi (struktur institusi TIDAK berubah)
+- Hanya elemen yang SUDAH ADA di layout institusi yang diberi gaya di atas. Tombol urutkan, chip filter, dan "+ Gabung Kelas" ditambahkan HANYA jika sudah ada di layout institusi.
+- Padding layar institusi: ikuti nilai di atas hanya setelah padding horizontal 20dp terkonfirmasi.
+
+## 5b. Font (terverifikasi)
+UiKit.tv mencoba memuat Inter dari assets/fonts, tetapi hasil pengecekan di proyek (Get-ChildItem app\src\main\assets\fonts) kosong: tidak ada file font. Jadi mandiri memakai font bawaan Android: regular = default sistem, tebal = setTypeface(null, BOLD). Hanya dua bobot (regular dan bold); tidak ada bobot medium.
+Aturan untuk institusi: teks regular tanpa fontFamily khusus (atau sans-serif); teks tebal memakai textStyle="bold". Hindari android:fontFamily="sans-serif-medium" pada teks tebal (mandiri tidak punya bobot medium; hasilnya bisa tampak lebih berat). Jangan menyalin font apa pun ke res/font.
+Catatan: bila file Inter suatu saat ditambahkan ke assets/fonts, penyamaan font menjadi tugas baru.
+Catatan: EditText buatan UiKit.input tidak memanggil loadFonts, jadi teks di kotak pencarian memakai font sistem.
+
+## 5c. Komponen kerangka layar lain (dipakai layar mandiri berikutnya)
+| Elemen | Nilai |
+| :--- | :--- |
+| Top bar (UiKit.topBar) | padding kiri 20dp, atas 16dp, kanan 20dp, bawah 8dp; tombol kembali ic_back 32dp; judul 20sp bold inst_navy, margin kiri 16dp |
+| Tombol primer | tinggi 52dp, radius 14dp, latar inst_primary, teks 16sp bold putih |
+| Tombol outline | tinggi 52dp, radius 14dp, latar putih, border 1dp inst_border, teks 16sp bold inst_primary |
+| Input (UiKit.input) | lihat bagian 1 |
+
+## 6. Belum terbaca (jangan ditebak)
+- UiKit.tintedIcon (ukuran dan tint ikon di dalam UiKit.input).
+- Layout institusi: activity_kelas_pelajar_institusi.xml dan item_kelas_pelajar.xml.
+
+## 7. Koreksi terhadap keputusan lama (dari kode, bukan dari guide awal)
+- Radius tombol mandiri 14dp (bukan 10dp). Radius input/pencarian di layar form dan Kelas 12dp (bukan 10dp). Pencarian Beranda 14dp.
+- inst_bg_btn_primary, inst_bg_btn_outline, dan inst_bg_input saat ini 10dp dan perlu dikoreksi sebelum dipakai layar mana pun.
+- Bottom nav mandiri punya DUA gaya: Beranda (elevasi 8dp) dan layar tab lain (garis atas 1dp). Helper institusi saat ini hanya meniru gaya Beranda.
