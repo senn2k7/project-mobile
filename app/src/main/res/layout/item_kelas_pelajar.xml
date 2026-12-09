@@ -5,14 +5,14 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="7dp"
-    app:cardBackgroundColor="@color/white"
-    app:cardCornerRadius="10dp"
+    app:cardBackgroundColor="@color/inst_white"
+    app:cardCornerRadius="@dimen/inst_radius_card"
     app:cardElevation="0dp">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@drawable/bg_beranda_pelajar_card"
+        android:background="@drawable/inst_bg_card_kelas"
         android:orientation="vertical"
         android:padding="10dp">
 
@@ -57,9 +57,8 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:ellipsize="end"
-                        android:fontFamily="sans-serif-medium"
                         android:maxLines="1"
-                        android:textColor="#19345D"
+                        android:textColor="@color/inst_navy"
                         android:textSize="12sp"
                         android:textStyle="bold"
                         tools:text="Pemrograman Mobile" />
@@ -71,7 +70,7 @@
                         android:background="?attr/selectableItemBackgroundBorderless"
                         android:contentDescription="@string/app_name"
                         android:src="@drawable/ic_more_vert"
-                        app:tint="#74869F" />
+                        app:tint="@color/inst_muted" />
                 </LinearLayout>
 
                 <TextView
@@ -79,8 +78,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="3dp"
-                    android:fontFamily="sans-serif"
-                    android:textColor="#74869F"
+                    android:textColor="@color/inst_muted"
                     android:textSize="10sp"
                     tools:text="Dr. Budi Santoso" />
 
@@ -100,15 +98,14 @@
                         android:layout_height="5dp"
                         android:layout_weight="1"
                         android:max="100"
-                        android:progressDrawable="@drawable/bg_beranda_pelajar_progress" />
+                        android:progressDrawable="@drawable/inst_bg_progress_kelas" />
 
                     <TextView
                         android:id="@+id/tvPersen"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="7dp"
-                        android:fontFamily="sans-serif"
-                        android:textColor="#74869F"
+                        android:textColor="@color/inst_muted"
                         android:textSize="9sp"
                         tools:text="65%" />
                 </LinearLayout>
@@ -126,15 +123,14 @@
                         android:layout_height="10dp"
                         android:contentDescription="@string/app_name"
                         android:src="@drawable/ic_book"
-                        app:tint="#74869F" />
+                        app:tint="@color/inst_muted" />
 
                     <TextView
                         android:id="@+id/tvPertemuan"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="4dp"
-                        android:fontFamily="sans-serif"
-                        android:textColor="#74869F"
+                        android:textColor="@color/inst_muted"
                         android:textSize="9sp"
                         tools:text="Pertemuan 2: UI Android" />
                 </LinearLayout>
@@ -152,15 +148,14 @@
                         android:layout_height="10dp"
                         android:contentDescription="@string/app_name"
                         android:src="@drawable/ic_clock"
-                        app:tint="#74869F" />
+                        app:tint="@color/inst_muted" />
 
                     <TextView
                         android:id="@+id/tvJadwal"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="4dp"
-                        android:fontFamily="sans-serif"
-                        android:textColor="#74869F"
+                        android:textColor="@color/inst_muted"
                         android:textSize="9sp"
                         tools:text="Besok, 10:00" />
                 </LinearLayout>
