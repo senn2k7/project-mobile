@@ -38,7 +38,7 @@ class TugasPelajarActivity : AppCompatActivity() {
         super.onResume()
         setContentView(build())
         renderList()
-        // Sinkronkan tugas dari Firestore agar daftar tampil otomatis dari backend.
+        // Sinkronkan tugas + pengumpulan dari Firestore agar daftar tampil otomatis dari backend.
         ClassStore.syncJoinedClassesWithMaterials(
             this,
             onComplete = {
@@ -48,6 +48,27 @@ class TugasPelajarActivity : AppCompatActivity() {
             },
             onFailure = {
                 // Tampilan lama tetap dipertahankan bila sinkronisasi gagal.
+            }
+        )
+        // Sinkronkan pengumpulan + nilai dari cloud untuk pelajar mandiri.
+        syncSubmissionsFromCloud()
+    }
+
+    private fun syncSubmissionsFromCloud() {
+        FirebaseManager.getStudentSubmissionsForAllClasses(
+            onSuccess = { submissions ->
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    // Cache semua pengumpulan lokal dari cloud
+                    TaskStore.syncAllSubmissionsFromCloud(this, submissions)
+                    // Rebuild tampilan dengan status terbaru
+                    setContentView(build())
+                    renderList()
+                }
+            },
+            onFailure = { error ->
+                android.util.Log.w("TugasPelajar", "Gagal sinkronkan pengumpulan dari cloud: $error")
+                // Tampilan lokal tetap dipertahankan
             }
         )
     }

@@ -1,4 +1,4 @@
-﻿package com.example.projectmobile
+package com.example.projectmobile
 
 import com.google.android.gms.tasks.Tasks
 import com.google.firebase.firestore.DocumentSnapshot
@@ -1584,31 +1584,150 @@ object FirebaseManager {
             }
     }
 
-    /** Menyimpan pengumpulan tugas pelajar ke Firestore. */
+    /** Menyimpan pengumpulan tugas pelajar ke Firestore. File binary sudah diunggah ke Storage. */
     fun saveStudentSubmission(
         classCode: String,
         taskId: String,
         studentUid: String,
         answer: String,
-        files: List<String>,
+        filePaths: List<String>,
+        fileNames: List<String> = emptyList(),
+        onSuccess: () -> Unit,
+        onFailure: (String) -> Unit
+    ) {
+        val currentUid = FirebaseAuthManager.currentUser?.uid
+        if (currentUid.isNullOrBlank() || currentUid != studentUid) {
+            onFailure("Sesi login pelajar tidak valid.")
+            return
+        }
+        val normalizedCode = classCode.trim().uppercase()
+        if (normalizedCode.isBlank() || taskId.isBlank()) {
+            onFailure("Data pengumpulan tidak lengkap.")
+            return
+        }
+        val user = FirebaseAuthManager.currentUser
+        val data = hashMapOf<String, Any>(
+            "answer" to answer,
+            "files" to filePaths,
+            "fileNames" to fileNames,
+            "submittedAt" to FieldValue.serverTimestamp(),
+            "taskId" to taskId,
+            "studentUid" to studentUid,
+            "studentName" to (user?.displayName ?: "")
+        )
+        db.collection("kelas_mandiri").document(normalizedCode)
+            .collection("tugas").document(taskId)
+            .collection("pengumpulan").document(studentUid)
+            .set(data)
+            .addOnSuccessListener { onSuccess() }
+            .addOnFailureListener { error -> onFailure(error.message ?: "Gagal menyimpan pengumpulan.") }
+    }
+
+    /** Mengambil pengumpulan milik pelajar yang sedang login untuk memulihkan status setelah login ulang. */
+    fun getStudentSubmission(
+        classCode: String,
+        taskId: String,
+        studentUid: String,
+        onSuccess: (StudentSubmissionDto?) -> Unit,
+        onFailure: (String) -> Unit
+    ) {
+        val currentUid = FirebaseAuthManager.currentUser?.uid
+        if (currentUid.isNullOrBlank() || currentUid != studentUid) {
+            onFailure("Sesi login pelajar tidak valid.")
+            return
+        }
+        val code = classCode.trim().uppercase()
+        if (code.isBlank() || taskId.isBlank()) {
+            onFailure("Kode kelas atau ID tugas tidak valid.")
+            return
+        }
+        db.collection("kelas_mandiri").document(code)
+            .collection("tugas").document(taskId)
+            .collection("pengumpulan").document(studentUid)
+            .get()
+            .addOnSuccessListener { doc ->
+                onSuccess(if (doc.exists()) doc.toStudentSubmission(taskId) else null)
+            }
+            .addOnFailureListener { error -> onFailure(error.message ?: "Gagal mengambil status pengumpulan.") }
+    }
+
+    /** Menyimpan nilai dan catatan pengajar untuk pengumpulan pelajar. */
+    fun saveTeacherGrade(
+        classCode: String,
+        taskId: String,
+        studentUid: String,
+        score: Int,
+        feedback: String,
+        onSuccess: () -> Unit,
+        onFailure: (String) -> Unit
+    ) {
+        val uid = FirebaseAuthManager.currentUser?.uid
+        if (uid.isNullOrBlank()) {
+            onFailure("Silakan login kembali.")
+            return
+        }
+
+        val normalizedCode = classCode.trim().uppercase()
+        if (normalizedCode.isBlank() || taskId.isBlank() || studentUid.isBlank()) {
+            onFailure("Data nilai tidak lengkap.")
+            return
+        }
+
+        if (score !in 0..100) {
+            onFailure("Nilai harus antara 0-100.")
+            return
+        }
+
+        val classRef = db.collection("kelas_mandiri").document(normalizedCode)
+        classRef.get()
+            .addOnSuccessListener { classSnapshot ->
+                if (!classSnapshot.exists()) {
+                    onFailure("Kelas tidak ditemukan.")
+                    return@addOnSuccessListener
+                }
+
+                if (classSnapshot.getString("ownerUid") != uid) {
+                    onFailure("Hanya pemilik kelas yang dapat memberi nilai.")
+                    return@addOnSuccessListener
+                }
+
+                val studentRef = classRef.collection("tugas").document(taskId).collection("pengumpulan").document(studentUid)
+                val updates = hashMapOf<String, Any>(
+                    "score" to score,
+                    "feedback" to feedback,
+                    "gradedAt" to FieldValue.serverTimestamp(),
+                    "gradedByUid" to uid
+                )
+
+                studentRef.update(updates)
+                    .addOnSuccessListener { onSuccess() }
+                    .addOnFailureListener { error ->
+                        onFailure(error.message ?: "Gagal menyimpan nilai.")
+                    }
+            }
+            .addOnFailureListener { error ->
+                onFailure(error.message ?: "Gagal memeriksa kepemilikan kelas.")
+            }
+    }
+
+    /** Membatalkan pengumpulan pelajar (menghapus dari Firestore). */
+    fun cancelStudentSubmission(
+        classCode: String,
+        taskId: String,
+        studentUid: String,
         onSuccess: () -> Unit,
         onFailure: (String) -> Unit
     ) {
         val normalizedCode = classCode.trim().uppercase()
         if (normalizedCode.isBlank() || taskId.isBlank() || studentUid.isBlank()) {
-            onFailure("Data pengumpulan tidak lengkap.")
+            onFailure("Data pembatalan tidak lengkap.")
             return
         }
+
         val studentRef = db.collection("kelas_mandiri").document(normalizedCode).collection("tugas").document(taskId).collection("pengumpulan").document(studentUid)
-        val data = hashMapOf<String, Any>(
-            "answer" to answer,
-            "files" to files.joinToString("|"),
-            "submittedAt" to FieldValue.serverTimestamp(),
-            "taskId" to taskId
-        )
-        studentRef.set(data)
+        studentRef.delete()
             .addOnSuccessListener { onSuccess() }
-            .addOnFailureListener { error -> onFailure(error.message ?: "Gagal menyimpan pengumpulan.") }
+            .addOnFailureListener { error -> onFailure(error.message ?: "Gagal membatalkan pengumpulan.") }
     }
 
     /** Mengambil semua pengumpulan tugas untuk kelas dan tugas tertentu. */
@@ -1623,27 +1742,100 @@ object FirebaseManager {
             onFailure("Kode kelas atau ID tugas tidak valid.")
             return
         }
-        db.collection("kelas_mandiri").document(normalizedCode).collection("tugas").document(taskId).collection("pengumpulan").get()
+        db.collection("kelas_mandiri").document(normalizedCode)
+            .collection("tugas").document(taskId)
+            .collection("pengumpulan").get()
             .addOnSuccessListener { snapshot ->
-                val submissions = snapshot.documents.mapNotNull { doc ->
-                    val uid = doc.id
-                    val answer = doc.getString("answer").orEmpty()
-                    val files = doc.getString("files")?.split("|")?.mapNotNull { it.trim() } ?: emptyList()
-                    val submittedAt = doc.getLong("submittedAt") ?: 0L
-                    
-                    StudentSubmissionDto(
-                        uid = uid,
-                        taskId = taskId,
-                        answer = answer,
-                        files = files,
-                        submittedAt = submittedAt
-                    )
-                }
-                onSuccess(submissions)
+                onSuccess(snapshot.documents.map { it.toStudentSubmission(taskId) })
             }
             .addOnFailureListener { error -> onFailure(error.message ?: "Gagal mengambil pengumpulan.") }
     }
 
+    /** Mengambil semua pengumpulan pelajar saat ini dari semua kelas yang diikuti. Gunakan untuk sinkronisasi cache lokal. */
+    fun getStudentSubmissionsForAllClasses(
+        onSuccess: (List<StudentSubmissionDto>) -> Unit,
+        onFailure: (String) -> Unit
+    ) {
+        val uid = FirebaseAuthManager.currentUser?.uid
+        if (uid.isNullOrBlank()) {
+            onFailure("Silakan login kembali.")
+            return
+        }
+
+        // Ambil semua kelas yang diikuti pelajar
+        getJoinedTeacherClasses(
+            onSuccess = { classes ->
+                val allSubmissions = mutableListOf<StudentSubmissionDto>()
+                if (classes.isEmpty()) {
+                    onSuccess(allSubmissions)
+                    return@getJoinedTeacherClasses
+                }
+
+                val remaining = java.util.concurrent.atomic.AtomicInteger(classes.size)
+                for (cls in classes) {
+                    db.collection("kelas_mandiri").document(cls.code)
+                        .collection("tugas").get()
+                        .addOnSuccessListener { tasksSnapshot ->
+                            val tasks = tasksSnapshot.documents
+                            if (tasks.isEmpty()) {
+                                if (remaining.decrementAndGet() == 0) onSuccess(allSubmissions)
+                                return@addOnSuccessListener
+                            }
+
+                            val remainingTasks = java.util.concurrent.atomic.AtomicInteger(tasks.size)
+                            for (taskDoc in tasks) {
+                                val taskId = taskDoc.id
+                                taskDoc.reference.collection("pengumpulan").document(uid).get()
+                                    .addOnSuccessListener { submissionDoc ->
+                                        if (submissionDoc.exists()) {
+                                            allSubmissions.add(submissionDoc.toStudentSubmission(taskId))
+                                        }
+                                        if (remainingTasks.decrementAndGet() == 0 && remaining.decrementAndGet() == 0) {
+                                            onSuccess(allSubmissions)
+                                        }
+                                    }
+                                    .addOnFailureListener {
+                                        if (remainingTasks.decrementAndGet() == 0 && remaining.decrementAndGet() == 0) {
+                                            onSuccess(allSubmissions)
+                                        }
+                                    }
+                            }
+                        }
+                        .addOnFailureListener {
+                            if (remaining.decrementAndGet() == 0) onSuccess(allSubmissions)
+                        }
+                }
+            },
+            onFailure = onFailure
+        )
+    }
+
+}
+
+private fun DocumentSnapshot.toStudentSubmission(taskId: String): StudentSubmissionDto {
+    val rawFiles = get("files")
+    val filePaths = when (rawFiles) {
+        is List<*> -> rawFiles.filterIsInstance<String>().filter { it.isNotBlank() }
+        is String -> rawFiles.split("|").map { it.trim() }.filter { it.isNotBlank() }
+        else -> emptyList()
+    }
+    val fileNames = (get("fileNames") as? List<*>)
+        ?.filterIsInstance<String>()?.filter { it.isNotBlank() }
+        .orEmpty()
+    val timestamp = getTimestamp("submittedAt")?.toDate()?.time
+        ?: getLong("submittedAt")
+        ?: 0L
+    return StudentSubmissionDto(
+        uid = getString("studentUid") ?: id,
+        taskId = taskId,
+        answer = getString("answer").orEmpty(),
+        files = filePaths,
+        fileNames = fileNames,
+        submittedAt = timestamp,
+        score = getLong("score")?.toInt(),
+        feedback = getString("feedback").orEmpty(),
+        studentName = getString("studentName").orEmpty()
+    )
 }
 
 data class StudentSubmissionDto(
@@ -1651,5 +1843,9 @@ data class StudentSubmissionDto(
     val taskId: String,
     val answer: String,
     val files: List<String>,
-    val submittedAt: Long
+    val submittedAt: Long,
+    val fileNames: List<String> = emptyList(),
+    val score: Int? = null,
+    val feedback: String = "",
+    val studentName: String = ""
 )

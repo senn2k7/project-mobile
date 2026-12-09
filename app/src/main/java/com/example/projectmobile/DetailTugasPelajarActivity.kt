@@ -25,12 +25,15 @@ class DetailTugasPelajarActivity : AppCompatActivity() {
 
     private var etAnswer: EditText? = null
     private val pickedFiles = mutableListOf<String>()
+    private val pickedFileUris = mutableListOf<Uri>() // Simpan URI asli untuk upload
     private var filesContainer: LinearLayout? = null
 
     private val pickFile = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        // Hanya nama file yang dicatat; unggah ke server dihubungkan nanti.
+        // Simpan nama file dan URI asli untuk upload nanti
         if (uri != null) {
-            pickedFiles.add(displayName(uri))
+            val name = displayName(uri)
+            pickedFiles.add(name)
+            pickedFileUris.add(uri)
             renderPickedFiles()
         }
     }
@@ -46,6 +49,35 @@ class DetailTugasPelajarActivity : AppCompatActivity() {
             return
         }
         setContentView(build(task!!))
+        loadCloudSubmission(task!!)
+    }
+
+    private fun loadCloudSubmission(t: TaskInfo) {
+        val uid = FirebaseAuthManager.currentUser?.uid ?: return
+        FirebaseManager.getStudentSubmission(
+            classCode = t.classCode,
+            taskId = t.id,
+            studentUid = uid,
+            onSuccess = { cloud ->
+                if (isFinishing || isDestroyed) return@getStudentSubmission
+                if (cloud != null) {
+                    TaskStore.cacheCloudSubmission(
+                        this, t.id, cloud.answer,
+                        cloud.fileNames.ifEmpty { cloud.files.map { it.substringAfterLast('/') } },
+                        cloud.submittedAt, cloud.score, cloud.feedback
+                    )
+                    pickedFiles.clear()
+                    pickedFileUris.clear()
+                    pickedFiles.addAll(cloud.fileNames.ifEmpty { cloud.files.map { it.substringAfterLast('/') } })
+                } else {
+                    TaskStore.cancel(this, t.id)
+                }
+                setContentView(build(t))
+            },
+            onFailure = { error ->
+                android.util.Log.w("DetailTugasPelajar", "Gagal memuat pengumpulan cloud: $error")
+            }
+        )
     }
 
     private fun displayName(uri: Uri): String {
@@ -194,6 +226,7 @@ class DetailTugasPelajarActivity : AppCompatActivity() {
         filesContainer = fc
         if (sub != null) {
             pickedFiles.clear()
+            pickedFileUris.clear()
             pickedFiles.addAll(sub.files)
         }
         content.addView(fc, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 4))
@@ -262,6 +295,7 @@ class DetailTugasPelajarActivity : AppCompatActivity() {
                         isFocusable = true
                         setOnClickListener {
                             pickedFiles.removeAt(index)
+                            if (index < pickedFileUris.size) pickedFileUris.removeAt(index)
                             renderPickedFiles()
                         }
                     },
@@ -272,35 +306,89 @@ class DetailTugasPelajarActivity : AppCompatActivity() {
         }
     }
 
+    private var isSubmitting = false
+
     private fun submit(t: TaskInfo) {
+        if (isSubmitting) return
         val answer = etAnswer?.text?.toString()?.trim().orEmpty()
         if (answer.isEmpty() && pickedFiles.isEmpty()) {
             etAnswer?.error = "Tulis jawaban atau lampirkan file"
             etAnswer?.requestFocus()
             return
         }
-        val at = TaskStore.submit(this, t.id, answer, pickedFiles.toList())
-        
-        // Simpan juga ke Firestore (cloud) jika user sudah login
         val uid = FirebaseAuthManager.currentUser?.uid
-        if (!uid.isNullOrBlank()) {
+        if (uid.isNullOrBlank()) {
+            UiKit.toast(this, "Silakan login kembali sebelum mengumpulkan tugas.")
+            return
+        }
+        isSubmitting = true
+
+        fun saveToFirestore(paths: List<String>) {
             FirebaseManager.saveStudentSubmission(
                 classCode = t.classCode,
                 taskId = t.id,
                 studentUid = uid,
                 answer = answer,
-                files = pickedFiles.toList(),
-                onSuccess = { /* silent */ },
-                onFailure = { /* log tapi jangan block */ }
+                filePaths = paths,
+                fileNames = pickedFiles.toList(),
+                onSuccess = {
+                    val submittedAt = TaskStore.submit(this, t.id, answer, pickedFiles.toList())
+                    val next = UiKit.withProfile(Intent(this, TugasBerhasilActivity::class.java), role, mode).apply {
+                        putExtra(TugasBerhasilActivity.EXTRA_TITLE, t.title)
+                        putExtra(TugasBerhasilActivity.EXTRA_TIME, submittedAt)
+                    }
+                    startActivity(next)
+                    finish()
+                },
+                onFailure = { error ->
+                    isSubmitting = false
+                    UiKit.toast(this, "Gagal menyimpan pengumpulan: $error")
+                }
             )
         }
-        
-        val next = UiKit.withProfile(Intent(this, TugasBerhasilActivity::class.java), role, mode).apply {
-            putExtra(TugasBerhasilActivity.EXTRA_TITLE, t.title)
-            putExtra(TugasBerhasilActivity.EXTRA_TIME, at)
+
+        if (pickedFiles.isEmpty()) {
+            saveToFirestore(emptyList())
+            return
         }
-        startActivity(next)
-        finish()
+
+        FirebaseAuthManager.getIdToken(
+            onSuccess = { token ->
+                Thread {
+                    try {
+                        val uploadedPaths = mutableListOf<String>()
+                        for (i in pickedFileUris.indices) {
+                            val uri = pickedFileUris[i]
+                            val fileName = pickedFiles.getOrElse(i) { displayName(uri) }
+                            val mimeType = contentResolver.getType(uri) ?: "application/octet-stream"
+                            val fileSize = contentResolver.openAssetFileDescriptor(uri, "r")?.use { it.length } ?: -1L
+                            require(fileSize > 0L) { "Ukuran file tidak dapat dibaca: $fileName" }
+                            val uploaded = MateriStorageApi.upload(
+                                this,
+                                uri,
+                                token,
+                                t.classCode,
+                                fileName,
+                                mimeType,
+                                fileSize,
+                                taskId = t.id
+                            )
+                            uploadedPaths.add(uploaded.filePath)
+                        }
+                        runOnUiThread { saveToFirestore(uploadedPaths) }
+                    } catch (error: Exception) {
+                        runOnUiThread {
+                            isSubmitting = false
+                            UiKit.toast(this, "Upload lampiran gagal: ${error.message ?: "coba lagi"}")
+                        }
+                    }
+                }.start()
+            },
+            onFailure = { error ->
+                isSubmitting = false
+                UiKit.toast(this, "Gagal memvalidasi sesi: $error")
+            }
+        )
     }
 
     private fun confirmCancel(t: TaskInfo) {
@@ -309,10 +397,24 @@ class DetailTugasPelajarActivity : AppCompatActivity() {
             .setMessage("Jawaban yang sudah dikumpulkan akan dibuka kembali dan kamu bisa mengumpulkannya lagi.")
             .setNegativeButton("Tidak", null)
             .setPositiveButton("Batalkan") { _, _ ->
-                TaskStore.cancel(this, t.id)
-                pickedFiles.clear()
-                UiKit.toast(this, "Pengumpulan dibatalkan")
-                setContentView(build(t))
+                val uid = FirebaseAuthManager.currentUser?.uid
+                if (uid.isNullOrBlank()) {
+                    UiKit.toast(this, "Sesi login tidak valid.")
+                    return@setPositiveButton
+                }
+                FirebaseManager.cancelStudentSubmission(
+                    classCode = t.classCode,
+                    taskId = t.id,
+                    studentUid = uid,
+                    onSuccess = {
+                        TaskStore.cancel(this, t.id)
+                        pickedFiles.clear()
+                        pickedFileUris.clear()
+                        UiKit.toast(this, "Pengumpulan dibatalkan")
+                        setContentView(build(t))
+                    },
+                    onFailure = { error -> UiKit.toast(this, "Gagal membatalkan: $error") }
+                )
             }
             .show()
     }

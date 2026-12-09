@@ -79,7 +79,8 @@ object MateriStorageApi {
         classCode: String,
         fileName: String,
         mimeType: String,
-        fileSize: Long
+        fileSize: Long,
+        taskId: String? = null
     ): UploadResult {
         require(token.isNotBlank()) { "Sesi login tidak valid." }
         require(fileSize in 1..MAX_FILE_SIZE) {
@@ -91,6 +92,9 @@ object MateriStorageApi {
 
         val conn = connection(token, "upload")
         conn.setRequestProperty("x-class-code", classCode)
+        taskId?.let {
+            conn.setRequestProperty("x-task-id", it)
+        }
         conn.setRequestProperty("x-file-name", encodedName)
         conn.setRequestProperty("Content-Type", mimeType)
         conn.setRequestProperty("Content-Length", fileSize.toString())

@@ -28,8 +28,13 @@ class TugasMandiriPengajarActivity : AppCompatActivity() {
     private var taskListener: ListenerRegistration? = null
     private var fetchRetry = 0
     private val fetchHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val submissionStats = mutableMapOf<String, SubmissionStats>()
+    private var statsGeneration = 0
 
     private data class Item(val task: TeacherTask, val cls: TeacherClass)
+    private data class SubmissionStats(val submitted: Int, val needsGrading: Int)
+
+    private fun statsKey(classCode: String, taskId: String) = "${classCode.trim().uppercase()}/$taskId"
 
     override fun finish() {
         super.finish()
@@ -89,6 +94,7 @@ class TugasMandiriPengajarActivity : AppCompatActivity() {
                         )
                     }
                     setContentView(build())
+                    refreshSubmissionStats(classTasks)
                 }
             },
             onFailure = { message ->
@@ -111,6 +117,7 @@ class TugasMandiriPengajarActivity : AppCompatActivity() {
                                     )
                                 }
                                 setContentView(build())
+                                refreshSubmissionStats(classTasks)
                             }
                         },
                         onFailure = { err ->
@@ -141,9 +148,43 @@ class TugasMandiriPengajarActivity : AppCompatActivity() {
         return TeacherClassStore.all(this).flatMap { c -> TeacherClassStore.tasks(this, c.code).map { Item(it, c) } }
     }
 
-    private fun needsGrading(item: Item): Boolean {
-        val sub = TaskStore.submission(this, item.task.id)
-        return sub != null && sub.score == null
+    private fun needsGrading(item: Item): Boolean =
+        (submissionStats[statsKey(item.cls.code, item.task.id)]?.needsGrading ?: 0) > 0
+
+    /** Ringkasan pengumpulan pada daftar tugas pengajar selalu dihitung dari Firestore. */
+    private fun refreshSubmissionStats(classTasks: List<Pair<TeacherClass, List<TeacherTask>>>) {
+        val generation = ++statsGeneration
+        val items = classTasks.flatMap { (cls, tasks) -> tasks.map { Item(it, cls) } }
+        if (items.isEmpty()) {
+            submissionStats.clear()
+            setContentView(build())
+            return
+        }
+        val remaining = java.util.concurrent.atomic.AtomicInteger(items.size)
+        items.forEach { item ->
+            FirebaseManager.getTaskSubmissions(
+                item.cls.code,
+                item.task.id,
+                onSuccess = { submissions ->
+                    runOnUiThread {
+                        if (generation != statsGeneration || isFinishing || isDestroyed) return@runOnUiThread
+                        submissionStats[statsKey(item.cls.code, item.task.id)] = SubmissionStats(
+                            submitted = submissions.size,
+                            needsGrading = submissions.count { it.score == null }
+                        )
+                        if (remaining.decrementAndGet() == 0) setContentView(build())
+                    }
+                },
+                onFailure = { error ->
+                    android.util.Log.w("TugasMandiriPengajar", "Gagal mengambil statistik ${item.task.id}: $error")
+                    runOnUiThread {
+                        if (generation != statsGeneration || isFinishing || isDestroyed) return@runOnUiThread
+                        submissionStats[statsKey(item.cls.code, item.task.id)] = SubmissionStats(0, 0)
+                        if (remaining.decrementAndGet() == 0) setContentView(build())
+                    }
+                }
+            )
+        }
     }
 
     private fun build(): View {
@@ -374,8 +415,9 @@ class TugasMandiriPengajarActivity : AppCompatActivity() {
         val t = item.task
         val active = t.deadlineMillis >= now
         val (sisa, urgent) = remaining(t.deadlineMillis, now)
-        val sub = TaskStore.submission(this, t.id)
-        val submitted = if (sub != null) 1 else 0
+        val taskStats = submissionStats[statsKey(item.cls.code, t.id)]
+        val submitted = taskStats?.submitted ?: 0
+        val pendingGrade = taskStats?.needsGrading ?: 0
         val peserta = TeacherClassStore.participantCount(this, item.cls.code)
 
         val card = UiKit.card(this).apply {
@@ -457,7 +499,7 @@ class TugasMandiriPengajarActivity : AppCompatActivity() {
             gravity = Gravity.CENTER_VERTICAL
         }
         subRow.addView(UiKit.tv(this, "Pengumpulan", 12f, UiKit.MUTED), UiKit.params(this, 0, UiKit.WRAP, weight = 1f))
-        if (sub != null && sub.score == null) {
+        if (pendingGrade > 0) {
             subRow.addView(
                 ClassUi.chip(this, "Perlu dinilai", Color.rgb(230, 110, 0), Color.rgb(255, 241, 224)),
                 UiKit.params(this, UiKit.WRAP, UiKit.WRAP, end = 8)

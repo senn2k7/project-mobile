@@ -28,11 +28,7 @@ data class Submission(
     val feedback: String = ""
 )
 
-/**
- * Data tugas untuk pelajar kelas mandiri.
- * Daftar tugas masih DATA CONTOH (dibuat dari kelas yang diikuti) sampai terhubung ke server.
- * Pengumpulan tugas disimpan di perangkat (nama file saja, belum diunggah).
- */
+/** Data tugas pelajar kelas mandiri. Pengumpulan cloud dicache lokal untuk tampilan cepat. */
 object TaskStore {
 
     const val STATUS_BELUM = "Belum Dikerjakan"
@@ -230,6 +226,38 @@ object TaskStore {
             .put("at", now)
         sp(ctx).edit().putString(KEY_SUB + taskId, o.toString()).apply()
         return now
+    }
+
+    /** Memperbarui cache lokal dari dokumen pengumpulan Firestore. */
+    fun cacheCloudSubmission(
+        ctx: Context,
+        taskId: String,
+        answer: String,
+        fileNames: List<String>,
+        submittedAt: Long,
+        score: Int?,
+        feedback: String
+    ) {
+        val o = JSONObject()
+            .put("answer", answer)
+            .put("files", JSONArray(fileNames))
+            .put("at", submittedAt)
+        if (score != null) o.put("score", score)
+        o.put("feedback", feedback)
+        sp(ctx).edit().putString(KEY_SUB + taskId, o.toString()).apply()
+    }
+
+    /** Menyimpan semua pengumpulan dari Firestore ke cache lokal. Gunakan saat membuka halaman daftar tugas pelajar. */
+    fun syncAllSubmissionsFromCloud(ctx: Context, submissions: List<StudentSubmissionDto>) {
+        val editor = sp(ctx).edit()
+        for (sub in submissions) {
+            cacheCloudSubmission(
+                ctx, sub.taskId, sub.answer, 
+                sub.fileNames.ifEmpty { sub.files.map { it.substringAfterLast('/') } },
+                sub.submittedAt, sub.score, sub.feedback
+            )
+        }
+        editor.apply()
     }
 
     /** Pengajar memberi nilai (0-100) dan catatan pada pengumpulan yang ada. */
