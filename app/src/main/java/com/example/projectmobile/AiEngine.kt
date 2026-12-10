@@ -16,9 +16,21 @@ data class AiContext(
     val fileName: String
 )
 
+/** Lampiran pada pesan pengguna. kind: "foto", "video", "dokumen", atau "file". */
+data class AiAttachment(
+    val uri: String = "",
+    val name: String = "",
+    val kind: String = "file",
+    val mimeType: String = ""
+)
+
 /** Penghasil jawaban asisten. Ganti mesin lewat AiConfig.engine untuk menyambung ke layanan AI sungguhan. */
 interface AiEngine {
     fun reply(ctx: Context, c: AiContext, role: String, prompt: String): String
+
+    /** Jawaban untuk pesan berlampiran. Bawaannya mengabaikan lampiran; mesin AI sungguhan meng-override ini. */
+    fun reply(ctx: Context, c: AiContext, role: String, prompt: String, attachments: List<AiAttachment>): String =
+        reply(ctx, c, role, prompt)
 }
 
 object AiConfig {
@@ -41,6 +53,14 @@ object AiConfig {
 object LocalAiEngine : AiEngine {
 
     private fun has(p: String, vararg keys: String) = keys.any { p.contains(it) }
+
+    override fun reply(ctx: Context, c: AiContext, role: String, prompt: String, attachments: List<AiAttachment>): String {
+        if (attachments.isEmpty()) return reply(ctx, c, role, prompt)
+        val list = attachments.joinToString("\n") { "• ${it.name.ifBlank { "(tanpa nama)" }} (${it.kind})" }
+        val note = "Lampiran diterima:\n$list\n\nMode demo belum bisa membaca isi file, jadi aku hanya tahu nama dan jenisnya."
+        if (prompt.isBlank()) return note + "\n\nTulis pertanyaanmu tentang lampiran ini, nanti kujawab sebatas data kelasmu."
+        return note + "\n\n" + reply(ctx, c, role, prompt)
+    }
 
     private fun sentences(text: String): List<String> =
         text.split(Regex("(?<=[.!?])\\s+|\\n+")).map { it.trim() }.filter { it.length > 2 }
