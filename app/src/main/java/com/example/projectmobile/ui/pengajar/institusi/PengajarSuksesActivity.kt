@@ -112,7 +112,7 @@ class PengajarSuksesActivity : AppCompatActivity() {
             textSize = 14f
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
-            background = UiKit.rounded(this@PengajarSuksesActivity, Color.parseColor("#1D5EFF"), 12)
+            background = UiKit.rounded(this@PengajarSuksesActivity, Color.parseColor("#1D5EFF"), 14)
             setPadding(dp(16), dp(12), dp(16), dp(12))
             setTypeface(null, Typeface.BOLD)
             setOnClickListener {
@@ -186,8 +186,8 @@ class PengajarSuksesActivity : AppCompatActivity() {
                 text = value
                 textSize = 12f
                 setTypeface(null, Typeface.BOLD)
-                setTextColor(Color.parseColor("#2E7D32"))
-                background = UiKit.rounded(this@PengajarSuksesActivity, Color.parseColor("#E8F5E9"), 8)
+                setTextColor(Color.parseColor("#1FAF6E"))
+                background = UiKit.rounded(this@PengajarSuksesActivity, Color.parseColor("#E6F7EF"), 8)
                 setPadding(dp(8), dp(4), dp(8), dp(4))
             }
             row.addView(chip)

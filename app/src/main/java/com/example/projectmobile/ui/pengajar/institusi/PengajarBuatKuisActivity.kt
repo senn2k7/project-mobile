@@ -206,7 +206,7 @@ class PengajarBuatKuisActivity : AppCompatActivity() {
 
         tvError = TextView(this).apply {
             textSize = 12f
-            setTextColor(Color.parseColor("#C62828"))
+            setTextColor(Color.parseColor("#FF4D6A"))
             setPadding(dp(16), dp(8), dp(16), 0)
             visibility = View.GONE
         }
@@ -445,7 +445,7 @@ class PengajarBuatKuisActivity : AppCompatActivity() {
             textSize = 14f
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
-            background = UiKit.rounded(this@PengajarBuatKuisActivity, Color.parseColor("#1D5EFF"), 12)
+            background = UiKit.rounded(this@PengajarBuatKuisActivity, Color.parseColor("#1D5EFF"), 14)
             setPadding(dp(16), dp(12), dp(16), dp(12))
             setTypeface(null, Typeface.BOLD)
             setOnClickListener { viewModel.simpan("dipublikasikan") }

@@ -259,7 +259,7 @@ class PengajarTambahKontenActivity : AppCompatActivity() {
         // Error message textview
         tvError = TextView(this).apply {
             textSize = 12f
-            setTextColor(Color.parseColor("#C62828"))
+            setTextColor(Color.parseColor("#FF4D6A"))
             setPadding(dp(16), dp(8), dp(16), 0)
             visibility = View.GONE
         }
@@ -572,7 +572,7 @@ class PengajarTambahKontenActivity : AppCompatActivity() {
             val fDel = TextView(this).apply {
                 text = "Hapus"
                 textSize = 12f
-                setTextColor(Color.parseColor("#C62828"))
+                setTextColor(Color.parseColor("#FF4D6A"))
                 setOnClickListener { viewModel.removeLampiran(index) }
             }
             row.addView(fDel)

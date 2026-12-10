@@ -22,7 +22,7 @@ object PengajarBottomNavHelper {
             orientation = LinearLayout.HORIZONTAL
             setBackgroundColor(Color.WHITE)
             gravity = Gravity.CENTER
-            elevation = 8f
+            elevation = 0f
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 activity.px(64)
@@ -30,11 +30,11 @@ object PengajarBottomNavHelper {
         }
 
         val tabs = listOf(
-            Triple("Beranda", R.drawable.ic_book, PengajarBerandaActivity::class.java),
-            Triple("Kelas", R.drawable.ic_folder, PengajarKelasSayaActivity::class.java),
-            Triple("Tugas", R.drawable.ic_assignment_check, TugasActivity::class.java),
-            Triple("AI", R.drawable.ic_code, AiAssistantActivity::class.java),
-            Triple("Profil", R.drawable.ic_person, ProfilMenuActivity::class.java)
+            Triple("Beranda", R.drawable.ic_nav_home, PengajarBerandaActivity::class.java),
+            Triple("Kelas", R.drawable.ic_nav_book, PengajarKelasSayaActivity::class.java),
+            Triple("Tugas", R.drawable.ic_nav_clipboard, TugasActivity::class.java),
+            Triple("AI", R.drawable.ic_nav_robot, AiAssistantActivity::class.java),
+            Triple("Profil", R.drawable.ic_nav_person, ProfilMenuActivity::class.java)
         )
 
         val activeColor = Color.parseColor("#1D5EFF")

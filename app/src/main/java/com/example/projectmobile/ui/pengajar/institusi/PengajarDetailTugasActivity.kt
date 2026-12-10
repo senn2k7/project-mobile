@@ -74,8 +74,8 @@ class PengajarDetailTugasActivity : AppCompatActivity() {
 
                                 val isBerlangsung = TaskStatusUtils.hitungStatus(tugas.tenggat) == "Berlangsung"
                                 tvBadgeTugas.text = if (isBerlangsung) "Tugas Berlangsung" else "Tugas Selesai"
-                                tvBadgeTugas.setTextColor(if (isBerlangsung) Color.parseColor("#1D5EFF") else Color.parseColor("#2E7D32"))
-                                tvBadgeTugas.background = UiKit.rounded(this@PengajarDetailTugasActivity, if (isBerlangsung) Color.parseColor("#E8F2FF") else Color.parseColor("#E8F5E9"), 8)
+                                tvBadgeTugas.setTextColor(if (isBerlangsung) Color.parseColor("#1D5EFF") else Color.parseColor("#1FAF6E"))
+                                tvBadgeTugas.background = UiKit.rounded(this@PengajarDetailTugasActivity, if (isBerlangsung) Color.parseColor("#E8F0FF") else Color.parseColor("#E6F7EF"), 8)
 
                                 tvStatSudah.text = tugas.jumlahMengumpulkan.toString()
                                 tvStatBelum.text = (tugas.totalPelajar - tugas.jumlahMengumpulkan).toString()

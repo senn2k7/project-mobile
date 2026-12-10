@@ -183,20 +183,20 @@ class PengajarDetailHasilKuisActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             setPadding(dp(16), dp(16), dp(16), dp(16))
-            background = UiKit.rounded(this@PengajarDetailHasilKuisActivity, Color.parseColor("#E8F5E9"), 12)
+            background = UiKit.rounded(this@PengajarDetailHasilKuisActivity, Color.parseColor("#E6F7EF"), 12)
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(16) }
         }
         tvNilaiBesar = TextView(this).apply {
             text = "85"
             textSize = 32f
-            setTextColor(Color.parseColor("#2E7D32"))
+            setTextColor(Color.parseColor("#1FAF6E"))
             setTypeface(null, Typeface.BOLD)
         }
         scoreBox.addView(tvNilaiBesar)
         val tvDari = TextView(this).apply {
             text = "Dari 100"
             textSize = 12f
-            setTextColor(Color.parseColor("#2E7D32"))
+            setTextColor(Color.parseColor("#1FAF6E"))
         }
         scoreBox.addView(tvDari, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(2) })
         profileCard.addView(scoreBox)
@@ -269,7 +269,7 @@ class PengajarDetailHasilKuisActivity : AppCompatActivity() {
             textSize = 14f
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
-            background = UiKit.rounded(this@PengajarDetailHasilKuisActivity, Color.parseColor("#1D5EFF"), 12)
+            background = UiKit.rounded(this@PengajarDetailHasilKuisActivity, Color.parseColor("#1D5EFF"), 14)
             setPadding(dp(16), dp(12), dp(16), dp(12))
             setTypeface(null, Typeface.BOLD)
             setOnClickListener { finish() }
@@ -292,7 +292,7 @@ class PengajarDetailHasilKuisActivity : AppCompatActivity() {
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(14), dp(14), dp(14), dp(14))
-                background = UiKit.rounded(this@PengajarDetailHasilKuisActivity, if (benar) Color.parseColor("#E8F5E9") else Color.parseColor("#FFEBEE"), 16, if (benar) Color.parseColor("#2E7D32") else Color.parseColor("#C62828"), 1)
+                background = UiKit.rounded(this@PengajarDetailHasilKuisActivity, if (benar) Color.parseColor("#E6F7EF") else Color.parseColor("#FFE9EC"), 16, if (benar) Color.parseColor("#1FAF6E") else Color.parseColor("#FF4D6A"), 1)
                 layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(12) }
             }
 
@@ -310,7 +310,7 @@ class PengajarDetailHasilKuisActivity : AppCompatActivity() {
 
             val iconStatus = ImageView(this).apply {
                 setImageResource(if (benar) R.drawable.ic_check_circle else R.drawable.ic_close)
-                setColorFilter(if (benar) Color.parseColor("#2E7D32") else Color.parseColor("#C62828"))
+                setColorFilter(if (benar) Color.parseColor("#1FAF6E") else Color.parseColor("#FF4D6A"))
             }
             topRow.addView(iconStatus, LinearLayout.LayoutParams(dp(24), dp(24)).apply { leftMargin = dp(8) })
             card.addView(topRow)
@@ -322,7 +322,7 @@ class PengajarDetailHasilKuisActivity : AppCompatActivity() {
             val ansRow = TextView(this).apply {
                 text = "Jawaban siswa: $kodeDipilih. $teksOpsi"
                 textSize = 12f
-                setTextColor(if (benar) Color.parseColor("#2E7D32") else Color.parseColor("#C62828"))
+                setTextColor(if (benar) Color.parseColor("#1FAF6E") else Color.parseColor("#FF4D6A"))
                 setTypeface(null, Typeface.BOLD)
             }
             card.addView(ansRow, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })

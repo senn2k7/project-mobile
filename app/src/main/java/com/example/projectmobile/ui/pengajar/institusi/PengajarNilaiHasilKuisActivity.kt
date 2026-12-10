@@ -171,7 +171,7 @@ class PengajarNilaiHasilKuisActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(14), dp(14), dp(14), dp(14))
-            background = UiKit.rounded(this@PengajarNilaiHasilKuisActivity, Color.parseColor("#E8F2FF"), 12)
+            background = UiKit.rounded(this@PengajarNilaiHasilKuisActivity, Color.parseColor("#E8F0FF"), 12)
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(12) }
         }
         val qIcon = TextView(this).apply { text = "📋"; textSize = 20f }
@@ -213,11 +213,11 @@ class PengajarNilaiHasilKuisActivity : AppCompatActivity() {
         val c1 = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(12), dp(12), dp(12), dp(12))
-            background = UiKit.rounded(this@PengajarNilaiHasilKuisActivity, Color.parseColor("#E8F5E9"), 14)
+            background = UiKit.rounded(this@PengajarNilaiHasilKuisActivity, Color.parseColor("#E6F7EF"), 14)
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = dp(4) }
         }
-        c1.addView(TextView(this).apply { text = "Selesai"; textSize = 11f; setTextColor(Color.parseColor("#2E7D32")); setTypeface(null, Typeface.BOLD) })
-        tvStatSelesai = TextView(this).apply { text = "0"; textSize = 18f; setTextColor(Color.parseColor("#2E7D32")); setTypeface(null, Typeface.BOLD) }
+        c1.addView(TextView(this).apply { text = "Selesai"; textSize = 11f; setTextColor(Color.parseColor("#1FAF6E")); setTypeface(null, Typeface.BOLD) })
+        tvStatSelesai = TextView(this).apply { text = "0"; textSize = 18f; setTextColor(Color.parseColor("#1FAF6E")); setTypeface(null, Typeface.BOLD) }
         c1.addView(tvStatSelesai, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(2) })
         statRow.addView(c1)
 
@@ -225,11 +225,11 @@ class PengajarNilaiHasilKuisActivity : AppCompatActivity() {
         val c2 = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(12), dp(12), dp(12), dp(12))
-            background = UiKit.rounded(this@PengajarNilaiHasilKuisActivity, Color.parseColor("#FFEBEE"), 14)
+            background = UiKit.rounded(this@PengajarNilaiHasilKuisActivity, Color.parseColor("#FFE9EC"), 14)
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(2); rightMargin = dp(2) }
         }
-        c2.addView(TextView(this).apply { text = "Belum Selesai"; textSize = 11f; setTextColor(Color.parseColor("#C62828")); setTypeface(null, Typeface.BOLD) })
-        tvStatBelum = TextView(this).apply { text = "0"; textSize = 18f; setTextColor(Color.parseColor("#C62828")); setTypeface(null, Typeface.BOLD) }
+        c2.addView(TextView(this).apply { text = "Belum Selesai"; textSize = 11f; setTextColor(Color.parseColor("#FF4D6A")); setTypeface(null, Typeface.BOLD) })
+        tvStatBelum = TextView(this).apply { text = "0"; textSize = 18f; setTextColor(Color.parseColor("#FF4D6A")); setTypeface(null, Typeface.BOLD) }
         c2.addView(tvStatBelum, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(2) })
         statRow.addView(c2)
 
@@ -237,7 +237,7 @@ class PengajarNilaiHasilKuisActivity : AppCompatActivity() {
         val c3 = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(12), dp(12), dp(12), dp(12))
-            background = UiKit.rounded(this@PengajarNilaiHasilKuisActivity, Color.parseColor("#E8F2FF"), 14)
+            background = UiKit.rounded(this@PengajarNilaiHasilKuisActivity, Color.parseColor("#E8F0FF"), 14)
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(4) }
         }
         c3.addView(TextView(this).apply { text = "Rata-rata"; textSize = 11f; setTextColor(Color.parseColor("#1D5EFF")); setTypeface(null, Typeface.BOLD) })
@@ -374,8 +374,8 @@ class PengajarNilaiHasilKuisActivity : AppCompatActivity() {
                 text = "Selesai"
                 textSize = 11f
                 setTypeface(null, Typeface.BOLD)
-                setTextColor(Color.parseColor("#2E7D32"))
-                background = UiKit.rounded(this@PengajarNilaiHasilKuisActivity, Color.parseColor("#E8F5E9"), 8)
+                setTextColor(Color.parseColor("#1FAF6E"))
+                background = UiKit.rounded(this@PengajarNilaiHasilKuisActivity, Color.parseColor("#E6F7EF"), 8)
                 setPadding(dp(8), dp(4), dp(8), dp(4))
                 gravity = Gravity.CENTER
             }
@@ -410,8 +410,8 @@ class PengajarNilaiHasilKuisActivity : AppCompatActivity() {
                 text = "Belum Selesai"
                 textSize = 11f
                 setTypeface(null, Typeface.BOLD)
-                setTextColor(Color.parseColor("#C62828"))
-                background = UiKit.rounded(this@PengajarNilaiHasilKuisActivity, Color.parseColor("#FFEBEE"), 8)
+                setTextColor(Color.parseColor("#FF4D6A"))
+                background = UiKit.rounded(this@PengajarNilaiHasilKuisActivity, Color.parseColor("#FFE9EC"), 8)
                 setPadding(dp(8), dp(4), dp(8), dp(4))
                 gravity = Gravity.CENTER
             }
