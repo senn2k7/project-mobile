@@ -52,7 +52,7 @@ Bentuk chip sama dengan chip jenis kelas (11,5sp bold, radius 8dp, padding 10/3/
 ## 4. Tampilan kosong
 | Kondisi | Nilai |
 | :--- | :--- |
-| Belum punya kelas (mandiri) | wadah vertikal rata tengah, padding kiri 16dp, atas 40dp, kanan 16dp, bawah 16dp; badge ikon 64dp radius 28dp latar inst_soft ikon 32dp inst_primary (ic_book); judul "Belum ada kelas" 16sp bold inst_navy rata tengah (jarak atas 16dp); deskripsi 13sp inst_muted rata tengah (jarak atas 6dp) |
+| Belum punya kelas (mandiri) | wadah vertikal rata tengah, padding kiri 16dp, atas 40dp, kanan 16dp, bawah 16dp; badge ikon 64dp bulat (radius 32dp) latar inst_soft ikon 28dp inst_primary (ic_book); judul "Belum ada kelas" 16sp bold inst_navy rata tengah (jarak atas 16dp); deskripsi 13sp inst_muted rata tengah (jarak atas 6dp) |
 | Pencarian tanpa hasil | sama, ikon ic_search, judul "Kelas tidak ditemukan" |
 | Tampilan kosong non-mandiri | padding kiri 16dp, atas 48dp, kanan 16dp, bawah 16dp; tanpa badge; judul 16sp bold navy, deskripsi 13sp muted (jarak atas 6dp); tombol primer (tinggi 52dp, jarak atas 20dp) hanya mode mandiri |
 
@@ -82,3 +82,46 @@ Catatan: EditText buatan UiKit.input tidak memanggil loadFonts, jadi teks di kot
 - Radius tombol mandiri 14dp (bukan 10dp). Radius input/pencarian di layar form dan Kelas 12dp (bukan 10dp). Pencarian Beranda 14dp.
 - inst_bg_btn_primary, inst_bg_btn_outline, dan inst_bg_input saat ini 10dp dan perlu dikoreksi sebelum dipakai layar mana pun.
 - Bottom nav mandiri punya DUA gaya: Beranda (elevasi 8dp) dan layar tab lain (garis atas 1dp). Helper institusi saat ini hanya meniru gaya Beranda.
+## 9. Catatan: urutan parameter UiKit.badge
+UiKit.badge(ctx, ikon, warnaIkon, warnaLatar, kotakDp, radiusDp, ikonDp). Contoh: badge(...,64,14,34) = kotak 64dp, radius 14dp, ikon 34dp. Empty state "Belum ada kelas": badge(...,64,32,28) = kotak 64dp bulat, ikon 28dp (bagian 4 sudah dikoreksi; versi awal salah membalik radius dan ikon).
+
+## 10. Pemetaan K5: Detail Kelas pelajar institusi (layout dan Kotlin sudah dibaca)
+Sumber nilai: DetailKelasPelajarActivity (build untuk kelas non-mandiri, buildMandiri, topBar, meetingCard, meetingCardMandiri) dan UiKit. Struktur institusi TIDAK berubah. Padding dibaca kiri/atas/kanan/bawah. Urutan UiKit.badge: kotak, radius, ikon.
+
+### 10a. activity_detail_kelas_pelajar_institusi.xml
+| Elemen | Nilai target |
+| :--- | :--- |
+| Latar root | @color/inst_bg |
+| Top bar | padding kiri 20dp, atas 16dp, kanan 12dp, bawah 8dp, tinggi wrap_content (hapus tinggi 54dp); tombol kembali ic_back 32dp tint inst_navy; judul "Detail Kelas" 20sp bold inst_navy, margin kiri 16dp; tombol menu 40dp dengan padding 8dp (ikon 24dp) tint inst_navy |
+| Konten scroll | padding kiri 20dp, atas 8dp, kanan 20dp, bawah 24dp |
+| Kartu besar | cardCornerRadius @dimen/inst_radius_card, elevation 0dp; wadah dalam latar inst_bg_card_large; padding 16dp semua sisi (tetap) |
+| Badge materi | 64dp, latar inst_bg_badge_header (inst_primary, radius 16dp), ikon 34dp tint inst_white |
+| Judul materi | 20sp bold inst_navy; kolom teks margin kiri 14dp |
+| Chip pertemuan | teks 11,5sp bold inst_primary, latar inst_bg_chip_info (inst_soft, radius 8dp), padding kiri 10dp, atas 3dp, kanan 10dp, bawah 3dp, tinggi wrap_content (hapus 22dp), jarak atas 6dp |
+| Baris dosen | jarak atas 16dp, tinggi wrap_content; avatar 40dp bulat, inisial 14sp bold (warna latar tetap dari Kotlin); nama 13,5sp bold inst_navy; keterangan/tanggal 12sp inst_muted, jarak atas 1dp; kolom teks margin kiri 12dp |
+| Bar tab | latar inst_bg_tab_bar (putih, radius 16dp, border 1dp), padding 4dp semua sisi, tinggi wrap_content (hapus 38dp), jarak atas 18dp |
+| Tab | tinggi 38dp, lebar sama, jarak antar tab 0, teks 12sp. Aktif: latar inst_bg_chip_filter_active, teks inst_white, bold. Nonaktif: tanpa latar, teks inst_muted, regular |
+| Judul bagian ("Pendahuluan", "File Materi") | jarak atas 18dp; 14sp bold inst_navy; ikon 16dp tint inst_muted, margin kiri teks 8dp (ikon = TAFSIRAN) |
+| Isi pendahuluan | 13sp inst_muted, line spacing 2dp, jarak atas 6dp |
+| Daftar file | jarak antar item 10dp |
+| Baris tombol atas | jarak atas 18dp; dua tombol, jarak antar tombol 12dp (6dp + 6dp tetap) |
+| Tombol "Buka Materi" | tinggi 52dp, latar inst_bg_btn_outline, teks 16sp bold inst_primary |
+| Tombol "Tandai Selesai" | tinggi 52dp, latar inst_bg_btn_success (solid inst_success, radius inst_radius_button), teks 16sp bold inst_white (warna success = TAFSIRAN, mandiri tidak punya) |
+| Tombol "Tanyakan Materi ke AI" | jarak atas 12dp, tinggi 52dp, latar inst_bg_btn_primary, teks 16sp bold inst_white |
+
+### 10b. item_file_materi_pelajar.xml
+| Elemen | Nilai target |
+| :--- | :--- |
+| CardView | cardCornerRadius @dimen/inst_radius_card, elevation 0dp, margin bawah 10dp; wadah dalam latar inst_bg_card_large; padding 14dp semua sisi; tinggi wrap_content (hapus 56dp) |
+| Badge ikon file | 44dp, latar inst_bg_badge_class (inst_primary, radius 12dp), ikon 22dp tint inst_white |
+| Nama file | 14sp bold inst_navy; kolom teks margin kiri 12dp |
+| Ukuran file | 11,5sp inst_muted, jarak atas 4dp |
+| Aksi ("Buka") | 12,5sp bold inst_primary (TAFSIRAN) |
+
+### 10c. Resource baru K5
+- Drawable: inst_bg_tab_bar (putih, radius @dimen/inst_radius_card, border 1dp inst_border), inst_bg_btn_success (solid inst_success, radius @dimen/inst_radius_button), inst_bg_badge_header (solid inst_primary, radius @dimen/inst_radius_card), inst_bg_chip_info (solid inst_soft, radius @dimen/inst_radius_chip_small).
+- Dimen: pakai yang ada (inst_radius_card, inst_radius_chip_small, inst_radius_button, inst_radius_badge). Jika ada yang belum ada, tambahkan dan laporkan.
+- Drawable lama bg_detail_kelas_pelajar_*, bg_beranda_pelajar_*, bg_stat_blue JANGAN diubah isinya.
+
+### 10d. Kotlin
+DetailKelasPelajarInstitusiActivity.kt baris 87 (tvDosenAvatar.background = UiKit.rounded(..., warna, 16)): ganti radius 16 menjadi 20 supaya avatar 40dp bulat; JANGAN mengubah pemilihan warna atau logika. Kotlin lain (adapter file materi) hanya jika menimpa gaya (langkah 1 prompt).
