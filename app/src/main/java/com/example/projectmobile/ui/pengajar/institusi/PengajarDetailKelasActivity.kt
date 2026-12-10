@@ -160,6 +160,13 @@ class PengajarDetailKelasActivity : AppCompatActivity() {
             Toast.makeText(this, "Diskusi (Placeholder)", Toast.LENGTH_SHORT).show()
         }
 
+        findViewById<TextView>(R.id.btnPresensiManual).setOnClickListener {
+            startActivity(Intent(this, PengajarPresensiManualInstitusiActivity::class.java).apply {
+                putExtra(PengajarPresensiManualInstitusiActivity.EXTRA_KELAS_ID, currentKelasId)
+                putExtra(PengajarPresensiManualInstitusiActivity.EXTRA_NAMA_KELAS, tvNamaKuliah.text.toString())
+            })
+        }
+
         btnBottomAction.setOnClickListener {
             val tab = viewModel.selectedTab.value
             if (tab == 0) {

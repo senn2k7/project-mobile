@@ -189,6 +189,10 @@
         <activity
             android:name=".PresensiManualActivity"
             android:exported="false" />
+        <activity
+            android:name=".ui.pengajar.institusi.PengajarPresensiManualInstitusiActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
 
         <!-- Halaman Kelola AI Asisten (Chatbot) -->
         <activity
