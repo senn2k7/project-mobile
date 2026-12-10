@@ -17,6 +17,10 @@
 - **Sesi Penyelarasan Gaya (Koreksi K7 - Layar Detail Tugas & Tugas Berhasil Pelajar Institusi)**: Penyelarasan gaya `activity_detail_tugas_pelajar_institusi.xml`, `activity_tugas_berhasil_pelajar.xml`, dan `item_lampiran_tugas.xml` menggunakan token warna/drawable `inst_` (pembuatan drawable baru `inst_bg_icon_r14.xml` dan `inst_bg_success_circle.xml`), serta penyesuaian warna `window.statusBarColor` / `navigationBarColor` di `DetailTugasPelajarInstitusiActivity.kt` dan `TugasBerhasilPelajarActivity.kt`. Sesuai aturan ketat dengan zero diff pada atribut layout/margin/padding/textSize/id/text.
 - **Sesi Penyelarasan Gaya (Koreksi K8 - Layar Diskusi Pelajar Institusi)**: Penyelarasan gaya `activity_diskusi_pelajar_institusi.xml`, `item_pesan_diskusi_saya.xml`, dan `item_pesan_diskusi_orang_lain.xml`, pembuatan drawable baru `inst_bg_avatar_soft.xml`, `inst_bg_chat_input.xml`, `inst_bg_send_oval.xml`, `inst_bg_bubble_other.xml`, penambahan dimen `inst_radius_chat_input` (24dp) di `inst_dimens.xml`, serta penyesuaian gaya di `DiskusiPelajarInstitusiActivity.kt` dan `PelajarDiskusiAdapter.kt`. *Catatan*: Layar Kuis Pelajar dilewati sesuai instruksi. Sesuai acuan dengan zero diff pada atribut tata letak/layout.
 - Fitur Presensi sisi pelajar mode institusi dibatalkan; tab Presensi dihapus dari Detail Kelas pelajar.
+- **Sesi Penyelarasan Gaya (Koreksi K9 - Layar Kelola AI Asisten Pelajar)**: Penyelarasan gaya `activity_kelola_ai_asisten_pelajar.xml`, `item_pesan_ai_bot.xml`, dan `item_pesan_ai_user.xml` menggunakan token warna/drawable `inst_` (pembuatan drawable baru `inst_bg_pastel_blue.xml`). Sesuai acuan dengan zero diff pada file Kotlin serta zero diff pada atribut tata letak/layout XML.
+- K9b: chip saran AI Asisten pelajar dipindah ke atas kolom pesan, mengikuti mandiri.
+- K9c: bottom nav ditambahkan di layar Kelola AI Asisten pelajar.
+- K9d: penyelarasan detail Kelola AI Asisten pelajar institusi dengan AI Asisten pelajar mandiri (penghapusan opsi video, penyelarasan tombol kirim ic_send, tombol +, ikon konteks, avatar bot, dan penghapusan elevasi pembatas bawah).
 
 ---
 

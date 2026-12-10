@@ -11,7 +11,7 @@
     <FrameLayout
         android:layout_width="32dp"
         android:layout_height="32dp"
-        android:background="@drawable/bg_stat_blue">
+        android:background="@drawable/inst_bg_avatar_soft">
 
         <ImageView
             android:layout_width="20dp"
@@ -19,7 +19,7 @@
             android:layout_gravity="center"
             android:contentDescription="@string/app_name"
             android:src="@drawable/ic_bot"
-            app:tint="@color/white" />
+            app:tint="@color/inst_primary" />
     </FrameLayout>
 
     <androidx.cardview.widget.CardView
@@ -27,15 +27,14 @@
         android:layout_height="wrap_content"
         android:layout_marginStart="8dp"
         android:layout_weight="1"
-        app:cardBackgroundColor="@color/white"
-        app:cardCornerRadius="16dp"
-        app:cardElevation="1dp"
-        app:strokeColor="#DCE7F4"
-        app:strokeWidth="1dp">
+        app:cardBackgroundColor="@color/inst_white"
+        app:cardCornerRadius="@dimen/inst_radius_card"
+        app:cardElevation="0dp">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:background="@drawable/inst_bg_bubble_other"
             android:orientation="vertical"
             android:padding="12dp">
 
@@ -43,8 +42,7 @@
                 android:id="@+id/tvPesan"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="sans-serif"
-                android:textColor="#19365F"
+                android:textColor="@color/inst_navy"
                 android:textSize="14sp"
                 tools:text="Halo! Aku TemanStudi. Materi apa yang ingin kamu pelajari hari ini?" />
 
@@ -54,8 +52,7 @@
                 android:layout_height="wrap_content"
                 android:layout_gravity="end"
                 android:layout_marginTop="4dp"
-                android:fontFamily="sans-serif"
-                android:textColor="#7186A5"
+                android:textColor="@color/inst_muted"
                 android:textSize="11sp"
                 tools:text="09:15" />
         </LinearLayout>

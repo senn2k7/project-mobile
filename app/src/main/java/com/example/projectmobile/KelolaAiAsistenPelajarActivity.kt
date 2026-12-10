@@ -4,6 +4,7 @@ import android.graphics.Color
 import android.os.Bundle
 import android.view.View
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
@@ -50,8 +51,14 @@ class KelolaAiAsistenPelajarActivity : AppCompatActivity() {
 
         bindViews()
         setupRecyclerView()
+        setupBottomNav()
         setupListeners()
         loadKonteksDanChat()
+    }
+
+    private fun setupBottomNav() {
+        val bottomNavContainer = findViewById<FrameLayout>(R.id.bottomNavContainer)
+        bottomNavContainer.addView(PelajarBottomNavHelper.create(this, "AI"))
     }
 
     private fun bindViews() {
@@ -88,10 +95,6 @@ class KelolaAiAsistenPelajarActivity : AppCompatActivity() {
         findViewById<View>(R.id.btnAttachFoto).setOnClickListener {
             cardAttachmentPopup.visibility = View.GONE
             Toast.makeText(this, "Lampirkan Foto (TODO)", Toast.LENGTH_SHORT).show()
-        }
-        findViewById<View>(R.id.btnAttachVideo).setOnClickListener {
-            cardAttachmentPopup.visibility = View.GONE
-            Toast.makeText(this, "Lampirkan Video (TODO)", Toast.LENGTH_SHORT).show()
         }
         findViewById<View>(R.id.btnAttachDokumen).setOnClickListener {
             cardAttachmentPopup.visibility = View.GONE
