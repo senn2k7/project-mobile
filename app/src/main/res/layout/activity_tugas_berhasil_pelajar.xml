@@ -4,7 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F5FAFF"
+    android:background="@color/inst_bg"
     android:gravity="center_horizontal"
     android:orientation="vertical"
     android:padding="24dp">
@@ -14,11 +14,10 @@
         android:layout_width="80dp"
         android:layout_height="80dp"
         android:layout_marginTop="48dp"
-        android:background="@drawable/bg_stat_green"
-        android:fontFamily="sans-serif-medium"
+        android:background="@drawable/inst_bg_success_circle"
         android:gravity="center"
         android:text="✓"
-        android:textColor="@color/white"
+        android:textColor="@color/inst_white"
         android:textSize="36sp"
         android:textStyle="bold" />
 
@@ -26,9 +25,8 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="20dp"
-        android:fontFamily="sans-serif-medium"
         android:text="Tugas Berhasil Dikumpulkan"
-        android:textColor="#19365F"
+        android:textColor="@color/inst_navy"
         android:textSize="20sp"
         android:textStyle="bold" />
 
@@ -36,9 +34,8 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
-        android:fontFamily="sans-serif"
         android:text="Tugas kamu telah berhasil dikumpulkan."
-        android:textColor="#7186A5"
+        android:textColor="@color/inst_muted"
         android:textSize="14sp" />
 
     <!-- Summary Card -->
@@ -46,10 +43,10 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="24dp"
-        app:cardBackgroundColor="@color/white"
-        app:cardCornerRadius="16dp"
+        app:cardBackgroundColor="@color/inst_white"
+        app:cardCornerRadius="@dimen/inst_radius_card"
         app:cardElevation="1dp"
-        app:strokeColor="#DCE7F4"
+        app:strokeColor="@color/inst_border"
         app:strokeWidth="1dp">
 
         <LinearLayout
@@ -67,9 +64,8 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:fontFamily="sans-serif"
                     android:text="Judul Tugas"
-                    android:textColor="#7186A5"
+                    android:textColor="@color/inst_muted"
                     android:textSize="12sp" />
 
                 <TextView
@@ -77,8 +73,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:fontFamily="sans-serif-medium"
-                    android:textColor="#19365F"
+                    android:textColor="@color/inst_navy"
                     android:textSize="15sp"
                     android:textStyle="bold"
                     tools:text="Membuat UI Login Android" />
@@ -88,7 +83,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
                 android:layout_marginVertical="8dp"
-                android:background="#DCE7F4" />
+                android:background="@color/inst_border" />
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -99,9 +94,8 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:fontFamily="sans-serif"
                     android:text="Waktu Pengumpulan"
-                    android:textColor="#7186A5"
+                    android:textColor="@color/inst_muted"
                     android:textSize="12sp" />
 
                 <TextView
@@ -109,8 +103,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:fontFamily="sans-serif-medium"
-                    android:textColor="#19365F"
+                    android:textColor="@color/inst_navy"
                     android:textSize="15sp"
                     android:textStyle="bold"
                     tools:text="12 Jun 2025, 14:32" />
@@ -128,12 +121,11 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginBottom="16dp"
-        android:background="@drawable/bg_tab_selected"
-        android:fontFamily="sans-serif-medium"
+        android:background="@drawable/inst_bg_btn_primary"
         android:gravity="center"
         android:paddingVertical="14dp"
         android:text="Kembali ke Beranda"
-        android:textColor="@color/white"
+        android:textColor="@color/inst_white"
         android:textSize="15sp"
         android:textStyle="bold" />
 

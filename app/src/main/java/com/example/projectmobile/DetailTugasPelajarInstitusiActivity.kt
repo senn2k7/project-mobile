@@ -9,6 +9,7 @@ import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.example.projectmobile.ui.pengajar.institusi.FileLampiranInput
 import com.example.projectmobile.ui.pengajar.institusi.PengajarRepositoryProvider
@@ -40,8 +41,8 @@ class DetailTugasPelajarInstitusiActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = Color.rgb(245, 250, 255)
-        window.navigationBarColor = Color.rgb(245, 250, 255)
+        window.statusBarColor = ContextCompat.getColor(this, R.color.inst_bg)
+        window.navigationBarColor = ContextCompat.getColor(this, R.color.inst_bg)
 
         tugasId = intent.getStringExtra(EXTRA_TUGAS_ID) ?: ""
         taskTitle = intent.getStringExtra(EXTRA_TASK_TITLE) ?: "Membuat UI Login Android"

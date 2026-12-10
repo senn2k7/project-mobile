@@ -1,10 +1,10 @@
 package com.example.projectmobile
 
 import android.content.Intent
-import android.graphics.Color
 import android.os.Bundle
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import com.example.projectmobile.ui.pengajar.institusi.FormatTanggal
 
 class TugasBerhasilPelajarActivity : AppCompatActivity() {
@@ -15,8 +15,8 @@ class TugasBerhasilPelajarActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = Color.rgb(245, 250, 255)
-        window.navigationBarColor = Color.rgb(245, 250, 255)
+        window.statusBarColor = ContextCompat.getColor(this, R.color.inst_bg)
+        window.navigationBarColor = ContextCompat.getColor(this, R.color.inst_bg)
 
         val taskTitle = intent.getStringExtra(EXTRA_TASK_TITLE) ?: "Membuat UI Login Android"
         setContentView(R.layout.activity_tugas_berhasil_pelajar)
