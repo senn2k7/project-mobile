@@ -4,7 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F7FBFF"
+    android:background="@color/inst_bg"
     android:orientation="vertical">
 
     <!-- App Bar (Height 54dp, Padding 0 20dp, Gap 16dp) -->
@@ -22,16 +22,15 @@
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/app_name"
             android:src="@drawable/ic_back"
-            app:tint="#19345D" />
+            app:tint="@color/inst_navy" />
 
         <TextView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="16dp"
             android:layout_weight="1"
-            android:fontFamily="sans-serif-medium"
             android:text="Tugas"
-            android:textColor="#19345D"
+            android:textColor="@color/inst_navy"
             android:textSize="18sp"
             android:textStyle="bold" />
 
@@ -42,7 +41,7 @@
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/app_name"
             android:src="@drawable/ic_more_vert"
-            app:tint="#74869F" />
+            app:tint="@color/inst_muted" />
     </LinearLayout>
 
     <LinearLayout
@@ -67,11 +66,10 @@
                 android:layout_width="0dp"
                 android:layout_height="36dp"
                 android:layout_weight="1"
-                android:background="@drawable/bg_tugas_pelajar_tab_active"
-                android:fontFamily="sans-serif-medium"
+                android:background="@drawable/inst_bg_chip_filter_active"
                 android:gravity="center"
                 android:text="Semua"
-                android:textColor="@color/white"
+                android:textColor="@color/inst_white"
                 android:textSize="11sp"
                 android:textStyle="bold" />
 
@@ -81,11 +79,12 @@
                 android:layout_height="36dp"
                 android:layout_marginStart="6dp"
                 android:layout_weight="1"
-                android:background="@drawable/bg_tugas_pelajar_tab_inactive"
-                android:fontFamily="sans-serif-medium"
+                android:background="@drawable/inst_bg_chip_filter_inactive"
+                android:ellipsize="end"
                 android:gravity="center"
+                android:maxLines="1"
                 android:text="Belum Dikerjakan"
-                android:textColor="#74869F"
+                android:textColor="@color/inst_muted"
                 android:textSize="11sp"
                 android:textStyle="bold" />
 
@@ -95,11 +94,10 @@
                 android:layout_height="36dp"
                 android:layout_marginStart="6dp"
                 android:layout_weight="1"
-                android:background="@drawable/bg_tugas_pelajar_tab_inactive"
-                android:fontFamily="sans-serif-medium"
+                android:background="@drawable/inst_bg_chip_filter_inactive"
                 android:gravity="center"
                 android:text="Selesai"
-                android:textColor="#74869F"
+                android:textColor="@color/inst_muted"
                 android:textSize="11sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -127,7 +125,7 @@
                 android:gravity="center"
                 android:padding="32dp"
                 android:text="Tidak ada tugas"
-                android:textColor="#74869F"
+                android:textColor="@color/inst_muted"
                 android:textSize="13sp"
                 android:visibility="gone" />
         </FrameLayout>

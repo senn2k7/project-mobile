@@ -23,4 +23,7 @@
     <color name="inst_pastel_green">#E8F8EE</color>
     <color name="inst_hint">#96A6BE</color>
     <color name="inst_hint_input">#9AABC4</color>
+    <color name="inst_status_red">#E5484D</color>
+    <color name="inst_status_wait">#D98200</color>
+    <color name="inst_status_wait_bg">#FFF1D6</color>
 </resources>

@@ -99,17 +99,18 @@ class TugasPelajarInstitusiActivity : AppCompatActivity() {
     }
 
     private fun updateTabUI() {
-        val selectedBg = ContextCompat.getDrawable(this, R.drawable.bg_tugas_pelajar_tab_active)
-        val unselectedBg = ContextCompat.getDrawable(this, R.drawable.bg_tugas_pelajar_tab_inactive)
+        val selectedBg = ContextCompat.getDrawable(this, R.drawable.inst_bg_chip_filter_active)
+        val unselectedBg = ContextCompat.getDrawable(this, R.drawable.inst_bg_chip_filter_inactive)
+        val mutedColor = ContextCompat.getColor(this, R.color.inst_muted)
 
         tabSemua.background = if (currentFilter == "semua") selectedBg else unselectedBg
-        tabSemua.setTextColor(if (currentFilter == "semua") Color.WHITE else Color.parseColor("#74869F"))
+        tabSemua.setTextColor(if (currentFilter == "semua") Color.WHITE else mutedColor)
 
         tabBelum.background = if (currentFilter == "belum") selectedBg else unselectedBg
-        tabBelum.setTextColor(if (currentFilter == "belum") Color.WHITE else Color.parseColor("#74869F"))
+        tabBelum.setTextColor(if (currentFilter == "belum") Color.WHITE else mutedColor)
 
         tabSelesai.background = if (currentFilter == "selesai") selectedBg else unselectedBg
-        tabSelesai.setTextColor(if (currentFilter == "selesai") Color.WHITE else Color.parseColor("#74869F"))
+        tabSelesai.setTextColor(if (currentFilter == "selesai") Color.WHITE else mutedColor)
     }
 
     private fun loadTugas() {
@@ -129,10 +130,10 @@ class TugasPelajarInstitusiActivity : AppCompatActivity() {
                         val isSudahKumpul = submission != null
 
                         val (statusText, textColor, bgRes, filterGroup) = when {
-                            nilai != null -> Quad("Dinilai ($nilai)", Color.parseColor("#19B56C"), R.drawable.bg_tugas_pelajar_badge_green, "selesai")
-                            isSudahKumpul -> Quad("Menunggu Penilaian", Color.parseColor("#FFA72C"), R.drawable.bg_tugas_pelajar_badge_orange, "selesai")
-                            now > t.tenggat -> Quad("Terlambat", Color.parseColor("#FF6171"), R.drawable.bg_tugas_pelajar_badge_red, "belum")
-                            else -> Quad("Belum Dikerjakan", Color.parseColor("#FF6171"), R.drawable.bg_tugas_pelajar_badge_red, "belum")
+                            nilai != null -> Quad("Dinilai ($nilai)", ContextCompat.getColor(this@TugasPelajarInstitusiActivity, R.color.inst_success), R.drawable.inst_bg_chip_status_done, "selesai")
+                            isSudahKumpul -> Quad("Menunggu Penilaian", ContextCompat.getColor(this@TugasPelajarInstitusiActivity, R.color.inst_status_wait), R.drawable.inst_bg_chip_status_wait, "selesai")
+                            now > t.tenggat -> Quad("Terlambat", ContextCompat.getColor(this@TugasPelajarInstitusiActivity, R.color.inst_status_red), R.drawable.inst_bg_chip_status_red, "belum")
+                            else -> Quad("Belum Dikerjakan", ContextCompat.getColor(this@TugasPelajarInstitusiActivity, R.color.inst_status_red), R.drawable.inst_bg_chip_status_red, "belum")
                         }
 
                         if (currentFilter == "semua" || 

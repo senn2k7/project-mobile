@@ -5,14 +5,14 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="14dp"
-    app:cardBackgroundColor="@color/white"
+    app:cardBackgroundColor="@color/inst_white"
     app:cardCornerRadius="12dp"
     app:cardElevation="0dp">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@drawable/bg_tugas_pelajar_card"
+        android:background="@drawable/inst_bg_card_large"
         android:orientation="vertical"
         android:padding="15dp">
 
@@ -25,7 +25,7 @@
             <FrameLayout
                 android:layout_width="46dp"
                 android:layout_height="46dp"
-                android:background="@drawable/bg_tugas_pelajar_icon">
+                android:background="@drawable/inst_bg_badge_class">
 
                 <ImageView
                     android:layout_width="24dp"
@@ -33,7 +33,7 @@
                     android:layout_gravity="center"
                     android:contentDescription="@string/app_name"
                     android:src="@drawable/ic_assignment_check"
-                    app:tint="@color/white" />
+                    app:tint="@color/inst_white" />
             </FrameLayout>
 
             <LinearLayout
@@ -55,9 +55,8 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:ellipsize="end"
-                        android:fontFamily="sans-serif-medium"
                         android:maxLines="1"
-                        android:textColor="#19345D"
+                        android:textColor="@color/inst_navy"
                         android:textSize="13sp"
                         android:textStyle="bold"
                         tools:text="Membuat UI Login Android" />
@@ -69,7 +68,7 @@
                         android:background="?attr/selectableItemBackgroundBorderless"
                         android:contentDescription="@string/app_name"
                         android:src="@drawable/ic_more_vert"
-                        app:tint="#74869F" />
+                        app:tint="@color/inst_muted" />
                 </LinearLayout>
 
                 <TextView
@@ -77,8 +76,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="3dp"
-                    android:fontFamily="sans-serif"
-                    android:textColor="#74869F"
+                    android:textColor="@color/inst_muted"
                     android:textSize="11sp"
                     tools:text="Pemrograman Mobile" />
 
@@ -87,8 +85,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="3dp"
-                    android:fontFamily="sans-serif"
-                    android:textColor="#74869F"
+                    android:textColor="@color/inst_muted"
                     android:textSize="10sp"
                     tools:text="12 Jun 2025, 23:59" />
 
@@ -97,12 +94,11 @@
                     android:layout_width="wrap_content"
                     android:layout_height="22dp"
                     android:layout_marginTop="4dp"
-                    android:background="@drawable/bg_tugas_pelajar_badge_red"
-                    android:fontFamily="sans-serif-medium"
+                    android:background="@drawable/inst_bg_chip_status_red"
                     android:gravity="center"
                     android:paddingHorizontal="9dp"
                     android:paddingVertical="3dp"
-                    android:textColor="#FF6171"
+                    android:textColor="@color/inst_status_red"
                     android:textSize="11sp"
                     android:textStyle="bold"
                     tools:text="Belum Dikerjakan" />
