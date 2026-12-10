@@ -84,7 +84,7 @@ class DetailKelasPelajarInstitusiActivity : AppCompatActivity() {
                             tvChipPertemuan.text = "Pertemuan ${kelas.pertemuanKe}"
                             tvDosenNama.text = kelas.dosenPengampu
                             tvDosenAvatar.text = NameUtils.getInisial(kelas.dosenPengampu)
-                            tvDosenAvatar.background = UiKit.rounded(this@DetailKelasPelajarInstitusiActivity, NameUtils.getWarnaAvatar(kelas.dosenPengampu), 16)
+                            tvDosenAvatar.background = UiKit.rounded(this@DetailKelasPelajarInstitusiActivity, NameUtils.getWarnaAvatar(kelas.dosenPengampu), 20)
                             tvTanggal.text = FormatTanggal.formatTanpaTahun(kelas.tanggalPertemuan)
                             tvPendahuluanDesc.text = if (kelas.deskripsi.isNotBlank()) kelas.deskripsi else "Belum ada deskripsi materi."
                         }

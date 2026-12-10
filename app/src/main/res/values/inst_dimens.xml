@@ -14,6 +14,7 @@
     <dimen name="inst_height_input">48dp</dimen>
     <dimen name="inst_height_bottom_nav">70dp</dimen>
     <dimen name="inst_radius_card">16dp</dimen>
+    <dimen name="inst_radius_badge">16dp</dimen>
     <dimen name="inst_radius_tile">14dp</dimen>
     <dimen name="inst_radius_search">14dp</dimen>
     <dimen name="inst_radius_icon_box_lg">14dp</dimen>

@@ -26,7 +26,7 @@
                 android:id="@+id/flIconContainer"
                 android:layout_width="42dp"
                 android:layout_height="42dp"
-                android:background="@drawable/bg_stat_blue">
+                android:background="@drawable/inst_bg_box_r12">
 
                 <ImageView
                     android:id="@+id/ivKelasIcon"
@@ -35,7 +35,7 @@
                     android:layout_gravity="center"
                     android:contentDescription="@string/app_name"
                     android:src="@drawable/ic_book"
-                    app:tint="@color/white" />
+                    app:tint="@color/inst_white" />
             </FrameLayout>
 
             <LinearLayout

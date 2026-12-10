@@ -4,39 +4,39 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="8dp"
-    app:cardBackgroundColor="@color/white"
-    app:cardCornerRadius="10dp"
+    android:layout_marginBottom="10dp"
+    app:cardBackgroundColor="@color/inst_white"
+    app:cardCornerRadius="@dimen/inst_radius_card"
     app:cardElevation="0dp">
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="56dp"
-        android:background="@drawable/bg_detail_kelas_pelajar_file_card"
+        android:layout_height="wrap_content"
+        android:background="@drawable/inst_bg_card_large"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:padding="10dp">
+        android:padding="14dp">
 
         <FrameLayout
             android:id="@+id/flFileIconContainer"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
-            android:background="@drawable/bg_beranda_pelajar_agenda_task">
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="@drawable/inst_bg_badge_header">
 
             <ImageView
                 android:id="@+id/ivFileIcon"
-                android:layout_width="19dp"
-                android:layout_height="19dp"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
                 android:layout_gravity="center"
                 android:contentDescription="@string/app_name"
                 android:src="@drawable/ic_description"
-                app:tint="@color/white" />
+                app:tint="@color/inst_white" />
         </FrameLayout>
 
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="10dp"
+            android:layout_marginStart="12dp"
             android:layout_weight="1"
             android:orientation="vertical">
 
@@ -45,20 +45,19 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
-                android:fontFamily="sans-serif"
                 android:maxLines="1"
-                android:textColor="#19345D"
-                android:textSize="11sp"
+                android:textColor="@color/inst_navy"
+                android:textSize="14sp"
+                android:textStyle="bold"
                 tools:text="Panduan Android Studio.pdf" />
 
             <TextView
                 android:id="@+id/tvUkuranFile"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="3dp"
-                android:fontFamily="sans-serif"
-                android:textColor="#74869F"
-                android:textSize="10sp"
+                android:layout_marginTop="4dp"
+                android:textColor="@color/inst_muted"
+                android:textSize="11.5sp"
                 tools:text="2.5 MB" />
         </LinearLayout>
 
@@ -66,9 +65,8 @@
             android:id="@+id/btnActionFile"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:fontFamily="sans-serif-medium"
-            android:textColor="#165DFF"
-            android:textSize="11sp"
+            android:textColor="@color/inst_primary"
+            android:textSize="12.5sp"
             android:textStyle="bold"
             tools:text="Buka" />
     </LinearLayout>
