@@ -685,10 +685,13 @@ object UiKit {
             return
         }
         val target: Class<*> = when (label) {
-            "Beranda" -> HomeActivity::class.java
+            "Beranda" ->
+                if (teacher && !mandiri) com.example.projectmobile.ui.pengajar.institusi.PengajarBerandaActivity::class.java
+                else HomeActivity::class.java
             "Kelas" -> when {
                 teacher && mandiri -> KelasMandiriPengajarActivity::class.java
                 !teacher && mandiri -> DaftarKelasActivity::class.java
+                teacher -> com.example.projectmobile.ui.pengajar.institusi.PengajarKelasSayaActivity::class.java
                 else -> KelasSayaActivity::class.java
             }
             "Tugas", "Aktivitas" -> when {
