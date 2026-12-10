@@ -13,9 +13,9 @@
         android:layout_height="wrap_content"
         android:layout_marginStart="48dp"
         android:layout_weight="1"
-        app:cardBackgroundColor="#1D5EFF"
-        app:cardCornerRadius="16dp"
-        app:cardElevation="1dp">
+        app:cardBackgroundColor="@color/inst_primary"
+        app:cardCornerRadius="@dimen/inst_radius_card"
+        app:cardElevation="0dp">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -27,8 +27,7 @@
                 android:id="@+id/tvPesan"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="sans-serif"
-                android:textColor="@color/white"
+                android:textColor="@color/inst_white"
                 android:textSize="14sp"
                 tools:text="Algoritma BFS bekerja dengan..." />
 
@@ -52,8 +51,7 @@
                 android:layout_height="wrap_content"
                 android:layout_gravity="end"
                 android:layout_marginTop="4dp"
-                android:fontFamily="sans-serif"
-                android:textColor="#E8F2FF"
+                android:textColor="@color/inst_pastel_blue"
                 android:textSize="11sp"
                 tools:text="09:17" />
         </LinearLayout>

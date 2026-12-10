@@ -12,10 +12,9 @@
         android:id="@+id/tvAvatar"
         android:layout_width="32dp"
         android:layout_height="32dp"
-        android:background="@drawable/bg_stat_blue"
-        android:fontFamily="sans-serif-medium"
+        android:background="@drawable/inst_bg_avatar_soft"
         android:gravity="center"
-        android:textColor="@color/white"
+        android:textColor="@color/inst_primary"
         android:textSize="12sp"
         android:textStyle="bold"
         tools:text="BS" />
@@ -25,15 +24,14 @@
         android:layout_height="wrap_content"
         android:layout_marginStart="8dp"
         android:layout_weight="1"
-        app:cardBackgroundColor="@color/white"
-        app:cardCornerRadius="16dp"
-        app:cardElevation="1dp"
-        app:strokeColor="#DCE7F4"
-        app:strokeWidth="1dp">
+        app:cardBackgroundColor="@color/inst_white"
+        app:cardCornerRadius="@dimen/inst_radius_card"
+        app:cardElevation="0dp">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:background="@drawable/inst_bg_bubble_other"
             android:orientation="vertical"
             android:padding="12dp">
 
@@ -41,8 +39,7 @@
                 android:id="@+id/tvNamaPengirim"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="sans-serif-medium"
-                android:textColor="#19365F"
+                android:textColor="@color/inst_navy"
                 android:textSize="13sp"
                 android:textStyle="bold"
                 tools:text="Budi Santoso" />
@@ -52,8 +49,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:fontFamily="sans-serif"
-                android:textColor="#19365F"
+                android:textColor="@color/inst_navy"
                 android:textSize="14sp"
                 tools:text="Bagaimana cara kerja algoritma BFS?" />
 
@@ -77,8 +73,7 @@
                 android:layout_height="wrap_content"
                 android:layout_gravity="end"
                 android:layout_marginTop="4dp"
-                android:fontFamily="sans-serif"
-                android:textColor="#7186A5"
+                android:textColor="@color/inst_muted"
                 android:textSize="11sp"
                 tools:text="09:15" />
         </LinearLayout>

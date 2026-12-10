@@ -26,4 +26,5 @@
     <dimen name="inst_elev_bell">2dp</dimen>
     <dimen name="inst_elev_bottom_nav">8dp</dimen>
     <dimen name="inst_radius_card_xl">20dp</dimen>
+    <dimen name="inst_radius_chat_input">24dp</dimen>
 </resources>

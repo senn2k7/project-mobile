@@ -4,6 +4,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
@@ -61,7 +62,8 @@ class PelajarDiskusiAdapter(
             holder.tvPesan.text = pesan.teks
             holder.tvWaktu.text = timeStr
             holder.tvAvatar.text = NameUtils.getInisial(pesan.namaPengirim)
-            holder.tvAvatar.background = UiKit.rounded(holder.itemView.context, NameUtils.getWarnaAvatar(pesan.namaPengirim), 16)
+            holder.tvAvatar.background = ContextCompat.getDrawable(holder.itemView.context, R.drawable.inst_bg_avatar_soft)
+            holder.tvAvatar.setTextColor(ContextCompat.getColor(holder.itemView.context, R.color.inst_primary))
 
             if (pesan.isKode) {
                 holder.tvKodeSnippet.visibility = View.VISIBLE
