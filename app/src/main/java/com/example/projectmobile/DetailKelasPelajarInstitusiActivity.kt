@@ -46,7 +46,6 @@ class DetailKelasPelajarInstitusiActivity : AppCompatActivity() {
     private lateinit var tabTugas: TextView
     private lateinit var tabKuis: TextView
     private lateinit var tabDiskusi: TextView
-    private lateinit var tabPresensi: TextView
     private lateinit var btnBukaMateri: TextView
     private lateinit var btnTandaiSelesai: TextView
     private lateinit var btnTanyakanAi: TextView
@@ -124,7 +123,6 @@ class DetailKelasPelajarInstitusiActivity : AppCompatActivity() {
         tabTugas = findViewById(R.id.tabTugas)
         tabKuis = findViewById(R.id.tabKuis)
         tabDiskusi = findViewById(R.id.tabDiskusi)
-        tabPresensi = findViewById(R.id.tabPresensi)
 
         btnBukaMateri = findViewById(R.id.btnBukaMateri)
         btnTandaiSelesai = findViewById(R.id.btnTandaiSelesai)
@@ -164,10 +162,6 @@ class DetailKelasPelajarInstitusiActivity : AppCompatActivity() {
                 putExtra(DiskusiPelajarInstitusiActivity.EXTRA_KELAS_ID, currentKelasId)
             }
             startActivity(intent)
-        }
-
-        tabPresensi.setOnClickListener {
-            Toast.makeText(this, "Presensi (TODO)", Toast.LENGTH_SHORT).show()
         }
 
         btnBukaMateri.setOnClickListener {

@@ -227,16 +227,6 @@
                             android:text="Diskusi"
                             android:textColor="@color/inst_muted"
                             android:textSize="12sp" />
-
-                        <TextView
-                            android:id="@+id/tabPresensi"
-                            android:layout_width="0dp"
-                            android:layout_height="38dp"
-                            android:layout_weight="1"
-                            android:gravity="center"
-                            android:text="Presensi"
-                            android:textColor="@color/inst_muted"
-                            android:textSize="12sp" />
                     </LinearLayout>
 
                     <!-- Section: Pendahuluan -->
