@@ -334,6 +334,7 @@
                 android:weightSum="2">
 
                 <TextView
+                    android:id="@+id/btnPresensiManual"
                     android:layout_width="0dp"
                     android:layout_height="40dp"
                     android:layout_weight="1"
