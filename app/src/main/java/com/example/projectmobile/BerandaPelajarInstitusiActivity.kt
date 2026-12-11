@@ -108,6 +108,16 @@ class BerandaPelajarInstitusiActivity : AppCompatActivity() {
         btnMulaiBertanya.setOnClickListener {
             Toast.makeText(this, "Kelola AI Asisten (TODO)", Toast.LENGTH_SHORT).show()
         }
+
+        findViewById<ImageView>(R.id.btnNotif).setOnClickListener {
+            val role = intent.getStringExtra(PilihPeranActivity.EXTRA_ROLE) ?: PilihPeranActivity.ROLE_PELAJAR
+            val mode = intent.getStringExtra(ModePembelajaranActivity.EXTRA_MODE_PEMBELAJARAN) ?: ModePembelajaranActivity.MODE_INSTITUSI
+            val notifIntent = Intent(this, NotifikasiInstitusiActivity::class.java).apply {
+                putExtra(PilihPeranActivity.EXTRA_ROLE, role)
+                putExtra(ModePembelajaranActivity.EXTRA_MODE_PEMBELAJARAN, mode)
+            }
+            startActivity(notifIntent)
+        }
     }
 
     private fun loadStatsAndClasses() {

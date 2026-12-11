@@ -69,6 +69,18 @@
             android:exported="false"
             android:screenOrientation="portrait" />
 
+        <!-- Halaman Notifikasi (Pelajar Institusi) -->
+        <activity
+            android:name=".NotifikasiInstitusiActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+
+        <!-- Halaman Detail Notifikasi (Pelajar Institusi) -->
+        <activity
+            android:name=".NotifikasiDetailInstitusiActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+
         <!-- Halaman Detail Tugas (Pelajar Institusi) -->
         <activity
             android:name=".DetailTugasPelajarInstitusiActivity"

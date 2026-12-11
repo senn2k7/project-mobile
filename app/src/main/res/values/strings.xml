@@ -50,4 +50,18 @@
     <string name="aktivitas_nilai_format">Nilai %d</string>
     <string name="aktivitas_pertemuan_format">Pertemuan %d</string>
     <string name="aktivitas_tenggat_format">Tenggat: %s</string>
+    <string name="notifikasi_title">Notifikasi</string>
+    <string name="notifikasi_tandai_semua">Tandai semua dibaca</string>
+    <string name="notifikasi_belum_dibaca">belum dibaca</string>
+    <string name="notifikasi_filter_semua">Semua</string>
+    <string name="notifikasi_filter_belum">Belum Dibaca</string>
+    <string name="notifikasi_filter_dibaca">Dibaca</string>
+    <string name="notifikasi_group_hari_ini">Hari Ini</string>
+    <string name="notifikasi_group_kemarin">Kemarin</string>
+    <string name="notifikasi_empty">Belum ada notifikasi.</string>
+    <string name="notifikasi_empty_filter">Tidak ada notifikasi untuk filter ini.</string>
+    <string name="notifikasi_error">Terjadi kesalahan saat memuat notifikasi.</string>
+    <string name="notifikasi_detail_title">Detail Notifikasi</string>
+    <string name="notifikasi_tandai_dibaca">Tandai sudah dibaca</string>
+    <string name="notifikasi_meta_format">%1$s · %2$s</string>
 </resources>
