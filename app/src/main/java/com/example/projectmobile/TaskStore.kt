@@ -293,6 +293,10 @@ object TaskStore {
 
     /** Jumlah tugas di satu kelas. */
     fun countFor(ctx: Context, classCode: String): Int = tasks(ctx, classCode).size
+ 
+    /** Jumlah tugas yang belum dikumpulkan di dalam kelas tertentu. */
+    fun pendingCountFor(ctx: Context, classCode: String): Int =
+        tasks(ctx, classCode).count { !isDone(ctx, it) }
 
     fun format(millis: Long): String =
         SimpleDateFormat("d MMM yyyy, HH:mm", Locale("id", "ID")).format(Date(millis))

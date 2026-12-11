@@ -77,6 +77,17 @@ class DetailKelasPelajarActivity : AppCompatActivity() {
                 },
                 onFailure = { }
             )
+
+            // Sinkron kuis dari backend supaya jumlah kuis tampil otomatis.
+            FirebaseManager.getClassQuizzes(
+                classCode = c.code,
+                onSuccess = { quizzes ->
+                    if (isFinishing || isDestroyed) return@getClassQuizzes
+                    QuizStore.replaceQuizzesWithCloud(this, c.code, quizzes)
+                    setContentView(build(c))
+                },
+                onFailure = { }
+            )
         } else {
             setContentView(build(c))
         }

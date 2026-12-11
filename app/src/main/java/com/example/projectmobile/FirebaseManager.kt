@@ -1858,6 +1858,7 @@ object FirebaseManager {
                 "type" to question.type
             )
         }
+        val hasEssay = quiz.questions.any { it.type == QuizStore.TYPE_ISIAN }
         return hashMapOf(
             "quizId" to quiz.id,
             "classCode" to quiz.classCode.trim().uppercase(),
@@ -1867,6 +1868,7 @@ object FirebaseManager {
             "passScore" to quiz.passScore,
             "questions" to publicQuestions,
             "questionCount" to quiz.questions.size,
+            "hasEssay" to hasEssay,
             "createdAt" to quiz.createdAt,
             "instruction" to quiz.instruction,
             "meeting" to quiz.meeting,
@@ -1899,18 +1901,22 @@ object FirebaseManager {
         val classCode = getString("classCode").orEmpty()
         if (title.isBlank() || classCode.isBlank()) return null
 
-        val questions = (get("questions") as? List<*>)?.mapNotNull { raw ->
-            val item = raw as? Map<*, *> ?: return@mapNotNull null
+        val rawQuestions = (get("questions") as? List<Map<*, *>>)?.mapNotNull { raw ->
+            val item = raw
             val options = (item["options"] as? List<*>)?.filterIsInstance<String>().orEmpty()
+            val questionType = item["type"] as? String ?: QuizStore.TYPE_PG
+            val hasEssay = (item["hasEssay"] as? Boolean) ?: false
             QuizQuestion(
                 text = item["text"] as? String ?: "",
                 options = options,
-                correctIndex = -1,
+                correctIndex = if (!hasEssay) (item["correctIndex"] as? Number)?.toInt() ?: -1 else -1,
                 explanation = "",
-                type = item["type"] as? String ?: QuizStore.TYPE_PG,
+                type = questionType,
                 answer = ""
             )
         }.orEmpty()
+
+        val hasEssay = (get("hasEssay") as? Boolean) ?: false
 
         return Quiz(
             id = id,
@@ -1918,7 +1924,7 @@ object FirebaseManager {
             title = title,
             durationMin = (getLong("durationMin") ?: 20L).toInt(),
             passScore = 0,
-            questions = questions,
+            questions = rawQuestions,
             createdAt = getLong("createdAt") ?: 0L,
             instruction = getString("instruction").orEmpty(),
             meeting = (getLong("meeting") ?: 0L).toInt(),

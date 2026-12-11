@@ -307,6 +307,10 @@ object QuizStore {
     fun pendingCount(ctx: Context): Int =
         ClassStore.joined(ctx).sumOf { c -> quizzes(ctx, c.code).count { attempt(ctx, it.id) == null } }
 
+    /** Jumlah kuis yang belum dikerjakan di dalam kelas tertentu. */
+    fun pendingCountFor(ctx: Context, classCode: String): Int =
+        quizzes(ctx, classCode).count { attempt(ctx, it.id) == null }
+
     // -------------------------------------------------------------- Pengerjaan
 
     private fun readAttempts(ctx: Context): MutableList<QuizAttempt> {
