@@ -78,7 +78,7 @@
                             android:layout_height="28dp"
                             android:layout_gravity="center"
                             android:contentDescription="@string/app_name"
-                            android:src="@drawable/ic_bot"
+                            android:src="@drawable/ic_nav_robot"
                             app:tint="@color/inst_primary" />
                     </FrameLayout>
 
