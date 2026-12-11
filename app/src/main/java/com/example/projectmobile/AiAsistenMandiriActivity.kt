@@ -183,10 +183,6 @@ class AiAsistenMandiriActivity : AppCompatActivity() {
             ellipsize = android.text.TextUtils.TruncateAt.END
         }
         ctxCol.addView(tvContext, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 2))
-        ctxCard.addView(
-            UiKit.icon(this, R.drawable.ic_description, 24, primary),
-            UiKit.params(this, px(24), px(24), end = 12)
-        )
         ctxCard.addView(ctxCol, UiKit.params(this, 0, UiKit.WRAP, weight = 1f))
         ctxCard.addView(UiKit.icon(this, R.drawable.ic_chevron_down, 20, muted))
         root.addView(ctxCard, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, start = 20, end = 20, top = 10))

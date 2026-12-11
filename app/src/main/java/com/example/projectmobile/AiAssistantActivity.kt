@@ -162,16 +162,8 @@ class AiAssistantActivity : AppCompatActivity() {
             topMargin = dp(12)
         }
 
-        val docIcon = ImageView(this).apply {
-            setImageResource(R.drawable.ic_description)
-            setColorFilter(primary)
-            contentDescription = null
-        }
-        contextCard.addView(docIcon, LinearLayout.LayoutParams(dp(24), dp(24)))
-
         val contextTextCol = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(14), 0, 0, 0)
         }
         val contextLabel = TextView(this).apply {
             text = "Konteks Belajar"

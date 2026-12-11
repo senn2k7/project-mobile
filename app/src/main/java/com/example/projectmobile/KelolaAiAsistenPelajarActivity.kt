@@ -18,6 +18,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.example.projectmobile.ui.pengajar.institusi.ChatAiRepository
 import com.example.projectmobile.ui.pengajar.institusi.KelasRepository
 import com.example.projectmobile.ui.pengajar.institusi.PengajarRepositoryProvider
+import com.example.projectmobile.ui.pengajar.institusi.PesanChatAi
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
@@ -39,6 +40,13 @@ class KelolaAiAsistenPelajarActivity : AppCompatActivity() {
     private lateinit var adapter: PelajarChatAiAdapter
 
     private var kelasId: String = ""
+
+    private val sapaanAwal = PesanChatAi(
+        id = "sapaan_awal",
+        teks = "Halo! Aku TemanStudi. Materi apa yang ingin kamu pelajari hari ini?",
+        isDariUser = false,
+        waktu = System.currentTimeMillis() - 60_000L
+    )
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -168,9 +176,11 @@ class KelolaAiAsistenPelajarActivity : AppCompatActivity() {
                 // 2. Observe chat messages reactively
                 launch {
                     chatAiRepo.pesanSesi().collectLatest { pesanList ->
-                        adapter.submitList(pesanList) {
-                            if (pesanList.isNotEmpty()) {
-                                rvChat.scrollToPosition(pesanList.size - 1)
+                        val punyaSapaan = pesanList.any { !it.isDariUser && it.teks == sapaanAwal.teks }
+                        val tampil = if (punyaSapaan) pesanList else listOf(sapaanAwal) + pesanList
+                        adapter.submitList(tampil) {
+                            if (tampil.isNotEmpty()) {
+                                rvChat.scrollToPosition(tampil.size - 1)
                             }
                         }
                     }
