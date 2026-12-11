@@ -21,7 +21,14 @@ object MateriStorageApi {
         val fileName: String,
         val mimeType: String,
         val fileSize: Long
-    )
+    ) {
+        init {
+            require(fileSize >= 0) { "Ukuran file tidak boleh negatif." }
+            if (fileSize > 0) {
+                require(fileSize in 1..MAX_FILE_SIZE) { "Ukuran file harus antara 1 byte dan 50 MB." }
+            }
+        }
+    }
 
     data class SaveResult(
         val materialId: String

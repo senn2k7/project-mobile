@@ -260,8 +260,8 @@ class TambahKontenActivity : AppCompatActivity() {
         card.addView(
             UiKit.fieldLabel(
                 this,
-                if (isTask) "Lampiran Tugas (opsional)" else "File Materi",
-                !isTask
+                if (isTask) "Lampiran Tugas (opsional)" else "File Materi (opsional)",
+                false
             )
         )
         val (fileBox, fTv) = pickerBox(
@@ -407,40 +407,37 @@ class TambahKontenActivity : AppCompatActivity() {
                 }
             )
         } else {
-            if (selectedUri == null) {
-                UiKit.toast(this, "Pilih file materi terlebih dahulu.")
-                return
-            }
-            uploadMaterial(cls, title, body)
+            uploadMaterial(cls, title, body, selectedUri != null)
         }
     }
 
-    private fun uploadMaterial(cls: TeacherClass, title: String, description: String) {
+    private fun uploadMaterial(cls: TeacherClass, title: String, description: String, hasFile: Boolean) {
         if (isUploading) return
-
-        val uri = selectedUri ?: return
+        val number = TeacherClassStore.materials(this, code).size + 1
+        val uri = selectedUri
         val size = selectedFileSize
         val mimeType = selectedMimeType
         val name = fileName
-        val number = TeacherClassStore.materials(this, code).size + 1
 
         isUploading = true
-        UiKit.toast(this, "Mengunggah materi...")
-
+        UiKit.toast(this, "Menyimpan materi...")
         FirebaseAuthManager.getIdToken(
             onSuccess = { token ->
                 Thread {
                     try {
-                        val uploaded = MateriStorageApi.upload(
-                            this,
-                            uri,
-                            token,
-                            code,
-                            name,
-                            mimeType,
-                            size
-                        )
-
+                        val uploaded = if (hasFile && uri != null) {
+                            MateriStorageApi.upload(
+                                this,
+                                uri,
+                                token,
+                                code,
+                                name,
+                                mimeType,
+                                size
+                            )
+                        } else {
+                            MateriStorageApi.UploadResult("", "", "", 0)
+                        }
                         val saved = MateriStorageApi.saveMaterial(
                             token,
                             code,
@@ -449,7 +446,6 @@ class TambahKontenActivity : AppCompatActivity() {
                             description,
                             uploaded
                         )
-
                         runOnUiThread {
                             TeacherClassStore.addMaterial(
                                 this,
@@ -471,7 +467,7 @@ class TambahKontenActivity : AppCompatActivity() {
                             isUploading = false
                             UiKit.toast(
                                 this,
-                                error.message ?: "Gagal mengunggah materi."
+                                error.message ?: "Gagal menyimpan materi."
                             )
                         }
                     }
