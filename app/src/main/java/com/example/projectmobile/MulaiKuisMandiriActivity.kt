@@ -15,6 +15,10 @@ import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import java.text.SimpleDateFormat
+import java.util.Locale
+
+import com.example.projectmobile.FirebaseAuthManager
 
 /** Mengerjakan kuis: satu soal per layar, dengan timer, dan kirim otomatis saat waktu habis. */
 class MulaiKuisMandiriActivity : AppCompatActivity() {
@@ -32,25 +36,106 @@ class MulaiKuisMandiriActivity : AppCompatActivity() {
     private var timer: CountDownTimer? = null
     private var tvTimer: TextView? = null
     private var submitted = false
+    private var classCode = ""
+    private var loading = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         role = PilihPeranActivity.ROLE_PELAJAR
         mode = ModePembelajaranActivity.MODE_MANDIRI
+        classCode = intent.getStringExtra(EXTRA_CLASS_CODE).orEmpty().trim().uppercase()
 
-        val q = intent.getStringExtra(EXTRA_QUIZ_ID)?.let { QuizStore.byId(this, it) }
-        if (q == null || q.questions.isEmpty()) {
-            UiKit.toast(this, "Kuis tidak ditemukan")
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                confirmExit()
+            }
+        })
+        loadQuiz(savedInstanceState)
+    }
+
+    private fun loadQuiz(savedInstanceState: Bundle?) {
+        if (loading) return
+        val quizId = intent.getStringExtra(EXTRA_QUIZ_ID).orEmpty()
+        if (classCode.isBlank() || quizId.isBlank()) {
+            UiKit.toast(this, "Informasi kelas atau kuis tidak lengkap")
+            finish()
+            return
+        }
+        loading = true
+        showLoading()
+        FirebaseManager.getClassQuizzes(
+            classCode = classCode,
+            onSuccess = { quizzes ->
+                val q = quizzes.firstOrNull { it.id == quizId }
+                if (q == null) {
+                    loading = false
+                    UiKit.toast(this, "Kuis tidak ditemukan atau sudah dihapus")
+                    finish()
+                    return@getClassQuizzes
+                }
+                FirebaseManager.getStudentQuizAttempt(
+                    classCode = classCode,
+                    quizId = quizId,
+                    onSuccess = { attempt ->
+                        if (isFinishing || isDestroyed) return@getStudentQuizAttempt
+                        loading = false
+                        beginQuiz(q, attempt, savedInstanceState)
+                    },
+                    onFailure = { message ->
+                        if (isFinishing || isDestroyed) return@getStudentQuizAttempt
+                        loading = false
+                        UiKit.toast(this, "Gagal memeriksa pengerjaan: $message")
+                        finish()
+                    }
+                )
+            },
+            onFailure = { message ->
+                if (isFinishing || isDestroyed) return@getClassQuizzes
+                loading = false
+                UiKit.toast(this, "Gagal memuat kuis: $message")
+                finish()
+            }
+        )
+    }
+
+    private fun showLoading() {
+        val root = UiKit.root(this)
+        root.addView(UiKit.topBar(this, "Memuat Kuis") { finish() })
+        val (scroll, content) = UiKit.scroll(this)
+        content.addView(
+            UiKit.tv(this, "Mengambil soal dari server...", 13f, UiKit.MUTED).apply {
+                gravity = Gravity.CENTER
+            },
+            UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 36)
+        )
+        root.addView(scroll, UiKit.scrollParams())
+        setContentView(root)
+    }
+
+    private fun beginQuiz(q: Quiz, attempt: QuizAttempt?, savedInstanceState: Bundle?) {
+        if (attempt?.isFinished == true) {
+            UiKit.toast(this, "Kuis ini sudah dikirim. Tidak dapat dikerjakan ulang.")
+            finish()
+            return
+        }
+        if (!q.isOpenNow()) {
+            val reason = q.closedReason()
+            val formatted = if (reason.isNotBlank()) reason else "jadwal"
+            UiKit.toast(this, "Kuis ini $formatted. Anda tidak dapat memulai kuis ini sekarang.")
             finish()
             return
         }
         quiz = q
         seed = savedInstanceState?.getLong(STATE_SEED) ?: System.nanoTime()
         buildOrder(q)
-        texts = savedInstanceState?.getStringArray(STATE_TEXTS)?.takeIf { it.size == q.questions.size }
-            ?: Array(q.questions.size) { "" }
-        answers = savedInstanceState?.getIntArray(STATE_ANSWERS)?.takeIf { it.size == q.questions.size }
+        val restoredAnswers = savedInstanceState?.getIntArray(STATE_ANSWERS)
+            ?.takeIf { it.size == q.questions.size }
+        val restoredTexts = savedInstanceState?.getStringArray(STATE_TEXTS)
+            ?.takeIf { it.size == q.questions.size }
+        answers = restoredAnswers ?: attempt?.answers?.takeIf { it.size == q.questions.size }?.toIntArray()
             ?: IntArray(q.questions.size) { -1 }
+        texts = restoredTexts ?: attempt?.texts?.takeIf { it.size == q.questions.size }?.toTypedArray()
+            ?: Array(q.questions.size) { "" }
         index = (savedInstanceState?.getInt(STATE_INDEX) ?: 0).coerceIn(0, q.questions.size - 1)
         endAt = if (savedInstanceState != null && savedInstanceState.containsKey(STATE_END_AT)) {
             savedInstanceState.getLong(STATE_END_AT)
@@ -58,14 +143,11 @@ class MulaiKuisMandiriActivity : AppCompatActivity() {
             System.currentTimeMillis() + q.durationMin * 60_000L
         }
 
-        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() {
-                confirmExit()
-            }
-        })
-
         render()
         startTimer()
+        if (attempt == null) {
+            persistProgress()
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -216,6 +298,7 @@ class MulaiKuisMandiriActivity : AppCompatActivity() {
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         val prev = UiKit.outlineButton(this, "Sebelumnya") {
             if (index > 0) {
+                persistProgress()
                 index--
                 render()
             }
@@ -226,6 +309,7 @@ class MulaiKuisMandiriActivity : AppCompatActivity() {
             if (isLast) {
                 finishQuiz()
             } else {
+                persistProgress()
                 index++
                 render()
             }
@@ -247,6 +331,7 @@ class MulaiKuisMandiriActivity : AppCompatActivity() {
             isFocusable = true
             setOnClickListener {
                 answers[qi] = orig
+                persistProgress()
                 render()
             }
         }
@@ -265,9 +350,10 @@ class MulaiKuisMandiriActivity : AppCompatActivity() {
     private fun confirmExit() {
         AlertDialog.Builder(this)
             .setTitle("Keluar dari kuis?")
-            .setMessage("Jawabanmu tidak akan disimpan.")
+            .setMessage("Jawaban yang sudah tersimpan akan tetap ada. Jawaban pada soal yang sedang terbuka akan disimpan sebelum keluar.")
             .setNegativeButton("Batal", null)
             .setPositiveButton("Keluar") { _, _ ->
+                persistProgress()
                 timer?.cancel()
                 finish()
             }
@@ -289,21 +375,60 @@ class MulaiKuisMandiriActivity : AppCompatActivity() {
         }
     }
 
+    private fun persistProgress() {
+        val q = quiz ?: return
+        if (submitted || classCode.isBlank()) return
+        FirebaseManager.saveStudentQuizAttempt(
+            classCode = classCode,
+            quizId = q.id,
+            answers = answers.toList(),
+            texts = texts.toList(),
+            isFinished = false,
+            onSuccess = {},
+            onFailure = { message ->
+                if (!isFinishing && !isDestroyed) {
+                    UiKit.toast(this, "Gagal menyimpan progres: $message")
+                }
+            }
+        )
+    }
+
     private fun submit(timeUp: Boolean) {
         val q = quiz ?: return
         if (submitted) return
         submitted = true
         timer?.cancel()
-        QuizStore.saveAttempt(this, q, answers.toList(), texts.toList())
-        if (timeUp) UiKit.toast(this, "Waktu habis, kuis dikirim otomatis")
-        val next = UiKit.withProfile(Intent(this, HasilKuisMandiriActivity::class.java), role, mode)
-        next.putExtra(HasilKuisMandiriActivity.EXTRA_QUIZ_ID, q.id)
-        startActivity(next)
-        finish()
+        FirebaseManager.saveStudentQuizAttempt(
+            classCode = classCode,
+            quizId = q.id,
+            answers = answers.toList(),
+            texts = texts.toList(),
+            isFinished = true,
+            onSuccess = {
+                if (isFinishing || isDestroyed) return@saveStudentQuizAttempt
+                if (timeUp) {
+                    UiKit.toast(this, "Waktu habis. Jawaban berhasil dikirim.")
+                } else {
+                    UiKit.toast(this, "Jawaban berhasil dikirim.")
+                }
+                val hasil = UiKit.withProfile(Intent(this, HasilKuisMandiriActivity::class.java), role, mode)
+                hasil.putExtra(HasilKuisMandiriActivity.EXTRA_QUIZ_ID, q.id)
+                hasil.putExtra(HasilKuisMandiriActivity.EXTRA_CLASS_CODE, classCode)
+                startActivity(hasil)
+                finish()
+            },
+            onFailure = { message ->
+                if (isFinishing || isDestroyed) return@saveStudentQuizAttempt
+                submitted = false
+                UiKit.toast(this, "Gagal mengirim jawaban: $message")
+                if (!timeUp) startTimer()
+            }
+        )
     }
 
     companion object {
         const val EXTRA_QUIZ_ID = "extra_mulai_kuis_mandiri_id"
+        const val EXTRA_CLASS_CODE = "extra_mulai_kuis_mandiri_class_code"
         private const val STATE_ANSWERS = "state_kuis_answers"
         private const val STATE_INDEX = "state_kuis_index"
         private const val STATE_END_AT = "state_kuis_end_at"

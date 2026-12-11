@@ -7,7 +7,6 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
-import com.example.projectmobile.FirebaseManager
 
 data class TaskAttachment(val name: String, val size: String, val color: Int)
 
@@ -29,11 +28,7 @@ data class Submission(
     val feedback: String = ""
 )
 
-/**
- * Data tugas untuk pelajar kelas mandiri.
- * Daftar tugas masih DATA CONTOH (dibuat dari kelas yang diikuti) sampai terhubung ke server.
- * Pengumpulan tugas disimpan di perangkat (nama file saja, belum diunggah).
- */
+/** Data tugas pelajar kelas mandiri. Pengumpulan cloud dicache lokal untuk tampilan cepat. */
 object TaskStore {
 
     const val STATUS_BELUM = "Belum Dikerjakan"
@@ -44,8 +39,84 @@ object TaskStore {
     private const val PREFS = "task_prefs"
     private const val KEY_BASE = "task_base_time"
     private const val KEY_SUB = "submission_"
+    private const val KEY_CLOUD_TASKS_PREFIX = "cloud_tasks_"
 
     private fun sp(ctx: Context) = UserPrefs.of(ctx, PREFS)
+
+    private fun cloudTasksKey(classCode: String): String =
+        KEY_CLOUD_TASKS_PREFIX + classCode.trim().uppercase()
+
+    /** Menyimpan tugas hasil sinkronisasi Firestore untuk satu kelas. */
+    fun syncCloudTasks(ctx: Context, classCode: String, tasks: List<TeacherTask>) {
+        val code = classCode.trim().uppercase()
+        if (code.isBlank()) return
+
+        val arr = JSONArray()
+        for (t in tasks) {
+            arr.put(
+                JSONObject().apply {
+                    put("id", t.id)
+                    put("title", t.title)
+                    put("instructions", t.instructions)
+                    put("deadlineMillis", t.deadlineMillis)
+                    put("createdAt", t.createdAt)
+                    put("meeting", t.meeting)
+                    put("attachmentName", t.attachmentName)
+                }
+            )
+        }
+        sp(ctx).edit().putString(cloudTasksKey(code), arr.toString()).apply()
+    }
+
+    /** True bila kelas ini sudah pernah disinkronkan (termasuk hasil kosong). */
+    fun hasCloudTasks(ctx: Context, classCode: String): Boolean =
+        sp(ctx).contains(cloudTasksKey(classCode))
+
+    fun clearCloudTasks(ctx: Context, classCode: String) {
+        val code = classCode.trim().uppercase()
+        if (code.isBlank()) return
+        sp(ctx).edit().remove(cloudTasksKey(code)).apply()
+    }
+
+    private fun cloudTasks(ctx: Context, classCode: String): List<TeacherTask> {
+        val raw = sp(ctx).getString(cloudTasksKey(classCode), null) ?: return emptyList()
+        val out = mutableListOf<TeacherTask>()
+        try {
+            val arr = JSONArray(raw)
+            for (i in 0 until arr.length()) {
+                val o = arr.optJSONObject(i) ?: continue
+                val title = o.optString("title", "")
+                if (title.isBlank()) continue
+                out.add(
+                    TeacherTask(
+                        id = o.optString("id", ""),
+                        classCode = classCode.trim().uppercase(),
+                        title = title,
+                        instructions = o.optString("instructions", ""),
+                        deadlineMillis = o.optLong("deadlineMillis", 0L),
+                        createdAt = o.optLong("createdAt", 0L),
+                        meeting = o.optInt("meeting", 0),
+                        attachmentName = o.optString("attachmentName", "")
+                    )
+                )
+            }
+        } catch (_: Exception) {
+            // Cache rusak: abaikan.
+        }
+        return out.sortedBy { it.createdAt }
+    }
+
+    private fun TaskInfo_of(c: ClassInfo, t: TeacherTask): TaskInfo = TaskInfo(
+        id = t.id,
+        classCode = c.code,
+        className = c.name,
+        title = t.title,
+        deadlineMillis = t.deadlineMillis,
+        instructions = t.instructions.split("\n").map { it.trim() }.filter { it.isNotEmpty() },
+        attachments = if (t.attachmentName.isBlank()) emptyList()
+        else listOf(TaskAttachment(t.attachmentName, "", 0xFF1D5EFF.toInt()))
+    )
+
 
     private fun baseTime(ctx: Context): Long {
         val saved = sp(ctx).getLong(KEY_BASE, 0L)
@@ -65,24 +136,21 @@ object TaskStore {
         return cal.timeInMillis
     }
 
-    /** Tugas dari semua kelas mandiri yang diikuti (atau satu kelas bila classCode diberikan). */
     fun tasks(ctx: Context, classCode: String? = null): List<TaskInfo> {
         val list = mutableListOf<TaskInfo>()
         for (c in ClassStore.joined(ctx)) {
-            if (classCode != null && c.code != classCode) continue
+            if (classCode != null && !c.code.equals(classCode.trim(), ignoreCase = true)) continue
+            // Tugas dari Firestore untuk kelas yang diikuti pelajar (sumber utama).
+            if (hasCloudTasks(ctx, c.code)) {
+                for (t in cloudTasks(ctx, c.code)) {
+                    list.add(TaskInfo_of(c, t))
+                }
+                continue
+            }
+            // Kelas lokal buatan pengajar di perangkat ini.
             if (TeacherClassStore.byCode(ctx, c.code) != null) {
                 for (t in TeacherClassStore.tasks(ctx, c.code)) {
-                    list.add(
-                        TaskInfo(
-                            id = t.id,
-                            classCode = c.code,
-                            className = c.name,
-                            title = t.title,
-                            deadlineMillis = t.deadlineMillis,
-                            instructions = t.instructions.split("\n").map { it.trim() }.filter { it.isNotEmpty() },
-                            attachments = emptyList()
-                        )
-                    )
+                    list.add(TaskInfo_of(c, t))
                 }
                 continue
             }
@@ -129,24 +197,6 @@ object TaskStore {
 
     fun byId(ctx: Context, id: String): TaskInfo? = tasks(ctx).firstOrNull { it.id == id }
 
-    /** Refresh tugas dari server Firestore untuk kelas yang diikuti pelajar. */
-    fun refreshCloudTasks(
-        ctx: Context,
-        onSuccess: (List<TaskInfo>) -> Unit,
-        onFailure: (String) -> Unit
-    ) {
-        FirebaseManager.getJoinedClassTasks(
-            onSuccess = { teacherTasks ->
-                val byClass = teacherTasks.groupBy { it.classCode.trim().uppercase() }
-                for ((code, tasks) in byClass) {
-                    TeacherClassStore.replaceTasksWithCloud(ctx, code, tasks)
-                }
-                onSuccess(tasks(ctx))
-            },
-            onFailure = onFailure
-        )
-    }
-
     // ------------------------------------------------------------ Pengumpulan
 
     fun submission(ctx: Context, taskId: String): Submission? {
@@ -176,6 +226,38 @@ object TaskStore {
             .put("at", now)
         sp(ctx).edit().putString(KEY_SUB + taskId, o.toString()).apply()
         return now
+    }
+
+    /** Memperbarui cache lokal dari dokumen pengumpulan Firestore. */
+    fun cacheCloudSubmission(
+        ctx: Context,
+        taskId: String,
+        answer: String,
+        fileNames: List<String>,
+        submittedAt: Long,
+        score: Int?,
+        feedback: String
+    ) {
+        val o = JSONObject()
+            .put("answer", answer)
+            .put("files", JSONArray(fileNames))
+            .put("at", submittedAt)
+        if (score != null) o.put("score", score)
+        o.put("feedback", feedback)
+        sp(ctx).edit().putString(KEY_SUB + taskId, o.toString()).apply()
+    }
+
+    /** Menyimpan semua pengumpulan dari Firestore ke cache lokal. Gunakan saat membuka halaman daftar tugas pelajar. */
+    fun syncAllSubmissionsFromCloud(ctx: Context, submissions: List<StudentSubmissionDto>) {
+        val editor = sp(ctx).edit()
+        for (sub in submissions) {
+            cacheCloudSubmission(
+                ctx, sub.taskId, sub.answer, 
+                sub.fileNames.ifEmpty { sub.files.map { it.substringAfterLast('/') } },
+                sub.submittedAt, sub.score, sub.feedback
+            )
+        }
+        editor.apply()
     }
 
     /** Pengajar memberi nilai (0-100) dan catatan pada pengumpulan yang ada. */
@@ -211,6 +293,10 @@ object TaskStore {
 
     /** Jumlah tugas di satu kelas. */
     fun countFor(ctx: Context, classCode: String): Int = tasks(ctx, classCode).size
+ 
+    /** Jumlah tugas yang belum dikumpulkan di dalam kelas tertentu. */
+    fun pendingCountFor(ctx: Context, classCode: String): Int =
+        tasks(ctx, classCode).count { !isDone(ctx, it) }
 
     fun format(millis: Long): String =
         SimpleDateFormat("d MMM yyyy, HH:mm", Locale("id", "ID")).format(Date(millis))

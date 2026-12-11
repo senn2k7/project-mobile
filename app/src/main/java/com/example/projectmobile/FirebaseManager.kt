@@ -1,9 +1,10 @@
-﻿package com.example.projectmobile
+package com.example.projectmobile
 
 import com.google.android.gms.tasks.Tasks
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.ListenerRegistration
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -460,9 +461,348 @@ object FirebaseManager {
 
 
     /**
-     * Mengambil seluruh kelas mandiri milik pengajar yang sedang login.
-     * Firestore menjadi sumber data utama; hasilnya akan dicache oleh pemanggil.
+     * Mengambil seluruh tugas milik pengajar.
+     * Daftar kelas diambil berdasarkan ownerUid pada dokumen kelas,
+     * kemudian tugas diambil dari subkoleksi masing-masing kelas.
      */
+    /**
+     * Memperbarui data kelas di Firestore setelah memverifikasi pemiliknya.
+     * Metadata kepemilikan, pembuatan, dan peserta tetap dipertahankan.
+     */
+    fun updateTeacherClass(
+        teacherClass: TeacherClass,
+        onSuccess: () -> Unit,
+        onFailure: (String) -> Unit
+    ) {
+        val uid = FirebaseAuthManager.currentUser?.uid
+
+        if (uid.isNullOrBlank()) {
+            onFailure("Silakan login kembali untuk mengubah kelas.")
+            return
+        }
+
+        if (teacherClass.ownerUid != uid) {
+            onFailure("UID pemilik kelas tidak sesuai dengan akun aktif.")
+            return
+        }
+
+        if (teacherClass.code.isBlank() || teacherClass.name.isBlank()) {
+            onFailure("Data kelas tidak valid.")
+            return
+        }
+
+        val classRef = db.collection("kelas_mandiri")
+            .document(teacherClass.code.trim().uppercase())
+
+        db.runTransaction { transaction ->
+            val existing = transaction.get(classRef)
+
+            if (!existing.exists()) {
+                throw IllegalStateException("Kelas tidak ditemukan di server.")
+            }
+
+            if (existing.getString("ownerUid") != uid) {
+                throw IllegalStateException(
+                    "Hanya pemilik kelas yang dapat mengubah kelas ini."
+                )
+            }
+
+            val updates = hashMapOf<String, Any>(
+                "name" to teacherClass.name.trim(),
+                "description" to teacherClass.description.trim(),
+                "topic" to teacherClass.topic,
+                "category" to teacherClass.category,
+                "level" to teacherClass.level,
+                "capacity" to teacherClass.capacity
+            )
+
+            transaction.update(classRef, updates)
+            null
+        }.addOnSuccessListener {
+            onSuccess()
+        }.addOnFailureListener { error ->
+            onFailure(error.message ?: "Gagal memperbarui kelas di Firestore.")
+        }
+    }
+
+    fun getTeacherTasksForCurrentUser(
+        onSuccess: (List<Pair<TeacherClass, List<TeacherTask>>>) -> Unit,
+        onFailure: (String) -> Unit
+    ) {
+        val uid = FirebaseAuthManager.currentUser?.uid
+        android.util.Log.d("TemanStudi_Debug", "UID Current: $uid")
+
+        getTeacherClasses(
+            onSuccess = { classes ->
+                android.util.Log.d("TemanStudi_Debug", "Classes found: ${classes.size}")
+                if (classes.isEmpty()) {
+                    onSuccess(emptyList())
+                    return@getTeacherClasses
+                }
+
+                val results = java.util.Collections.synchronizedList(
+                    mutableListOf<Pair<TeacherClass, List<TeacherTask>>>()
+                )
+                val remaining = java.util.concurrent.atomic.AtomicInteger(classes.size)
+                val hasFailed = java.util.concurrent.atomic.AtomicBoolean(false)
+
+                classes.forEach { teacherClass ->
+                    val code = teacherClass.code.trim().uppercase()
+                    android.util.Log.d("TemanStudi_Debug", "Fetching tasks for class: $code")
+
+                    db.collection("kelas_mandiri")
+                        .document(code)
+                        .collection("tugas")
+                        .get()  // Ambil semua tugas di kelas ini tanpa filter ownerUid ketat
+                        .addOnSuccessListener { snapshot ->
+                            android.util.Log.d("TemanStudi_Debug", "Tasks in $code: ${snapshot.size()}")
+                            val tasks = snapshot.documents.mapNotNull { document ->
+                                val title = document.getString("title").orEmpty()
+                                if (title.isBlank()) {
+                                    android.util.Log.w("TemanStudi_Debug", "Found task with blank title in $code: ${document.id}")
+                                    return@mapNotNull null
+                                }
+
+                                TeacherTask(
+                                    id = document.getString("id") ?: document.id,
+                                    classCode = code,
+                                    title = title,
+                                    instructions = document.getString("instructions").orEmpty(),
+                                    deadlineMillis = document.getLong("deadlineMillis") ?: 0L,
+                                    createdAt = document.getTimestamp("createdAt")?.toDate()?.time
+                                        ?: document.getLong("createdAt")
+                                        ?: 0L,
+                                    meeting = document.getLong("meeting")?.toInt() ?: 0,
+                                    attachmentName = document.getString("attachmentName").orEmpty()
+                                )
+                            }
+
+                            if (!hasFailed.get()) {
+                                results.add(teacherClass to tasks)
+                            }
+
+                            if (remaining.decrementAndGet() == 0 && !hasFailed.get()) {
+                                onSuccess(results.toList().sortedByDescending {
+                                    it.first.createdAt
+                                })
+                            }
+                        }
+                        .addOnFailureListener { error ->
+                            android.util.Log.e("TemanStudi_Debug", "Error fetching tasks for $code", error)
+                            if (hasFailed.compareAndSet(false, true)) {
+                                onFailure(
+                                    error.message ?: "Gagal mengambil tugas kelas dari server."
+                                )
+                            }
+                        }
+                }
+            },
+            onFailure = { err ->
+                android.util.Log.e("TemanStudi_Debug", "Error fetching classes", Exception(err))
+                onFailure(err)
+            }
+        )
+    }
+
+    /** Mendapatkan seluruh kuis milik pengajar untuk satu kelas.
+     * Mengambil data dari subkoleksi kuis dan memetakan ke objek Quiz.
+     */
+    fun getTeacherQuizzesForClass(
+        classCode: String,
+        onSuccess: (List<Quiz>) -> Unit,
+        onFailure: (String) -> Unit
+    ) {
+        val uid = FirebaseAuthManager.currentUser?.uid
+        if (uid.isNullOrBlank() || classCode.isBlank()) {
+            onFailure("Sesi pengguna atau kode kelas tidak valid.")
+            return
+        }
+
+        val normalizedCode = classCode.trim().uppercase()
+        db.collection("kelas_mandiri")
+            .document(normalizedCode)
+            .collection("kuis")
+            .get()
+            .addOnSuccessListener { snapshot ->
+                val quizzes = mutableListOf<Quiz>()
+                for (doc in snapshot.documents) {
+                    val quiz = doc.toPublicQuiz()
+                    if (quiz != null) {
+                        quizzes.add(quiz)
+                    }
+                }
+                onSuccess(quizzes.sortedBy { it.createdAt })
+            }
+            .addOnFailureListener { error ->
+                onFailure(error.message ?: "Gagal mengambil kuis dari server.")
+            }
+    }
+
+    /**
+     * Memantau perubahan daftar kelas mandiri milik pengajar yang sedang login.
+     * Listener harus dilepas melalui ListenerRegistration.remove() saat tidak digunakan.
+     */
+    fun listenTeacherClasses(
+        onUpdate: (List<TeacherClass>) -> Unit,
+        onFailure: (String) -> Unit
+    ): ListenerRegistration? {
+        val uid = FirebaseAuthManager.currentUser?.uid
+
+        if (uid.isNullOrBlank()) {
+            onFailure("Silakan login kembali.")
+            return null
+        }
+
+        return db.collection("kelas_mandiri")
+            .whereEqualTo("ownerUid", uid)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    onFailure(error.message ?: "Gagal memantau daftar kelas.")
+                    return@addSnapshotListener
+                }
+
+                if (snapshot == null) return@addSnapshotListener
+
+                val classes = snapshot.documents.mapNotNull { document ->
+                    val code = document.getString("code") ?: document.id
+                    val name = document.getString("name").orEmpty()
+
+                    if (code.isBlank() || name.isBlank()) {
+                        null
+                    } else {
+                        val createdAt = document.getTimestamp("createdAt")
+                            ?.toDate()?.time
+                            ?: document.getLong("createdAt")
+                            ?: 0L
+
+                        TeacherClass(
+                            code = code,
+                            name = name,
+                            description = document.getString("description").orEmpty(),
+                            topic = document.getString("topic").orEmpty(),
+                            category = document.getString("category").orEmpty(),
+                            level = document.getString("level").orEmpty(),
+                            capacity = document.getLong("capacity")?.toInt()
+                                ?: TeacherClassStore.CAPACITY_DEFAULT,
+                            createdAt = createdAt,
+                            ownerUid = uid,
+                            participantCount = document.getLong("participantCount")?.toInt() ?: 0
+                        )
+                    }
+                }.sortedByDescending { it.createdAt }
+
+                onUpdate(classes)
+            }
+    }
+
+    /**
+     * Memantau perubahan tugas pada seluruh kelas mandiri milik pengajar.
+     * Listener kelas dan seluruh listener tugas dilepas melalui remove().
+     */
+    fun listenTeacherTasksForCurrentUser(
+        onUpdate: (List<Pair<TeacherClass, List<TeacherTask>>>) -> Unit,
+        onFailure: (String) -> Unit
+    ): ListenerRegistration? {
+
+        val uid = FirebaseAuthManager.currentUser?.uid
+
+        if (uid.isNullOrBlank()) {
+            onFailure("Silakan login kembali.")
+            return null
+        }
+
+        var removed = false
+
+        // Kita pantau perubahan pada daftar kelas mandiri milik pengajar.
+        return db.collection("kelas_mandiri")
+            .whereEqualTo("ownerUid", uid)
+            .addSnapshotListener { snapshot, error ->
+                if (removed) return@addSnapshotListener
+
+                if (error != null) {
+                    onFailure(error.message ?: "Gagal memantau daftar kelas.")
+                    return@addSnapshotListener
+                }
+
+                if (snapshot == null) return@addSnapshotListener
+
+                val classes = snapshot.documents.mapNotNull { document ->
+                    val code = document.getString("code") ?: document.id
+                    val name = document.getString("name").orEmpty()
+                    if (code.isBlank() || name.isBlank()) null else {
+                        val createdAt = document.getTimestamp("createdAt")?.toDate()?.time
+                            ?: document.getLong("createdAt") ?: 0L
+                        TeacherClass(
+                            code = code,
+                            name = name,
+                            description = document.getString("description").orEmpty(),
+                            topic = document.getString("topic").orEmpty(),
+                            category = document.getString("category").orEmpty(),
+                            level = document.getString("level").orEmpty(),
+                            capacity = document.getLong("capacity")?.toInt() ?: TeacherClassStore.CAPACITY_DEFAULT,
+                            createdAt = createdAt,
+                            ownerUid = uid,
+                            participantCount = document.getLong("participantCount")?.toInt() ?: 0
+                        )
+                    }
+                }.sortedByDescending { it.createdAt }
+
+                if (classes.isEmpty()) {
+                    onUpdate(emptyList())
+                    return@addSnapshotListener
+                }
+
+                // Untuk setiap kelas, kita ambil tugasnya secara manual (one-shot get).
+                // Ini jauh lebih stabil daripada collectionGroup karena tidak butuh index tambahan.
+                val results = java.util.Collections.synchronizedList(mutableListOf<Pair<TeacherClass, List<TeacherTask>>>())
+                val remaining = java.util.concurrent.atomic.AtomicInteger(classes.size)
+
+                classes.forEach { teacherClass ->
+                    val classCode = teacherClass.code.trim().uppercase()
+                    db.collection("kelas_mandiri").document(classCode).collection("tugas").get()
+                        .addOnSuccessListener { taskSnapshot ->
+                            if (removed) return@addOnSuccessListener
+                            
+                            val tasks = taskSnapshot.documents.mapNotNull { doc ->
+                                val title = doc.getString("title").orEmpty()
+                                if (title.isBlank()) null else {
+                                    val tCreated = doc.getTimestamp("createdAt")?.toDate()?.time
+                                        ?: doc.getLong("createdAt") ?: 0L
+                                    TeacherTask(
+                                        id = doc.getString("id") ?: doc.id,
+                                        classCode = classCode,
+                                        title = title,
+                                        instructions = doc.getString("instructions").orEmpty(),
+                                        deadlineMillis = doc.getLong("deadlineMillis") ?: 0L,
+                                        createdAt = tCreated,
+                                        meeting = doc.getLong("meeting")?.toInt() ?: 0,
+                                        attachmentName = doc.getString("attachmentName").orEmpty()
+                                    )
+                                }
+                            }.sortedBy { it.createdAt }
+
+                            results.add(teacherClass to tasks)
+                            if (remaining.decrementAndGet() == 0) {
+                                // Semua kelas sudah dicek tugasnya, kirim ke UI.
+                                onUpdate(results.toList().sortedByDescending { it.first.createdAt })
+                            }
+                        }
+                        .addOnFailureListener {
+                            if (remaining.decrementAndGet() == 0) {
+                                onUpdate(results.toList().sortedByDescending { it.first.createdAt })
+                            }
+                        }
+                }
+            }.let { registration ->
+                object : ListenerRegistration {
+                    override fun remove() {
+                        removed = true
+                        registration.remove()
+                    }
+                }
+            }
+    }
+
     fun getTeacherClasses(
         onSuccess: (List<TeacherClass>) -> Unit,
         onFailure: (String) -> Unit
@@ -1079,76 +1419,11 @@ object FirebaseManager {
             }
     }
 
-    // ------------------------------------------------------------ Tugas Mandiri
 
-    data class TaskMigrationReport(
-        val created: Int = 0,
-        val skipped: Int = 0,
-        val conflicts: Int = 0,
-        val unverified: Int = 0
-    )
-
-    private fun parseTeacherTask(
-        document: DocumentSnapshot,
-        normalizedClassCode: String
-    ): TeacherTask? {
-        val id = document.getString("id") ?: document.id
-        val classCode = (document.getString("classCode") ?: normalizedClassCode).trim().uppercase()
-        val title = document.getString("title").orEmpty()
-        if (id.isBlank() || classCode.isBlank() || title.isBlank()) return null
-
-        val createdAt = document.getTimestamp("createdAt")?.toDate()?.time
-            ?: document.getLong("createdAt")
-            ?: return null
-
-        val deadlineMillis = document.getTimestamp("deadlineMillis")?.toDate()?.time
-            ?: document.getLong("deadlineMillis")
-            ?: 0L
-
-        return TeacherTask(
-            id = id,
-            classCode = classCode,
-            title = title,
-            instructions = document.getString("instructions").orEmpty(),
-            deadlineMillis = deadlineMillis,
-            createdAt = createdAt,
-            meeting = (document.getLong("meeting") ?: 0L).toInt(),
-            attachmentName = document.getString("attachmentName").orEmpty(),
-            ownerUid = document.getString("ownerUid").orEmpty()
-        )
-    }
-
-    private fun taskToMap(task: TeacherTask, createdAtValue: Any): HashMap<String, Any> {
-        return hashMapOf(
-            "id" to task.id,
-            "classCode" to task.classCode,
-            "title" to task.title,
-            "instructions" to task.instructions,
-            "deadlineMillis" to task.deadlineMillis,
-            "createdAt" to createdAtValue,
-            "meeting" to task.meeting,
-            "attachmentName" to task.attachmentName,
-            "ownerUid" to task.ownerUid
-        )
-    }
-
-    private fun isTaskEquivalent(existing: TeacherTask, incoming: TeacherTask): Boolean {
-        return existing.id == incoming.id &&
-            existing.classCode.equals(incoming.classCode, ignoreCase = true) &&
-            existing.title == incoming.title &&
-            existing.instructions == incoming.instructions &&
-            existing.deadlineMillis == incoming.deadlineMillis &&
-            existing.createdAt == incoming.createdAt &&
-            existing.meeting == incoming.meeting &&
-            existing.attachmentName == incoming.attachmentName &&
-            existing.ownerUid == incoming.ownerUid
-    }
-
-    /** Membuat tugas baru di Firestore setelah memvalidasi kepemilikan kelas. */
-    fun createTeacherTask(
-        classCode: String,
+    /** Menyimpan atau memperbarui tugas kelas mandiri milik pengajar. */
+    fun saveTeacherTask(
         task: TeacherTask,
-        onSuccess: (TeacherTask) -> Unit,
+        onSuccess: () -> Unit,
         onFailure: (String) -> Unit
     ) {
         val uid = FirebaseAuthManager.currentUser?.uid
@@ -1157,64 +1432,76 @@ object FirebaseManager {
             return
         }
 
-        val normalizedCode = classCode.trim().uppercase()
-        if (normalizedCode.isBlank()) {
-            onFailure("Kode kelas tidak valid.")
-            return
-        }
-        if (task.id.isBlank() || task.title.isBlank()) {
+        val code = task.classCode.trim().uppercase()
+        if (code.isBlank() || task.id.isBlank() || task.title.isBlank()) {
             onFailure("Data tugas tidak lengkap.")
             return
         }
 
-        val classRef = db.collection("kelas_mandiri").document(normalizedCode)
-        val taskRef = classRef.collection("tugas").document(task.id)
-
+        val classRef = db.collection("kelas_mandiri").document(code)
         classRef.get()
             .addOnSuccessListener { classSnapshot ->
                 if (!classSnapshot.exists()) {
-                    onFailure("Kelas tidak ditemukan di server.")
+                    onFailure("Kelas tidak ditemukan.")
                     return@addOnSuccessListener
                 }
+
                 if (classSnapshot.getString("ownerUid") != uid) {
-                    onFailure("Anda tidak memiliki izin mengelola tugas kelas ini.")
+                    onFailure("Hanya pemilik kelas yang dapat mengelola tugas.")
                     return@addOnSuccessListener
                 }
 
-                val payload = taskToMap(
-                    task.copy(classCode = normalizedCode, ownerUid = uid),
-                    FieldValue.serverTimestamp()
-                )
+                val taskRef = classRef.collection("tugas").document(task.id)
 
-                taskRef.set(payload)
-                    .addOnSuccessListener {
-                        taskRef.get()
-                            .addOnSuccessListener { saved ->
-                                val parsed = parseTeacherTask(saved, normalizedCode)
-                                if (parsed == null) {
-                                    onFailure("Tugas tersimpan, tetapi data server tidak valid. Muat ulang daftar tugas.")
-                                    return@addOnSuccessListener
-                                }
-                                onSuccess(parsed)
+                taskRef.get()
+                    .addOnSuccessListener { existingTask ->
+                        val data = hashMapOf<String, Any>(
+                            "id" to task.id,
+                            "classCode" to code,
+                            "title" to task.title.trim(),
+                            "instructions" to task.instructions,
+                            "deadlineMillis" to task.deadlineMillis,
+                            "meeting" to task.meeting,
+                            "attachmentName" to task.attachmentName,
+                            "ownerUid" to uid
+                        )
+
+                        if (existingTask.exists()) {
+                            val originalCreatedAt = existingTask.get("createdAt")
+                            if (originalCreatedAt == null) {
+                                onFailure("Data waktu pembuatan tugas tidak ditemukan.")
+                                return@addOnSuccessListener
                             }
+
+                            data["createdAt"] = originalCreatedAt
+
+                            // Pertahankan metadata migrasi jika dokumen memilikinya.
+                            existingTask.get("migratedAt")?.let {
+                                data["migratedAt"] = it
+                            }
+                        } else {
+                            data["createdAt"] = FieldValue.serverTimestamp()
+                        }
+
+                        taskRef.set(data)
+                            .addOnSuccessListener { onSuccess() }
                             .addOnFailureListener { error ->
-                                onFailure(error.message ?: "Tugas tersimpan, tetapi gagal memuat ulang data.")
+                                onFailure(error.message ?: "Gagal menyimpan tugas ke server.")
                             }
                     }
                     .addOnFailureListener { error ->
-                        onFailure(error.message ?: "Gagal menyimpan tugas ke server.")
+                        onFailure(error.message ?: "Gagal memeriksa data tugas.")
                     }
             }
             .addOnFailureListener { error ->
-                onFailure(error.message ?: "Gagal memverifikasi kepemilikan kelas.")
+                onFailure(error.message ?: "Gagal memeriksa kepemilikan kelas.")
             }
     }
 
-    /** Memperbarui tugas di Firestore setelah memvalidasi kepemilikan kelas. */
-    fun updateTeacherTask(
+    /** Mengambil tugas untuk pemilik kelas atau pelajar yang sudah bergabung. */
+    fun getClassTasks(
         classCode: String,
-        task: TeacherTask,
-        onSuccess: (TeacherTask) -> Unit,
+        onSuccess: (List<TeacherTask>) -> Unit,
         onFailure: (String) -> Unit
     ) {
         val uid = FirebaseAuthManager.currentUser?.uid
@@ -1223,85 +1510,73 @@ object FirebaseManager {
             return
         }
 
-        val normalizedCode = classCode.trim().uppercase()
-        if (normalizedCode.isBlank() || task.id.isBlank()) {
-            onFailure("Data tugas tidak valid.")
-            return
-        }
-        if (task.title.isBlank()) {
-            onFailure("Judul tugas wajib diisi.")
+        val code = classCode.trim().uppercase()
+        if (code.isBlank()) {
+            onFailure("Kode kelas tidak valid.")
             return
         }
 
-        val classRef = db.collection("kelas_mandiri").document(normalizedCode)
-        val taskRef = classRef.collection("tugas").document(task.id)
-
+        val classRef = db.collection("kelas_mandiri").document(code)
         classRef.get()
             .addOnSuccessListener { classSnapshot ->
                 if (!classSnapshot.exists()) {
-                    onFailure("Kelas tidak ditemukan di server.")
-                    return@addOnSuccessListener
-                }
-                if (classSnapshot.getString("ownerUid") != uid) {
-                    onFailure("Anda tidak memiliki izin mengelola tugas kelas ini.")
+                    onFailure("Kelas tidak ditemukan.")
                     return@addOnSuccessListener
                 }
 
-                taskRef.get()
-                    .addOnSuccessListener { existing ->
-                        if (!existing.exists()) {
-                            onFailure("Tugas tidak ditemukan di server.")
-                            return@addOnSuccessListener
-                        }
-                        val existingOwner = existing.getString("ownerUid").orEmpty()
-                        val existingClass = existing.getString("classCode").orEmpty()
-                        if (existingOwner.isNotBlank() && existingOwner != uid) {
-                            onFailure("Anda tidak memiliki izin mengubah tugas ini.")
-                            return@addOnSuccessListener
-                        }
-                        if (existingClass.isNotBlank() && !existingClass.equals(normalizedCode, ignoreCase = true)) {
-                            onFailure("Data kelas tugas tidak konsisten.")
-                            return@addOnSuccessListener
-                        }
+                fun loadTasks() {
+                    classRef.collection("tugas").get()
+                        .addOnSuccessListener { snapshot ->
+                            val tasks = snapshot.documents.mapNotNull { document ->
+                                val title = document.getString("title").orEmpty()
+                                if (title.isBlank()) return@mapNotNull null
 
-                        val createdAtValue: Any = existing.getTimestamp("createdAt")
-                            ?: existing.getLong("createdAt")
-                            ?: com.google.firebase.Timestamp(java.util.Date(task.createdAt))
+                                TeacherTask(
+                                    id = document.getString("id") ?: document.id,
+                                    classCode = code,
+                                    title = title,
+                                    instructions = document.getString("instructions").orEmpty(),
+                                    deadlineMillis = document.getLong("deadlineMillis") ?: 0L,
+                                    createdAt = document.getTimestamp("createdAt")?.toDate()?.time
+                                        ?: document.getLong("createdAt")
+                                        ?: 0L,
+                                    meeting = document.getLong("meeting")?.toInt() ?: 0,
+                                    attachmentName = document.getString("attachmentName").orEmpty()
+                                )
+                            }.sortedBy { it.createdAt }
+                            onSuccess(tasks)
+                        }
+                        .addOnFailureListener { error ->
+                            onFailure(error.message ?: "Gagal mengambil tugas dari server.")
+                        }
+                }
 
-                        val payload = taskToMap(
-                            task.copy(classCode = normalizedCode, ownerUid = uid, createdAt = task.createdAt),
-                            createdAtValue
-                        )
-
-                        taskRef.set(payload)
-                            .addOnSuccessListener {
-                                taskRef.get()
-                                    .addOnSuccessListener { saved ->
-                                        val parsed = parseTeacherTask(saved, normalizedCode)
-                                        if (parsed == null) {
-                                            onFailure("Tugas diperbarui, tetapi data server tidak valid. Muat ulang daftar tugas.")
-                                            return@addOnSuccessListener
-                                        }
-                                        onSuccess(parsed)
-                                    }
-                                    .addOnFailureListener { error ->
-                                        onFailure(error.message ?: "Tugas diperbarui, tetapi gagal memuat ulang data.")
-                                    }
+                if (classSnapshot.getString("ownerUid") == uid) {
+                    loadTasks()
+                } else {
+                    db.collection("pelajar_mandiri")
+                        .document(uid)
+                        .collection("kelas_diikuti")
+                        .document(code)
+                        .get()
+                        .addOnSuccessListener { memberSnapshot ->
+                            if (memberSnapshot.exists()) {
+                                loadTasks()
+                            } else {
+                                onFailure("Anda belum bergabung di kelas ini.")
                             }
-                            .addOnFailureListener { error ->
-                                onFailure(error.message ?: "Gagal memperbarui tugas di server.")
-                            }
-                    }
-                    .addOnFailureListener { error ->
-                        onFailure(error.message ?: "Gagal memeriksa tugas di server.")
-                    }
+                        }
+                        .addOnFailureListener { error ->
+                            onFailure(error.message ?: "Gagal memeriksa keanggotaan kelas.")
+                        }
+                }
             }
             .addOnFailureListener { error ->
-                onFailure(error.message ?: "Gagal memverifikasi kepemilikan kelas.")
+                onFailure(error.message ?: "Gagal memeriksa kelas.")
             }
     }
 
-    /** Menghapus tugas di Firestore setelah memvalidasi kepemilikan kelas. */
+    /** Menghapus tugas Firestore; hanya pemilik kelas yang dapat melakukannya. */
     fun deleteTeacherTask(
         classCode: String,
         taskId: String,
@@ -1314,86 +1589,110 @@ object FirebaseManager {
             return
         }
 
-        val normalizedCode = classCode.trim().uppercase()
-        val normalizedTaskId = taskId.trim()
-        if (normalizedCode.isBlank() || normalizedTaskId.isBlank()) {
-            onFailure("Data tugas tidak valid.")
+        val code = classCode.trim().uppercase()
+        if (code.isBlank() || taskId.isBlank()) {
+            onFailure("Data kelas atau tugas tidak valid.")
             return
         }
 
-        val classRef = db.collection("kelas_mandiri").document(normalizedCode)
-        val taskRef = classRef.collection("tugas").document(normalizedTaskId)
-
+        val classRef = db.collection("kelas_mandiri").document(code)
         classRef.get()
             .addOnSuccessListener { classSnapshot ->
                 if (!classSnapshot.exists()) {
-                    onFailure("Kelas tidak ditemukan di server.")
+                    onFailure("Kelas tidak ditemukan.")
                     return@addOnSuccessListener
                 }
                 if (classSnapshot.getString("ownerUid") != uid) {
-                    onFailure("Anda tidak memiliki izin menghapus tugas kelas ini.")
+                    onFailure("Hanya pemilik kelas yang dapat menghapus tugas.")
                     return@addOnSuccessListener
                 }
 
-                taskRef.get()
-                    .addOnSuccessListener { existing ->
-                        if (!existing.exists()) {
-                            // Dokumen sudah tidak ada; anggap sinkron.
-                            onSuccess()
-                            return@addOnSuccessListener
-                        }
-                        val existingOwner = existing.getString("ownerUid").orEmpty()
-                        if (existingOwner.isNotBlank() && existingOwner != uid) {
-                            onFailure("Anda tidak memiliki izin menghapus tugas ini.")
-                            return@addOnSuccessListener
-                        }
-                        taskRef.delete()
-                            .addOnSuccessListener { onSuccess() }
-                            .addOnFailureListener { error ->
-                                onFailure(error.message ?: "Gagal menghapus tugas di server.")
-                            }
-                    }
+                classRef.collection("tugas").document(taskId).delete()
+                    .addOnSuccessListener { onSuccess() }
                     .addOnFailureListener { error ->
-                        onFailure(error.message ?: "Gagal memeriksa tugas di server.")
+                        onFailure(error.message ?: "Gagal menghapus tugas dari server.")
                     }
             }
             .addOnFailureListener { error ->
-                onFailure(error.message ?: "Gagal memverifikasi kepemilikan kelas.")
+                onFailure(error.message ?: "Gagal memeriksa kepemilikan kelas.")
             }
     }
 
-    /** Mengambil tugas satu kelas dari Firestore. */
-    fun getTeacherTasks(
+    /** Menyimpan pengumpulan tugas pelajar ke Firestore. File binary sudah diunggah ke Storage. */
+    fun saveStudentSubmission(
         classCode: String,
-        onSuccess: (List<TeacherTask>) -> Unit,
+        taskId: String,
+        studentUid: String,
+        answer: String,
+        filePaths: List<String>,
+        fileNames: List<String> = emptyList(),
+        onSuccess: () -> Unit,
         onFailure: (String) -> Unit
     ) {
-        val normalizedCode = classCode.trim().uppercase()
-        if (normalizedCode.isBlank()) {
-            onFailure("Kode kelas tidak valid.")
+        val currentUid = FirebaseAuthManager.currentUser?.uid
+        if (currentUid.isNullOrBlank() || currentUid != studentUid) {
+            onFailure("Sesi login pelajar tidak valid.")
             return
         }
-
-        db.collection("kelas_mandiri")
-            .document(normalizedCode)
-            .collection("tugas")
-            .get()
-            .addOnSuccessListener { snapshot ->
-                val tasks = snapshot.documents.mapNotNull { parseTeacherTask(it, normalizedCode) }
-                    .sortedBy { it.createdAt }
-                onSuccess(tasks)
-            }
-            .addOnFailureListener { error ->
-                onFailure(error.message ?: "Gagal mengambil tugas dari server.")
-            }
+        val normalizedCode = classCode.trim().uppercase()
+        if (normalizedCode.isBlank() || taskId.isBlank()) {
+            onFailure("Data pengumpulan tidak lengkap.")
+            return
+        }
+        val user = FirebaseAuthManager.currentUser
+        val data = hashMapOf<String, Any>(
+            "answer" to answer,
+            "files" to filePaths,
+            "fileNames" to fileNames,
+            "submittedAt" to FieldValue.serverTimestamp(),
+            "taskId" to taskId,
+            "studentUid" to studentUid,
+            "studentName" to (user?.displayName ?: "")
+        )
+        db.collection("kelas_mandiri").document(normalizedCode)
+            .collection("tugas").document(taskId)
+            .collection("pengumpulan").document(studentUid)
+            .set(data)
+            .addOnSuccessListener { onSuccess() }
+            .addOnFailureListener { error -> onFailure(error.message ?: "Gagal menyimpan pengumpulan.") }
     }
 
-    /**
-     * Mengambil semua tugas dari kelas Mandiri yang benar-benar diikuti pelajar login.
-     * Sumber keanggotaan utama: pelajar_mandiri/{uid}/kelas_diikuti.
-     */
-    fun getJoinedClassTasks(
-        onSuccess: (List<TeacherTask>) -> Unit,
+    /** Mengambil pengumpulan milik pelajar yang sedang login untuk memulihkan status setelah login ulang. */
+    fun getStudentSubmission(
+        classCode: String,
+        taskId: String,
+        studentUid: String,
+        onSuccess: (StudentSubmissionDto?) -> Unit,
+        onFailure: (String) -> Unit
+    ) {
+        val currentUid = FirebaseAuthManager.currentUser?.uid
+        if (currentUid.isNullOrBlank() || currentUid != studentUid) {
+            onFailure("Sesi login pelajar tidak valid.")
+            return
+        }
+        val code = classCode.trim().uppercase()
+        if (code.isBlank() || taskId.isBlank()) {
+            onFailure("Kode kelas atau ID tugas tidak valid.")
+            return
+        }
+        db.collection("kelas_mandiri").document(code)
+            .collection("tugas").document(taskId)
+            .collection("pengumpulan").document(studentUid)
+            .get()
+            .addOnSuccessListener { doc ->
+                onSuccess(if (doc.exists()) doc.toStudentSubmission(taskId) else null)
+            }
+            .addOnFailureListener { error -> onFailure(error.message ?: "Gagal mengambil status pengumpulan.") }
+    }
+
+    /** Menyimpan nilai dan catatan pengajar untuk pengumpulan pelajar. */
+    fun saveTeacherGrade(
+        classCode: String,
+        taskId: String,
+        studentUid: String,
+        score: Int,
+        feedback: String,
+        onSuccess: () -> Unit,
         onFailure: (String) -> Unit
     ) {
         val uid = FirebaseAuthManager.currentUser?.uid
@@ -1402,169 +1701,822 @@ object FirebaseManager {
             return
         }
 
-        db.collection("pelajar_mandiri")
-            .document(uid)
-            .collection("kelas_diikuti")
-            .get()
-            .addOnSuccessListener { snapshot ->
-                val codes = snapshot.documents.mapNotNull { doc ->
-                    (doc.getString("classCode") ?: doc.id).trim().uppercase().takeIf { it.isNotBlank() }
-                }.distinct()
+        val normalizedCode = classCode.trim().uppercase()
+        if (normalizedCode.isBlank() || taskId.isBlank() || studentUid.isBlank()) {
+            onFailure("Data nilai tidak lengkap.")
+            return
+        }
 
-                if (codes.isEmpty()) {
-                    onSuccess(emptyList())
+        if (score !in 0..100) {
+            onFailure("Nilai harus antara 0-100.")
+            return
+        }
+
+        val classRef = db.collection("kelas_mandiri").document(normalizedCode)
+        classRef.get()
+            .addOnSuccessListener { classSnapshot ->
+                if (!classSnapshot.exists()) {
+                    onFailure("Kelas tidak ditemukan.")
                     return@addOnSuccessListener
                 }
 
-                val taskFetches = codes.map { code ->
-                    db.collection("kelas_mandiri")
-                        .document(code)
-                        .collection("tugas")
-                        .get()
+                if (classSnapshot.getString("ownerUid") != uid) {
+                    onFailure("Hanya pemilik kelas yang dapat memberi nilai.")
+                    return@addOnSuccessListener
                 }
 
-                Tasks.whenAllSuccess<com.google.firebase.firestore.QuerySnapshot>(taskFetches)
-                    .addOnSuccessListener { snapshots ->
-                        val all = mutableListOf<TeacherTask>()
-                        snapshots.forEachIndexed { index, qs ->
-                            val code = codes[index]
-                            qs.documents.mapNotNullTo(all) { parseTeacherTask(it, code) }
-                        }
-                        onSuccess(all.sortedBy { it.createdAt })
-                    }
+                val studentRef = classRef.collection("tugas").document(taskId).collection("pengumpulan").document(studentUid)
+                val updates = hashMapOf<String, Any>(
+                    "score" to score,
+                    "feedback" to feedback,
+                    "gradedAt" to FieldValue.serverTimestamp(),
+                    "gradedByUid" to uid
+                )
+
+                studentRef.update(updates)
+                    .addOnSuccessListener { onSuccess() }
                     .addOnFailureListener { error ->
-                        onFailure(error.message ?: "Gagal mengambil tugas kelas yang diikuti.")
+                        onFailure(error.message ?: "Gagal menyimpan nilai.")
                     }
             }
             .addOnFailureListener { error ->
-                onFailure(error.message ?: "Gagal mengambil daftar kelas yang diikuti.")
+                onFailure(error.message ?: "Gagal memeriksa kepemilikan kelas.")
+            }
+    }
+
+    /** Membatalkan pengumpulan pelajar (menghapus dari Firestore). */
+    fun cancelStudentSubmission(
+        classCode: String,
+        taskId: String,
+        studentUid: String,
+        onSuccess: () -> Unit,
+        onFailure: (String) -> Unit
+    ) {
+        val normalizedCode = classCode.trim().uppercase()
+        if (normalizedCode.isBlank() || taskId.isBlank() || studentUid.isBlank()) {
+            onFailure("Data pembatalan tidak lengkap.")
+            return
+        }
+
+        val studentRef = db.collection("kelas_mandiri").document(normalizedCode).collection("tugas").document(taskId).collection("pengumpulan").document(studentUid)
+        studentRef.delete()
+            .addOnSuccessListener { onSuccess() }
+            .addOnFailureListener { error -> onFailure(error.message ?: "Gagal membatalkan pengumpulan.") }
+    }
+
+    /** Mengambil semua pengumpulan tugas untuk kelas dan tugas tertentu. */
+    fun getTaskSubmissions(
+        classCode: String,
+        taskId: String,
+        onSuccess: (List<StudentSubmissionDto>) -> Unit,
+        onFailure: (String) -> Unit
+    ) {
+        val normalizedCode = classCode.trim().uppercase()
+        if (normalizedCode.isBlank() || taskId.isBlank()) {
+            onFailure("Kode kelas atau ID tugas tidak valid.")
+            return
+        }
+        db.collection("kelas_mandiri").document(normalizedCode)
+            .collection("tugas").document(taskId)
+            .collection("pengumpulan").get()
+            .addOnSuccessListener { snapshot ->
+                onSuccess(snapshot.documents.map { it.toStudentSubmission(taskId) })
+            }
+            .addOnFailureListener { error -> onFailure(error.message ?: "Gagal mengambil pengumpulan.") }
+    }
+
+    /** Mengambil semua pengumpulan pelajar saat ini dari semua kelas yang diikuti. Gunakan untuk sinkronisasi cache lokal. */
+    fun getStudentSubmissionsForAllClasses(
+        onSuccess: (List<StudentSubmissionDto>) -> Unit,
+        onFailure: (String) -> Unit
+    ) {
+        val uid = FirebaseAuthManager.currentUser?.uid
+        if (uid.isNullOrBlank()) {
+            onFailure("Silakan login kembali.")
+            return
+        }
+
+        // Ambil semua kelas yang diikuti pelajar
+        getJoinedTeacherClasses(
+            onSuccess = { classes ->
+                val allSubmissions = mutableListOf<StudentSubmissionDto>()
+                if (classes.isEmpty()) {
+                    onSuccess(allSubmissions)
+                    return@getJoinedTeacherClasses
+                }
+
+                val remaining = java.util.concurrent.atomic.AtomicInteger(classes.size)
+                for (cls in classes) {
+                    db.collection("kelas_mandiri").document(cls.code)
+                        .collection("tugas").get()
+                        .addOnSuccessListener { tasksSnapshot ->
+                            val tasks = tasksSnapshot.documents
+                            if (tasks.isEmpty()) {
+                                if (remaining.decrementAndGet() == 0) onSuccess(allSubmissions)
+                                return@addOnSuccessListener
+                            }
+
+                            val remainingTasks = java.util.concurrent.atomic.AtomicInteger(tasks.size)
+                            for (taskDoc in tasks) {
+                                val taskId = taskDoc.id
+                                taskDoc.reference.collection("pengumpulan").document(uid).get()
+                                    .addOnSuccessListener { submissionDoc ->
+                                        if (submissionDoc.exists()) {
+                                            allSubmissions.add(submissionDoc.toStudentSubmission(taskId))
+                                        }
+                                        if (remainingTasks.decrementAndGet() == 0 && remaining.decrementAndGet() == 0) {
+                                            onSuccess(allSubmissions)
+                                        }
+                                    }
+                                    .addOnFailureListener {
+                                        if (remainingTasks.decrementAndGet() == 0 && remaining.decrementAndGet() == 0) {
+                                            onSuccess(allSubmissions)
+                                        }
+                                    }
+                            }
+                        }
+                        .addOnFailureListener {
+                            if (remaining.decrementAndGet() == 0) onSuccess(allSubmissions)
+                        }
+                }
+            },
+            onFailure = onFailure
+        )
+    }
+
+
+    // ------------------------------------------------------------------
+    // Kuis Mode Mandiri - Firestore
+    // Dokumen publik tidak pernah memuat kunci jawaban.
+    // ------------------------------------------------------------------
+
+    private fun quizPublicData(quiz: Quiz, ownerUid: String): Map<String, Any> {
+        val publicQuestions = quiz.questions.map { question ->
+            hashMapOf<String, Any>(
+                "text" to question.text,
+                "options" to question.options,
+                "type" to question.type
+            )
+        }
+        val hasEssay = quiz.questions.any { it.type == QuizStore.TYPE_ISIAN }
+        return hashMapOf(
+            "quizId" to quiz.id,
+            "classCode" to quiz.classCode.trim().uppercase(),
+            "ownerUid" to ownerUid,
+            "title" to quiz.title,
+            "durationMin" to quiz.durationMin,
+            "passScore" to quiz.passScore,
+            "questions" to publicQuestions,
+            "questionCount" to quiz.questions.size,
+            "hasEssay" to hasEssay,
+            "createdAt" to quiz.createdAt,
+            "instruction" to quiz.instruction,
+            "meeting" to quiz.meeting,
+            "shuffle" to quiz.shuffle,
+            "attachmentName" to quiz.attachmentName,
+            "attachmentUri" to quiz.attachmentUri,
+            "scheduleStart" to quiz.scheduleStart,
+            "scheduleEnd" to quiz.scheduleEnd,
+            "updatedAt" to FieldValue.serverTimestamp()
+        )
+    }
+
+    private fun quizAnswerKeyData(quiz: Quiz, ownerUid: String): Map<String, Any> =
+        hashMapOf(
+            "ownerUid" to ownerUid,
+            "quizId" to quiz.id,
+            "answers" to quiz.questions.mapIndexed { index, question ->
+                hashMapOf(
+                    "index" to index,
+                    "correctIndex" to question.correctIndex,
+                    "answer" to question.answer,
+                    "explanation" to question.explanation
+                )
+            },
+            "updatedAt" to FieldValue.serverTimestamp()
+        )
+
+    private fun DocumentSnapshot.toPublicQuiz(): Quiz? {
+        val title = getString("title").orEmpty()
+        val classCode = getString("classCode").orEmpty()
+        if (title.isBlank() || classCode.isBlank()) return null
+
+        val rawQuestions = (get("questions") as? List<Map<*, *>>)?.mapNotNull { raw ->
+            val item = raw
+            val options = (item["options"] as? List<*>)?.filterIsInstance<String>().orEmpty()
+            val questionType = item["type"] as? String ?: QuizStore.TYPE_PG
+            val hasEssay = (item["hasEssay"] as? Boolean) ?: false
+            QuizQuestion(
+                text = item["text"] as? String ?: "",
+                options = options,
+                correctIndex = if (!hasEssay) (item["correctIndex"] as? Number)?.toInt() ?: -1 else -1,
+                explanation = "",
+                type = questionType,
+                answer = ""
+            )
+        }.orEmpty()
+
+        val hasEssay = (get("hasEssay") as? Boolean) ?: false
+
+        return Quiz(
+            id = id,
+            classCode = classCode,
+            title = title,
+            durationMin = (getLong("durationMin") ?: 20L).toInt(),
+            passScore = 0,
+            questions = rawQuestions,
+            createdAt = getLong("createdAt") ?: 0L,
+            instruction = getString("instruction").orEmpty(),
+            meeting = (getLong("meeting") ?: 0L).toInt(),
+            shuffle = getBoolean("shuffle") ?: false,
+            attachmentName = getString("attachmentName").orEmpty(),
+            attachmentUri = getString("attachmentUri").orEmpty(),
+            scheduleStart = (getLong("scheduleStart") ?: getLong("scheduleTime") ?: 0L),
+            scheduleEnd = getLong("scheduleEnd") ?: 0L
+        )
+    }
+
+    private fun DocumentSnapshot.toQuizAttempt(): QuizAttempt {
+        val answers = (get("answers") as? List<*>)?.map {
+            (it as? Number)?.toInt() ?: -1
+        }.orEmpty()
+        val texts = (get("texts") as? List<*>)?.map { it as? String ?: "" }.orEmpty()
+        val manualScores = (get("manualScores") as? Map<*, *>)?.mapNotNull { (key, value) ->
+            val keyStr = key?.toString() ?: return@mapNotNull null
+            val number = value as? Number ?: return@mapNotNull null
+            keyStr to number.toInt()
+        }?.toMap().orEmpty()
+        return QuizAttempt(
+            quizId = getString("quizId") ?: "",
+            uid = getString("studentUid") ?: id,
+            answers = answers,
+            correct = (getLong("correct") ?: 0L).toInt(),
+            total = (getLong("total") ?: answers.size.toLong()).toInt(),
+            percent = (getLong("percent") ?: 0L).toInt(),
+            finishedAt = getTimestamp("finishedAt")?.toDate()?.time
+                ?: getLong("finishedAt") ?: 0L,
+            texts = texts,
+            isFinished = getBoolean("isFinished") ?: false,
+            manualScores = manualScores,
+            gradedAt = getTimestamp("gradedAt")?.toDate()?.time ?: getLong("gradedAt") ?: 0L
+        )
+    }
+
+    /** Simpan kuis milik pengajar. Kunci disimpan pada subkoleksi terpisah. */
+    fun saveTeacherQuiz(
+        quiz: Quiz,
+        onSuccess: () -> Unit,
+        onFailure: (String) -> Unit
+    ) {
+        val uid = FirebaseAuthManager.currentUser?.uid
+        val code = quiz.classCode.trim().uppercase()
+        if (uid.isNullOrBlank()) {
+            onFailure("Silakan login kembali.")
+            return
+        }
+        if (quiz.id.isBlank() || code.isBlank() || quiz.title.isBlank() || quiz.questions.isEmpty()) {
+            onFailure("Data kuis belum lengkap.")
+            return
+        }
+
+        val classRef = db.collection("kelas_mandiri").document(code)
+        val quizRef = classRef.collection("kuis").document(quiz.id)
+        val keyRef = quizRef.collection("kunci").document("utama")
+
+        db.runTransaction { transaction ->
+            val classSnapshot = transaction.get(classRef)
+            if (!classSnapshot.exists() || classSnapshot.getString("ownerUid") != uid) {
+                throw IllegalStateException("Hanya pengajar pemilik kelas yang dapat menyimpan kuis.")
+            }
+            // Pertahankan createdAt asli saat EDIT agar aturan Firestore (createdAt == resource.data.createdAt)
+            // tidak menolak pembaruan. Saat BUAT baru, gunakan createdAt dari model (System.currentTimeMillis).
+            val existingQuiz = transaction.get(quizRef)
+            val preservedCreatedAt = if (existingQuiz.exists()) existingQuiz.getLong("createdAt") else null
+            val quizToSave = quiz.copy(
+                classCode = code,
+                createdAt = preservedCreatedAt ?: quiz.createdAt
+            )
+            transaction.set(quizRef, quizPublicData(quizToSave, uid))
+            transaction.set(keyRef, quizAnswerKeyData(quizToSave, uid))
+            null
+        }.addOnSuccessListener {
+            onSuccess()
+        }.addOnFailureListener { error ->
+            onFailure(error.message ?: "Gagal menyimpan kuis ke Firestore.")
+        }
+    }
+
+    /** Daftar kuis tanpa kunci jawaban untuk pelajar yang terdaftar di kelas. */
+    fun getClassQuizzes(
+        classCode: String,
+        onSuccess: (List<Quiz>) -> Unit,
+        onFailure: (String) -> Unit
+    ) {
+        val uid = FirebaseAuthManager.currentUser?.uid
+        val code = classCode.trim().uppercase()
+        if (uid.isNullOrBlank() || code.isBlank()) {
+            onFailure("Sesi pengguna atau kode kelas tidak valid.")
+            return
+        }
+
+        db.collection("kelas_mandiri").document(code)
+            .collection("kuis").get()
+            .addOnSuccessListener { snapshot ->
+                onSuccess(snapshot.documents.mapNotNull { it.toPublicQuiz() }.sortedBy { it.createdAt })
+            }
+            .addOnFailureListener { error ->
+                onFailure(error.message ?: "Gagal mengambil daftar kuis.")
+            }
+    }
+
+    /** Ambil kuis beserta kunci; hanya dipanggil dari sisi pengajar pemilik kelas. */
+    fun getTeacherQuiz(
+        classCode: String,
+        quizId: String,
+        onSuccess: (Quiz) -> Unit,
+        onFailure: (String) -> Unit
+    ) {
+        val uid = FirebaseAuthManager.currentUser?.uid
+        val code = classCode.trim().uppercase()
+        if (uid.isNullOrBlank() || code.isBlank() || quizId.isBlank()) {
+            onFailure("Data kuis atau sesi pengguna tidak valid.")
+            return
+        }
+
+        val quizRef = db.collection("kelas_mandiri").document(code)
+            .collection("kuis").document(quizId)
+        quizRef.get().addOnSuccessListener { quizDoc ->
+            if (!quizDoc.exists() || quizDoc.getString("ownerUid") != uid) {
+                onFailure("Kuis tidak ditemukan atau bukan milik akun ini.")
+                return@addOnSuccessListener
+            }
+            val publicQuiz = quizDoc.toPublicQuiz()
+            if (publicQuiz == null) {
+                onFailure("Data kuis di server tidak valid.")
+                return@addOnSuccessListener
+            }
+            quizRef.collection("kunci").document("utama").get()
+                .addOnSuccessListener { keyDoc ->
+                    if (!keyDoc.exists()) {
+                        onFailure("Kunci jawaban kuis tidak ditemukan.")
+                        return@addOnSuccessListener
+                    }
+                    val keyRows = keyDoc.get("answers") as? List<*> ?: emptyList<Any>()
+                    val mergedQuestions = publicQuiz.questions.mapIndexed { index, question ->
+                        val row = keyRows.getOrNull(index) as? Map<*, *> ?: emptyMap<Any, Any>()
+                        question.copy(
+                            correctIndex = (row["correctIndex"] as? Number)?.toInt() ?: -1,
+                            answer = row["answer"] as? String ?: "",
+                            explanation = row["explanation"] as? String ?: ""
+                        )
+                    }
+                    onSuccess(publicQuiz.copy(questions = mergedQuestions))
+                }
+                .addOnFailureListener { error ->
+                    onFailure(error.message ?: "Gagal mengambil kunci jawaban.")
+                }
+        }.addOnFailureListener { error ->
+            onFailure(error.message ?: "Gagal mengambil data kuis.")
+        }
+    }
+
+    /** Pengajar menyimpan nilai manual (khusus isian singkat) pada percobaan pelajar. */
+    fun saveTeacherManualScores(
+        classCode: String,
+        quizId: String,
+        studentUid: String,
+        manualScores: Map<String, Int>,
+        correct: Int,
+        percent: Int,
+        onSuccess: () -> Unit,
+        onFailure: (String) -> Unit
+    ) {
+        val uid = FirebaseAuthManager.currentUser?.uid
+        val code = classCode.trim().uppercase()
+        if (uid.isNullOrBlank() || code.isBlank() || quizId.isBlank() || studentUid.isBlank()) {
+            onFailure("Data tidak lengkap untuk menyimpan penilaian.")
+            return
+        }
+
+        val classRef = db.collection("kelas_mandiri").document(code)
+        val attemptRef = classRef.collection("kuis").document(quizId)
+            .collection("percobaan").document(studentUid)
+
+        db.runTransaction { transaction ->
+            val classDoc = transaction.get(classRef)
+            if (!classDoc.exists() || classDoc.getString("ownerUid") != uid) {
+                throw IllegalStateException("Hanya pengajar pemilik kelas yang dapat menilai kuis.")
+            }
+            val attemptDoc = transaction.get(attemptRef)
+            if (!attemptDoc.exists()) {
+                throw IllegalStateException("Dokumen percobaan pelajar tidak ditemukan.")
+            }
+            transaction.update(
+                attemptRef,
+                mapOf(
+                    "manualScores" to manualScores,
+                    "correct" to correct,
+                    "percent" to percent,
+                    "gradedAt" to FieldValue.serverTimestamp(),
+                    "gradedByUid" to uid,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            )
+            null
+        }.addOnSuccessListener {
+            onSuccess()
+        }.addOnFailureListener { error ->
+            onFailure(error.message ?: "Gagal memperbarui nilai manual.")
+        }
+    }
+    fun saveStudentQuizAttempt(
+        classCode: String,
+        quizId: String,
+        answers: List<Int>,
+        texts: List<String>,
+        isFinished: Boolean,
+        onSuccess: () -> Unit,
+        onFailure: (String) -> Unit
+    ) {
+        val uid = FirebaseAuthManager.currentUser?.uid
+        val code = classCode.trim().uppercase()
+        if (uid.isNullOrBlank() || code.isBlank() || quizId.isBlank()) {
+            onFailure("Sesi pengguna atau data kuis tidak valid.")
+            return
+        }
+
+        val classRef = db.collection("kelas_mandiri").document(code)
+        val attemptRef = classRef.collection("kuis").document(quizId)
+            .collection("percobaan").document(uid)
+        val membershipRef = db.collection("pelajar_mandiri").document(uid)
+            .collection("kelas_diikuti").document(code)
+
+        db.runTransaction { transaction ->
+            val classSnapshot = transaction.get(classRef)
+            val membershipSnapshot = transaction.get(membershipRef)
+            val quizSnapshot = transaction.get(attemptRef.parent.parent!!)
+            if (!classSnapshot.exists() || !membershipSnapshot.exists() || !quizSnapshot.exists()) {
+                throw IllegalStateException("Kelas, keanggotaan, atau kuis tidak ditemukan.")
+            }
+            val data = hashMapOf<String, Any>(
+                "quizId" to quizId,
+                "studentUid" to uid,
+                "answers" to answers,
+                "texts" to texts,
+                "isFinished" to isFinished,
+                "total" to maxOf(answers.size, texts.size),
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+            if (isFinished) data["finishedAt"] = FieldValue.serverTimestamp()
+            transaction.set(attemptRef, data)
+            null
+        }.addOnSuccessListener {
+            onSuccess()
+        }.addOnFailureListener { error ->
+            onFailure(error.message ?: "Gagal menyimpan percobaan kuis.")
+        }
+    }
+
+    /** Pengajar mengambil seluruh percobaan kuis untuk menghitung nilai dan analisis. */
+    fun getTeacherQuizAttempts(
+        classCode: String,
+        quizId: String,
+        onSuccess: (List<QuizAttempt>) -> Unit,
+        onFailure: (String) -> Unit
+    ) {
+        val uid = FirebaseAuthManager.currentUser?.uid
+        val code = classCode.trim().uppercase()
+        if (uid.isNullOrBlank() || code.isBlank() || quizId.isBlank()) {
+            onFailure("Data kuis atau sesi pengguna tidak valid.")
+            return
+        }
+        val classRef = db.collection("kelas_mandiri").document(code)
+        classRef.get().addOnSuccessListener { classDoc ->
+            if (!classDoc.exists() || classDoc.getString("ownerUid") != uid) {
+                onFailure("Hanya pemilik kelas yang dapat melihat hasil kuis.")
+                return@addOnSuccessListener
+            }
+            classRef.collection("kuis").document(quizId)
+                .collection("percobaan").get()
+                .addOnSuccessListener { snapshot ->
+                    onSuccess(snapshot.documents.map { it.toQuizAttempt() })
+                }
+                .addOnFailureListener { error ->
+                    onFailure(error.message ?: "Gagal mengambil hasil kuis.")
+                }
+        }.addOnFailureListener { error ->
+            onFailure(error.message ?: "Gagal memeriksa kepemilikan kelas.")
+        }
+    }
+
+    /** Pelajar hanya membaca percobaannya sendiri. */
+    fun getStudentQuizAttempt(
+        classCode: String,
+        quizId: String,
+        onSuccess: (QuizAttempt?) -> Unit,
+        onFailure: (String) -> Unit
+    ) {
+        val uid = FirebaseAuthManager.currentUser?.uid
+        if (uid.isNullOrBlank()) {
+            onFailure("Silakan login kembali.")
+            return
+        }
+        db.collection("kelas_mandiri").document(classCode.trim().uppercase())
+            .collection("kuis").document(quizId)
+            .collection("percobaan").document(uid).get()
+            .addOnSuccessListener { snapshot ->
+                onSuccess(if (snapshot.exists()) snapshot.toQuizAttempt() else null)
+            }
+            .addOnFailureListener { error ->
+                onFailure(error.message ?: "Gagal mengambil hasil pengerjaan.")
+            }
+    }
+
+    /** Pengajar memantau percobaan seluruh pelajar secara real-time. */
+    fun listenTeacherQuizAttempts(
+        classCode: String,
+        quizId: String,
+        onUpdate: (List<QuizAttempt>) -> Unit,
+        onError: (String) -> Unit
+    ): com.google.firebase.firestore.ListenerRegistration? {
+        val code = classCode.trim().uppercase()
+        if (code.isBlank() || quizId.isBlank()) {
+            onError("Data kuis tidak valid.")
+            return null
+        }
+        return db.collection("kelas_mandiri").document(code)
+            .collection("kuis").document(quizId)
+            .collection("percobaan")
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    onError(error.message ?: "Gagal memantau percobaan kuis.")
+                    return@addSnapshotListener
+                }
+                if (snapshot != null) {
+                    onUpdate(snapshot.documents.mapNotNull { it.toQuizAttempt() })
+                }
+            }
+    }
+
+    /** Pelajar memantau percobaan miliknya sendiri secara real-time. */
+    fun listenStudentQuizAttempt(
+        classCode: String,
+        quizId: String,
+        onUpdate: (QuizAttempt?) -> Unit,
+        onError: (String) -> Unit
+    ): com.google.firebase.firestore.ListenerRegistration? {
+        val uid = FirebaseAuthManager.currentUser?.uid
+        if (uid.isNullOrBlank()) {
+            onError("Silakan login kembali.")
+            return null
+        }
+        return db.collection("kelas_mandiri").document(classCode.trim().uppercase())
+            .collection("kuis").document(quizId)
+            .collection("percobaan").document(uid)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    onError(error.message ?: "Gagal memantau hasil pengerjaan.")
+                    return@addSnapshotListener
+                }
+                onUpdate(if (snapshot != null && snapshot.exists()) snapshot.toQuizAttempt() else null)
+            }
+    }
+
+    fun deleteTeacherQuiz(
+        classCode: String,
+        quizId: String,
+        onSuccess: () -> Unit,
+        onFailure: (String) -> Unit
+    ) {
+        val uid = FirebaseAuthManager.currentUser?.uid
+        if (uid.isNullOrBlank()) {
+            onFailure("Silakan login kembali.")
+            return
+        }
+        val classRef = db.collection("kelas_mandiri").document(classCode.trim().uppercase())
+        val quizRef = classRef.collection("kuis").document(quizId)
+        classRef.get().addOnSuccessListener { classDoc ->
+            if (!classDoc.exists() || classDoc.getString("ownerUid") != uid) {
+                onFailure("Hanya pemilik kelas yang dapat menghapus kuis.")
+                return@addOnSuccessListener
+            }
+            val attemptsRef = quizRef.collection("percobaan")
+            attemptsRef.get().addOnSuccessListener { attempts ->
+                val batch = db.batch()
+                attempts.documents.forEach { batch.delete(it.reference) }
+                batch.delete(quizRef.collection("kunci").document("utama"))
+                batch.delete(quizRef)
+                batch.commit()
+                    .addOnSuccessListener { onSuccess() }
+                    .addOnFailureListener { error ->
+                        onFailure(error.message ?: "Gagal menghapus kuis.")
+                    }
+            }.addOnFailureListener { error ->
+                onFailure(error.message ?: "Gagal memeriksa percobaan kuis.")
+            }
+        }.addOnFailureListener { error ->
+            onFailure(error.message ?: "Gagal memeriksa kelas.")
+        }
+    }
+
+    /** Mendengarkan daftar kuis kelas secara real-time untuk pelajar. */
+    fun listenClassQuizzes(
+        classCode: String,
+        onUpdate: (List<Quiz>) -> Unit,
+        onError: (String) -> Unit
+    ): com.google.firebase.firestore.ListenerRegistration? {
+        val code = classCode.trim().uppercase()
+        if (code.isBlank()) {
+            onError("Kode kelas tidak valid.")
+            return null
+        }
+        return db.collection("kelas_mandiri").document(code)
+            .collection("kuis")
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    onError(error.message ?: "Gagal mendengarkan pembaruan kuis.")
+                    return@addSnapshotListener
+                }
+                if (snapshot != null) {
+                    val quizzes = snapshot.documents.mapNotNull { it.toPublicQuiz() }.sortedBy { it.createdAt }
+                    onUpdate(quizzes)
+                }
+            }
+    }
+
+    /** Mendengarkan daftar kuis kelas secara real-time untuk pengajar (beserta kunci atau info pendukung). */
+    fun listenTeacherQuizzes(
+        classCode: String,
+        onUpdate: (List<Quiz>) -> Unit,
+        onError: (String) -> Unit
+    ): com.google.firebase.firestore.ListenerRegistration? {
+        val uid = FirebaseAuthManager.currentUser?.uid
+        val code = classCode.trim().uppercase()
+        if (uid.isNullOrBlank() || code.isBlank()) {
+            onError("Sesi atau kode kelas tidak valid.")
+            return null
+        }
+        return db.collection("kelas_mandiri").document(code)
+            .collection("kuis")
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    onError(error.message ?: "Gagal mendengarkan kuis pengajar.")
+                    return@addSnapshotListener
+                }
+                if (snapshot != null) {
+                    val quizzes = snapshot.documents.mapNotNull { it.toPublicQuiz() }.sortedBy { it.createdAt }
+                    onUpdate(quizzes)
+                }
+            }
+    }
+
+    /** Simpan pesan diskusi kelas mandiri. id pesan dibuat di sisi klien. */
+    fun saveClassDiskusiMessage(
+        classCode: String,
+        messageId: String,
+        senderUid: String,
+        senderName: String,
+        role: String,
+        text: String,
+        onSuccess: () -> Unit,
+        onFailure: (String) -> Unit
+    ) {
+        val code = classCode.trim().uppercase()
+        val uid = FirebaseAuthManager.currentUser?.uid
+
+        if (uid.isNullOrBlank()) {
+            onFailure("Silakan login kembali.")
+            return
+        }
+        if (uid != senderUid) {
+            onFailure("UID pengirim tidak sesuai dengan sesi Firebase.")
+            return
+        }
+        if (text.isBlank()) {
+            onFailure("Pesan kosong.")
+            return
+        }
+
+        val data = hashMapOf(
+            "id" to messageId,
+            "classCode" to code,
+            "senderUid" to uid,
+            "senderName" to senderName.trim(),
+            "role" to role,
+            "text" to text,
+            "createdAt" to FieldValue.serverTimestamp()
+        )
+
+        db.collection("kelas_mandiri").document(code)
+            .collection("diskusi").document(messageId)
+            .set(data)
+            .addOnSuccessListener { onSuccess() }
+            .addOnFailureListener { error ->
+                onFailure(error.message ?: "Gagal mengirim pesan diskusi.")
+            }
+    }
+
+    /** Mendengarkan pesan diskusi kelas mandiri secara real-time. */
+    fun listenClassDiskusi(
+        classCode: String,
+        onUpdate: (List<DiscussionMessage>) -> Unit,
+        onError: (String) -> Unit
+    ): com.google.firebase.firestore.ListenerRegistration? {
+        val code = classCode.trim().uppercase()
+        if (code.isBlank()) {
+            onError("Kode kelas tidak valid.")
+            return null
+        }
+        return db.collection("kelas_mandiri").document(code)
+            .collection("diskusi")
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    onError(error.message ?: "Gagal mendengarkan diskusi kelas.")
+                    return@addSnapshotListener
+                }
+                if (snapshot == null) return@addSnapshotListener
+                val messages = snapshot.documents.map { doc ->
+                    DiscussionMessage(
+                        id = doc.id,
+                        classCode = doc.getString("classCode") ?: code,
+                        role = doc.getString("role").orEmpty(),
+                        sender = doc.getString("senderName").orEmpty(),
+                        text = doc.getString("text").orEmpty(),
+                        at = doc.getTimestamp("createdAt")?.toDate()?.time ?: 0L,
+                        senderUid = doc.getString("senderUid").orEmpty()
+                    )
+                }.sortedBy { it.at }
+                onUpdate(messages)
             }
     }
 
     /**
-     * Migrasi tugas lokal lama ke Firestore (idempoten, create-if-absent).
-     * Tidak menghapus/menimpa cache lokal. Memanggil callback setelah semua diproses.
+     * Async cek akses diskusi kelas mandiri: pengajar harus pemilik kelas,
+     * pelajar harus punya dokumen keanggotaan. Dipakai sebagai guard UI;
+     * Firestore Rules tetap pengaman utama.
      */
-    fun migrateLocalTasks(
-        context: android.content.Context,
-        onComplete: (TaskMigrationReport) -> Unit
+    fun checkClassDiscussionAccess(
+        uid: String,
+        classCode: String,
+        isTeacher: Boolean,
+        onResult: (allowed: Boolean, definitive: Boolean) -> Unit
     ) {
-        val uid = FirebaseAuthManager.currentUser?.uid
-        if (uid.isNullOrBlank()) {
-            onComplete(TaskMigrationReport())
+        val code = classCode.trim().uppercase()
+        if (uid.isBlank() || code.isBlank()) {
+            onResult(false, true)
             return
         }
-
-        val localTasks = TeacherClassStore.tasksForMigration(context)
-        if (localTasks.isEmpty()) {
-            onComplete(TaskMigrationReport())
-            return
-        }
-
-        // Kelompokkan per kelas untuk verifikasi owner sekali per kelas.
-        val byClass = localTasks.groupBy { it.classCode.trim().uppercase() }
-        val classCodes = byClass.keys.toList()
-
-        val ownerChecks = classCodes.map { code ->
+        if (isTeacher) {
             db.collection("kelas_mandiri").document(code).get()
-        }
-
-        Tasks.whenAllSuccess<DocumentSnapshot>(ownerChecks)
-            .addOnSuccessListener { classSnapshots ->
-                val ownerByCode = mutableMapOf<String, String?>()
-                classSnapshots.forEachIndexed { index, snap ->
-                    val code = classCodes[index]
-                    ownerByCode[code] = if (snap.exists()) snap.getString("ownerUid") else null
+                .addOnSuccessListener { snap ->
+                    onResult(snap.exists() && snap.getString("ownerUid") == uid, true)
                 }
-
-                // Siapkan daftar tugas yang lolos verifikasi kepemilikan.
-                val toMigrate = mutableListOf<TeacherTask>()
-                var unverified = 0
-                for ((code, tasks) in byClass) {
-                    val ownerUid = ownerByCode[code]
-                    if (ownerUid.isNullOrBlank() || ownerUid != uid) {
-                        unverified += tasks.size
-                        continue
-                    }
-                    for (t in tasks) {
-                        val normalized = t.copy(classCode = code, ownerUid = uid)
-                        toMigrate.add(normalized)
-                    }
-                }
-
-                if (toMigrate.isEmpty()) {
-                    onComplete(TaskMigrationReport(unverified = unverified))
-                    return@addOnSuccessListener
-                }
-
-                migrateTaskQueue(
-                    tasks = toMigrate,
-                    index = 0,
-                    created = 0,
-                    skipped = 0,
-                    conflicts = 0,
-                    unverified = unverified,
-                    onComplete = onComplete
-                )
-            }
-            .addOnFailureListener {
-                // Gagal verifikasi kelas; jangan migrasi apapun.
-                onComplete(TaskMigrationReport(unverified = localTasks.size))
-            }
-    }
-
-    private fun migrateTaskQueue(
-        tasks: List<TeacherTask>,
-        index: Int,
-        created: Int,
-        skipped: Int,
-        conflicts: Int,
-        unverified: Int,
-        onComplete: (TaskMigrationReport) -> Unit
-    ) {
-        if (index >= tasks.size) {
-            onComplete(
-                TaskMigrationReport(
-                    created = created,
-                    skipped = skipped,
-                    conflicts = conflicts,
-                    unverified = unverified
-                )
-            )
-            return
-        }
-
-        val task = tasks[index]
-        val taskRef = db.collection("kelas_mandiri")
-            .document(task.classCode)
-            .collection("tugas")
-            .document(task.id)
-
-        db.runTransaction { transaction ->
-            val existing = transaction.get(taskRef)
-            if (!existing.exists()) {
-                val payload = taskToMap(task, com.google.firebase.Timestamp(java.util.Date(task.createdAt)))
-                payload["migratedAt"] = FieldValue.serverTimestamp()
-                transaction.set(taskRef, payload)
-                "created"
-            } else {
-                val existingParsed = parseTeacherTask(existing, task.classCode)
-                if (existingParsed != null && isTaskEquivalent(existingParsed, task)) {
-                    "skipped"
-                } else {
-                    "conflict"
-                }
-            }
-        }.addOnSuccessListener { result ->
-            when (result) {
-                "created" -> migrateTaskQueue(tasks, index + 1, created + 1, skipped, conflicts, unverified, onComplete)
-                "skipped" -> migrateTaskQueue(tasks, index + 1, created, skipped + 1, conflicts, unverified, onComplete)
-                else -> migrateTaskQueue(tasks, index + 1, created, skipped, conflicts + 1, unverified, onComplete)
-            }
-        }.addOnFailureListener {
-            // Gagal pada satu tugas (mis. jaringan); jangan menimpa, lanjutkan sisanya sebagai konflik/tidak diproses aman.
-            migrateTaskQueue(tasks, index + 1, created, skipped, conflicts + 1, unverified, onComplete)
+                .addOnFailureListener { onResult(true, false) }
+        } else {
+            db.collection("pelajar_mandiri").document(uid)
+                .collection("kelas_diikuti").document(code)
+                .get()
+                .addOnSuccessListener { onResult(it.exists(), true) }
+                .addOnFailureListener { onResult(true, false) }
         }
     }
 
 }
+
+private fun DocumentSnapshot.toStudentSubmission(taskId: String): StudentSubmissionDto {
+    val rawFiles = get("files")
+    val filePaths = when (rawFiles) {
+        is List<*> -> rawFiles.filterIsInstance<String>().filter { it.isNotBlank() }
+        is String -> rawFiles.split("|").map { it.trim() }.filter { it.isNotBlank() }
+        else -> emptyList()
+    }
+    val fileNames = (get("fileNames") as? List<*>)
+        ?.filterIsInstance<String>()?.filter { it.isNotBlank() }
+        .orEmpty()
+    val timestamp = getTimestamp("submittedAt")?.toDate()?.time
+        ?: getLong("submittedAt")
+        ?: 0L
+    return StudentSubmissionDto(
+        uid = getString("studentUid") ?: id,
+        taskId = taskId,
+        answer = getString("answer").orEmpty(),
+        files = filePaths,
+        fileNames = fileNames,
+        submittedAt = timestamp,
+        score = getLong("score")?.toInt(),
+        feedback = getString("feedback").orEmpty(),
+        studentName = getString("studentName").orEmpty()
+    )
+}
+
+data class StudentSubmissionDto(
+    val uid: String,
+    val taskId: String,
+    val answer: String,
+    val files: List<String>,
+    val submittedAt: Long,
+    val fileNames: List<String> = emptyList(),
+    val score: Int? = null,
+    val feedback: String = "",
+    val studentName: String = ""
+)

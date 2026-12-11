@@ -1,9 +1,11 @@
 package com.example.projectmobile
 
 import android.content.Intent
+import android.net.Uri
 import android.graphics.Color
 import android.os.Bundle
 import android.text.InputType
+import android.text.InputFilter
 import android.view.Gravity
 import android.view.View
 import android.widget.EditText
@@ -17,8 +19,9 @@ class PenilaianTugasActivity : AppCompatActivity() {
     private lateinit var mode: String
     private var classCode = ""
     private var taskId = ""
-    private var etScore: EditText? = null
-    private var etFeedback: EditText? = null
+    // Data dari Firestore untuk Detail Tugas
+    private var totalParticipants = 0
+    private val submissions = mutableListOf<StudentSubmissionDto>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -30,7 +33,43 @@ class PenilaianTugasActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        render()
+        // Fetch data dari Firestore sebelum render
+        loadCloudData()
+    }
+
+    /** Ambil data peserta dan pengumpulan dari Firestore sebelum render UI. */
+    private fun loadCloudData() {
+        val remaining = java.util.concurrent.atomic.AtomicInteger(2)
+        
+        // 1. Ambil jumlah peserta dari dokumen kelas (field participantCount)
+        FirebaseManager.getTeacherClasses(
+            onSuccess = { classes ->
+                val cls = classes.firstOrNull { it.code == classCode }
+                totalParticipants = cls?.participantCount ?: TeacherClassStore.participantCount(this, classCode)
+                if (remaining.decrementAndGet() == 0) render()
+            },
+            onFailure = { msg ->
+                // Fallback: gunakan nilai lokal (cache)
+                totalParticipants = TeacherClassStore.participantCount(this, classCode)
+                if (remaining.decrementAndGet() == 0) render()
+            }
+        )
+        
+        // 2. Ambil daftar pengumpulan dari Firestore
+        FirebaseManager.getTaskSubmissions(
+            classCode,
+            taskId,
+            onSuccess = { subs ->
+                submissions.clear()
+                submissions.addAll(subs)
+                if (remaining.decrementAndGet() == 0) render()
+            },
+            onFailure = { msg ->
+                // Fallback: list kosong (atau gunakan cache lokal jika ada)
+                submissions.clear()
+                if (remaining.decrementAndGet() == 0) render()
+            }
+        )
     }
 
     private fun render() {
@@ -48,7 +87,6 @@ class PenilaianTugasActivity : AppCompatActivity() {
             .joinToString("") { it.first().uppercase() }.ifEmpty { "?" }
 
     private fun build(cls: TeacherClass, task: TeacherTask): View {
-        val sub = TaskStore.submission(this, task.id)
         val root = UiKit.root(this)
         root.addView(UiKit.topBar(this, "Detail Tugas") { finish() })
         val (scroll, content) = UiKit.scroll(this)
@@ -118,29 +156,28 @@ class PenilaianTugasActivity : AppCompatActivity() {
         }
         content.addView(detail, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 12))
 
-        // Status pengumpulan
+        // Status pengumpulan dari data cloud
         content.addView(
             UiKit.tv(this, "Status Pengumpulan", 16f, UiKit.NAVY, true),
             UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 20)
         )
-        val total = TeacherClassStore.participantCount(this, classCode)
-        val submitted = if (sub != null) 1 else 0
-        val notYet = (total - submitted).coerceAtLeast(0)
+        val submitted = submissions.size
+        val notYet = (totalParticipants - submitted).coerceAtLeast(0)
         val tiles = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         tiles.addView(statTile(submitted, "Mengumpulkan", UiKit.SUCCESS, UiKit.SUCCESS_SOFT), UiKit.params(this, 0, UiKit.WRAP, weight = 1f))
         tiles.addView(statTile(notYet, "Belum Mengumpulkan", UiKit.DANGER, UiKit.DANGER_SOFT), UiKit.params(this, 0, UiKit.WRAP, start = 10, weight = 1f))
         content.addView(tiles, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 10))
         content.addView(
-            UiKit.tv(this, "Data pengumpulan masih tersimpan di perangkat ini sampai terhubung ke server.", 11.5f, UiKit.MUTED),
+            UiKit.tv(this, "Data pengumpulan tersinkronisasi dari server.", 11.5f, UiKit.MUTED),
             UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 8)
         )
 
         content.addView(
-            UiKit.tv(this, "Pengumpulan Pelajar", 16f, UiKit.NAVY, true),
+            UiKit.tv(this, "Daftar Pengumpulan Pelajar", 16f, UiKit.NAVY, true),
             UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 20)
         )
 
-        if (sub == null) {
+        if (submissions.isEmpty()) {
             val empty = UiKit.card(this).apply {
                 gravity = Gravity.CENTER_HORIZONTAL
                 setPadding(px(24), px(28), px(24), px(28))
@@ -160,96 +197,137 @@ class PenilaianTugasActivity : AppCompatActivity() {
             return root
         }
 
-        // Kartu pengumpulan
-        val name = ProfileStore.get(this, PilihPeranActivity.ROLE_PELAJAR, ProfileStore.NAMA).ifBlank { "Pelajar" }
-        val card = UiKit.card(this).apply { setPadding(px(16), px(16), px(16), px(16)) }
-        val head = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        head.addView(
-            UiKit.tv(this, initials(name), 14f, UiKit.PRIMARY, true).apply {
-                gravity = Gravity.CENTER
-                background = UiKit.oval(UiKit.SOFT)
-            },
-            LinearLayout.LayoutParams(px(44), px(44))
-        )
-        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        col.addView(UiKit.tv(this, name, 15f, UiKit.NAVY, true))
-        col.addView(
-            UiKit.tv(this, "Dikumpulkan ${TaskStore.format(sub.submittedAt)}", 12f, UiKit.MUTED),
-            UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 2)
-        )
-        head.addView(col, UiKit.params(this, 0, UiKit.WRAP, start = 12, weight = 1f))
-        head.addView(
-            if (sub.score != null) ClassUi.chip(this, "Dinilai (${sub.score})", UiKit.SUCCESS, UiKit.SUCCESS_SOFT)
-            else ClassUi.chip(this, "Menunggu Penilaian")
-        )
-        card.addView(head)
-
-        card.addView(UiKit.tv(this, "Jawaban", 12.5f, UiKit.MUTED, true), UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 16))
-        val answerBox = UiKit.tv(
-            this,
-            sub.answer.ifBlank { "Pelajar tidak menulis jawaban teks." },
-            14f, if (sub.answer.isBlank()) UiKit.MUTED else UiKit.NAVY
-        ).apply {
-            background = UiKit.rounded(this@PenilaianTugasActivity, UiKit.SOFT, 12)
-            setPadding(px(14), px(12), px(14), px(12))
-        }
-        card.addView(answerBox, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 6))
-
-        if (sub.files.isNotEmpty()) {
-            card.addView(UiKit.tv(this, "Lampiran", 12.5f, UiKit.MUTED, true), UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 14))
-            for (f in sub.files) {
-                val row = LinearLayout(this).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    gravity = Gravity.CENTER_VERTICAL
-                }
-                row.addView(UiKit.icon(this, R.drawable.ic_description, 18, UiKit.PRIMARY), LinearLayout.LayoutParams(px(18), px(18)))
-                row.addView(UiKit.tv(this, f, 13.5f, UiKit.NAVY), UiKit.params(this, UiKit.WRAP, UiKit.WRAP, start = 8))
-                card.addView(row, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 8))
+        // Render daftar pengumpulan
+        for (sub in submissions) {
+            val card = UiKit.card(this).apply { setPadding(px(16), px(16), px(16), px(16)) }
+            val head = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
             }
-        }
-        content.addView(card, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 12))
+            head.addView(
+                UiKit.tv(this, initials(sub.uid), 14f, UiKit.PRIMARY, true).apply {
+                    gravity = Gravity.CENTER
+                    background = UiKit.oval(UiKit.SOFT)
+                },
+                LinearLayout.LayoutParams(px(44), px(44))
+            )
+            val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            col.addView(UiKit.tv(this, sub.studentName.ifBlank { sub.uid }, 15f, UiKit.NAVY, true))
+            if (sub.studentName.isNotBlank()) {
+                col.addView(UiKit.tv(this, "UID: ${sub.uid}", 10.5f, UiKit.MUTED))
+            }
+            col.addView(
+                UiKit.tv(this, "Dikumpulkan ${TaskStore.format(sub.submittedAt)}", 12f, UiKit.MUTED),
+                UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 2)
+            )
+            head.addView(col, UiKit.params(this, 0, UiKit.WRAP, start = 12, weight = 1f))
+            card.addView(head)
 
-        // Form penilaian
-        val grade = UiKit.card(this).apply { setPadding(px(16), px(4), px(16), px(16)) }
-        grade.addView(UiKit.fieldLabel(this, "Nilai (0–100)"))
-        val scoreField = UiKit.input(
-            this, "Contoh: 85", sub.score?.toString() ?: "",
-            InputType.TYPE_CLASS_NUMBER, R.drawable.ic_assignment_check
-        )
-        etScore = scoreField
-        grade.addView(scoreField)
-        grade.addView(UiKit.fieldLabel(this, "Catatan untuk pelajar (opsional)"))
-        val feedbackField = EditText(this).apply {
-            hint = "Tuliskan masukan untuk pelajar"
-            setText(sub.feedback)
-            textSize = 15f
-            setTextColor(UiKit.NAVY)
-            setHintTextColor(Color.parseColor("#9AABC4"))
-            background = UiKit.rounded(this@PenilaianTugasActivity, Color.WHITE, 12, UiKit.BORDER)
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
-            minLines = 3
-            maxLines = 6
-            gravity = Gravity.TOP
-            setPadding(px(16), px(12), px(16), px(12))
+            if (sub.answer.isNotBlank()) {
+                card.addView(UiKit.tv(this, "Jawaban", 12.5f, UiKit.MUTED, true), UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 16))
+                val answerBox = UiKit.tv(this, sub.answer, 14f, UiKit.NAVY).apply {
+                    background = UiKit.rounded(this@PenilaianTugasActivity, UiKit.SOFT, 12)
+                    setPadding(px(14), px(12), px(14), px(12))
+                }
+                card.addView(answerBox, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 6))
+            }
+
+            if (sub.files.isNotEmpty() || sub.fileNames.isNotEmpty()) {
+                card.addView(UiKit.tv(this, "Lampiran", 12.5f, UiKit.MUTED, true), UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 14))
+                val count = maxOf(sub.files.size, sub.fileNames.size)
+                for (index in 0 until count) {
+                    val path = sub.files.getOrNull(index).orEmpty()
+                    val label = sub.fileNames.getOrNull(index)
+                        ?: path.substringAfterLast('/').ifBlank { "Lampiran ${index + 1}" }
+                    val row = LinearLayout(this).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        gravity = Gravity.CENTER_VERTICAL
+                        if (path.isNotBlank()) {
+                            isClickable = true
+                            isFocusable = true
+                            setOnClickListener { openSubmissionFile(path) }
+                        }
+                    }
+                    row.addView(UiKit.icon(this, R.drawable.ic_description, 18, UiKit.PRIMARY), LinearLayout.LayoutParams(px(18), px(18)))
+                    row.addView(UiKit.tv(this, label, 13.5f, UiKit.NAVY), UiKit.params(this, 0, UiKit.WRAP, start = 8, weight = 1f))
+                    if (path.isNotBlank()) row.addView(UiKit.tv(this, "Buka", 12f, UiKit.PRIMARY, true))
+                    card.addView(row, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 8))
+                }
+            }
+
+            // Nilai dan feedback melekat pada UID pelajar ini, bukan dibagikan ke semua pengumpulan.
+            val grade = UiKit.card(this).apply { setPadding(px(14), px(8), px(14), px(14)) }
+            grade.addView(UiKit.fieldLabel(this, "Nilai (0–100)"))
+            val scoreField = UiKit.input(
+                this, "Contoh: 85", sub.score?.toString() ?: "",
+                InputType.TYPE_CLASS_NUMBER, R.drawable.ic_assignment_check
+            )
+
+            scoreField.filters = arrayOf(InputFilter { source, start, end, dest, dstart, dend ->
+                val inserted = source.subSequence(start, end).toString()
+                val candidate = dest.toString().replaceRange(dstart, dend, inserted)
+
+                if (candidate.isEmpty()) {
+                    null
+                } else {
+                    val number = candidate.toIntOrNull()
+                    if (number != null && number in 0..100) null else ""
+                }
+            })
+
+            grade.addView(scoreField)
+
+            val scoreError = UiKit.tv(
+                this,
+                "Nilai hanya boleh antara 0–100.",
+                12f,
+                Color.RED
+            ).apply {
+                visibility = View.GONE
+            }
+            grade.addView(
+                scoreError,
+                UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 5)
+            )
+
+            scoreField.setOnFocusChangeListener { _, hasFocus ->
+                if (!hasFocus) {
+                    val value = scoreField.text?.toString()?.trim()?.toIntOrNull()
+                    val invalid = value != null && value !in 0..100
+                    scoreError.visibility = if (invalid) View.VISIBLE else View.GONE
+                }
+            }
+
+            grade.addView(UiKit.fieldLabel(this, "Catatan untuk pelajar (opsional)"))
+            val feedbackField = EditText(this).apply {
+                hint = "Tuliskan masukan untuk pelajar"
+                setText(sub.feedback)
+                textSize = 15f
+                setTextColor(UiKit.NAVY)
+                setHintTextColor(Color.parseColor("#9AABC4"))
+                background = UiKit.rounded(this@PenilaianTugasActivity, Color.WHITE, 12, UiKit.BORDER)
+                inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+                minLines = 2
+                maxLines = 5
+                gravity = Gravity.TOP
+                setPadding(px(16), px(12), px(16), px(12))
+            }
+            grade.addView(feedbackField, LinearLayout.LayoutParams(UiKit.MATCH, UiKit.WRAP))
+            grade.addView(
+                UiKit.primaryButton(this, if (sub.score == null) "Simpan Nilai" else "Perbarui Nilai") {
+                    saveGrade(sub, scoreField, scoreError, feedbackField)
+                },
+                UiKit.params(this, UiKit.MATCH, px(48), top = 12)
+            )
+            card.addView(grade, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 14))
+            content.addView(card, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 12))
         }
-        etFeedback = feedbackField
-        grade.addView(feedbackField, LinearLayout.LayoutParams(UiKit.MATCH, UiKit.WRAP))
-        content.addView(grade, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 14))
 
         root.addView(scroll, UiKit.scrollParams())
         val editButton = UiKit.outlineButton(this, "Edit Tugas") { openEdit() }.apply {
             layoutParams = UiKit.params(this@PenilaianTugasActivity, UiKit.MATCH, px(52), top = 10)
         }
-        root.addView(
-            UiKit.bottomBar(
-                this,
-                UiKit.primaryButton(this, if (sub.score == null) "Simpan Nilai" else "Perbarui Nilai") { save() },
-                editButton
-            )
-        )
+        root.addView(UiKit.bottomBar(this, editButton))
         return root
     }
 
@@ -300,16 +378,56 @@ class PenilaianTugasActivity : AppCompatActivity() {
         }
     }
 
-    private fun save() {
-        val score = etScore?.text?.toString()?.trim()?.toIntOrNull()
+    private fun openSubmissionFile(filePath: String) {
+        FirebaseAuthManager.getIdToken(
+            onSuccess = { token ->
+                Thread {
+                    try {
+                        val signedUrl = MateriStorageApi.signedUrl(token, classCode, filePath)
+                        runOnUiThread {
+                            try {
+                                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(signedUrl)))
+                            } catch (_: Exception) {
+                                UiKit.toast(this, "Tidak ada aplikasi untuk membuka lampiran.")
+                            }
+                        }
+                    } catch (error: Exception) {
+                        runOnUiThread { UiKit.toast(this, "Gagal membuka lampiran: ${error.message}") }
+                    }
+                }.start()
+            },
+            onFailure = { error -> UiKit.toast(this, "Sesi login tidak valid: $error") }
+        )
+    }
+
+    private fun saveGrade(
+        submission: StudentSubmissionDto,
+        scoreField: EditText,
+        scoreError: android.widget.TextView,
+        feedbackField: EditText
+    ) {
+        val score = scoreField.text?.toString()?.trim()?.toIntOrNull()
         if (score == null || score !in 0..100) {
-            etScore?.error = "Nilai harus berupa angka 0–100"
-            etScore?.requestFocus()
+            scoreError.text = "Nilai hanya boleh antara 0–100."
+            scoreError.visibility = View.VISIBLE
+            scoreField.requestFocus()
             return
         }
-        val ok = TaskStore.grade(this, taskId, score, etFeedback?.text?.toString()?.trim() ?: "")
-        UiKit.toast(this, if (ok) "Nilai disimpan" else "Pengumpulan tidak ditemukan")
-        render()
+
+        scoreError.visibility = View.GONE
+        val feedback = feedbackField.text?.toString()?.trim().orEmpty()
+        FirebaseManager.saveTeacherGrade(
+            classCode = classCode,
+            taskId = taskId,
+            studentUid = submission.uid,
+            score = score,
+            feedback = feedback,
+            onSuccess = {
+                UiKit.toast(this, "Nilai ${submission.studentName.ifBlank { submission.uid }} berhasil disimpan")
+                loadCloudData()
+            },
+            onFailure = { error -> UiKit.toast(this, "Gagal menyimpan nilai: $error") }
+        )
     }
 
     companion object {
@@ -317,3 +435,4 @@ class PenilaianTugasActivity : AppCompatActivity() {
         const val EXTRA_TASK_ID = "extra_penilaian_task"
     }
 }
+

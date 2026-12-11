@@ -66,6 +66,28 @@ class DetailKelasPelajarActivity : AppCompatActivity() {
                     UiKit.toast(this, message)
                 }
             )
+
+            // Sinkron tugas dari backend supaya jumlah tugas tampil otomatis.
+            FirebaseManager.getClassTasks(
+                classCode = c.code,
+                onSuccess = { tasks ->
+                    if (isFinishing || isDestroyed) return@getClassTasks
+                    TaskStore.syncCloudTasks(this, c.code, tasks)
+                    setContentView(build(c))
+                },
+                onFailure = { }
+            )
+
+            // Sinkron kuis dari backend supaya jumlah kuis tampil otomatis.
+            FirebaseManager.getClassQuizzes(
+                classCode = c.code,
+                onSuccess = { quizzes ->
+                    if (isFinishing || isDestroyed) return@getClassQuizzes
+                    QuizStore.replaceQuizzesWithCloud(this, c.code, quizzes)
+                    setContentView(build(c))
+                },
+                onFailure = { }
+            )
         } else {
             setContentView(build(c))
         }

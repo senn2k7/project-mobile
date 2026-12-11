@@ -260,8 +260,8 @@ class TambahKontenActivity : AppCompatActivity() {
         card.addView(
             UiKit.fieldLabel(
                 this,
-                if (isTask) "Lampiran Tugas (opsional)" else "File Materi",
-                !isTask
+                if (isTask) "Lampiran Tugas (opsional)" else "File Materi (opsional)",
+                false
             )
         )
         val (fileBox, fTv) = pickerBox(
@@ -343,94 +343,101 @@ class TambahKontenActivity : AppCompatActivity() {
         val cls = TeacherClassStore.byCode(this, code) ?: return
 
         if (isTask) {
+            if (isUploading) return
+
             val old = editing
             if ((old == null || deadline != old.deadlineMillis) && deadline <= System.currentTimeMillis()) {
                 UiKit.toast(this, "Batas pengumpulan harus di waktu yang akan datang")
                 return
             }
-            if (old != null) {
-                val updatedTask = old.copy(
+
+            val now = System.currentTimeMillis()
+            val task = if (old != null) {
+                old.copy(
                     title = title,
                     instructions = body,
                     deadlineMillis = deadline,
                     meeting = meeting,
                     attachmentName = fileName
                 )
-                FirebaseManager.updateTeacherTask(
-                    code,
-                    updatedTask,
-                    onSuccess = { firebaseTask ->
-                        TeacherClassStore.cacheTask(this, firebaseTask)
-                        runOnUiThread {
-                            UiKit.toast(this, "Tugas diperbarui")
-                            finish()
-                        }
-                    },
-                    onFailure = { error ->
-                        runOnUiThread { UiKit.toast(this, "Gagal memperbarui ke server: $error") }
-                    }
+            } else {
+                TeacherTask(
+                    id = "T$now",
+                    classCode = code,
+                    title = title,
+                    instructions = body,
+                    deadlineMillis = deadline,
+                    createdAt = now,
+                    meeting = meeting,
+                    attachmentName = fileName
                 )
-                return
             }
 
-            val now = System.currentTimeMillis()
-            val tempTask = TeacherTask(
-                id = "T$now",
-                classCode = code,
-                title = title,
-                instructions = body,
-                deadlineMillis = deadline,
-                createdAt = now,
-                meeting = meeting,
-                attachmentName = fileName
-            )
+            isUploading = true
+            UiKit.toast(this, if (old != null) "Memperbarui tugas..." else "Menyimpan tugas...")
 
-            FirebaseManager.createTeacherTask(
-                code,
-                tempTask,
-                onSuccess = { firebaseTask ->
-                    TeacherClassStore.cacheTask(this, firebaseTask)
-                    runOnUiThread { showTaskSuccess(cls, firebaseTask) }
+            FirebaseManager.saveTeacherTask(
+                task = task,
+                onSuccess = {
+                    runOnUiThread {
+                        isUploading = false
+
+                        val updatedTasks = TeacherClassStore.tasks(this, code)
+                            .filterNot { it.id == task.id } + task
+
+                        TeacherClassStore.replaceTasksWithCloud(
+                            this,
+                            code,
+                            updatedTasks
+                        )
+
+                        if (old != null) {
+                            UiKit.toast(this, "Tugas berhasil diperbarui")
+                            finish()
+                        } else {
+                            showTaskSuccess(cls, task)
+                        }
+                    }
                 },
-                onFailure = { error ->
-                    runOnUiThread { UiKit.toast(this, "Gagal menyimpan ke server: $error") }
+                onFailure = { message ->
+                    runOnUiThread {
+                        isUploading = false
+                        UiKit.toast(this, message)
+                    }
                 }
             )
         } else {
-            if (selectedUri == null) {
-                UiKit.toast(this, "Pilih file materi terlebih dahulu.")
-                return
-            }
-            uploadMaterial(cls, title, body)
+            uploadMaterial(cls, title, body, selectedUri != null)
         }
     }
 
-    private fun uploadMaterial(cls: TeacherClass, title: String, description: String) {
+    private fun uploadMaterial(cls: TeacherClass, title: String, description: String, hasFile: Boolean) {
         if (isUploading) return
-
-        val uri = selectedUri ?: return
+        val number = TeacherClassStore.materials(this, code).size + 1
+        val uri = selectedUri
         val size = selectedFileSize
         val mimeType = selectedMimeType
         val name = fileName
-        val number = TeacherClassStore.materials(this, code).size + 1
 
         isUploading = true
-        UiKit.toast(this, "Mengunggah materi...")
-
+        UiKit.toast(this, "Menyimpan materi...")
         FirebaseAuthManager.getIdToken(
             onSuccess = { token ->
                 Thread {
                     try {
-                        val uploaded = MateriStorageApi.upload(
-                            this,
-                            uri,
-                            token,
-                            code,
-                            name,
-                            mimeType,
-                            size
-                        )
-
+                        val uploaded = if (hasFile && uri != null) {
+                            MateriStorageApi.upload(
+                                this,
+                                uri,
+                                token,
+                                code,
+                                name,
+                                mimeType,
+                                size
+                            )
+                        } else {
+                            MateriStorageApi.UploadResult("", "", "", 0)
+                        }
                         val saved = MateriStorageApi.saveMaterial(
                             token,
                             code,
@@ -439,7 +446,6 @@ class TambahKontenActivity : AppCompatActivity() {
                             description,
                             uploaded
                         )
-
                         runOnUiThread {
                             TeacherClassStore.addMaterial(
                                 this,
@@ -461,7 +467,7 @@ class TambahKontenActivity : AppCompatActivity() {
                             isUploading = false
                             UiKit.toast(
                                 this,
-                                error.message ?: "Gagal mengunggah materi."
+                                error.message ?: "Gagal menyimpan materi."
                             )
                         }
                     }

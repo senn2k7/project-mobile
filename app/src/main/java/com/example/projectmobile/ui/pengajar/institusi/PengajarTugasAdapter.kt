@@ -52,8 +52,8 @@ class PengajarTugasAdapter(
             val isBerlangsung = statusText == "Berlangsung"
 
             tvBadge.text = if (isBerlangsung) "Tugas Berlangsung" else "Tugas Selesai"
-            tvBadge.setTextColor(if (isBerlangsung) Color.parseColor("#1D5EFF") else Color.parseColor("#2E7D32"))
-            tvBadge.background = UiKit.rounded(itemView.context, if (isBerlangsung) Color.parseColor("#E8F2FF") else Color.parseColor("#E8F5E9"), 8)
+            tvBadge.setTextColor(if (isBerlangsung) Color.parseColor("#1D5EFF") else Color.parseColor("#1FAF6E"))
+            tvBadge.background = UiKit.rounded(itemView.context, if (isBerlangsung) Color.parseColor("#E8F0FF") else Color.parseColor("#E6F7EF"), 8)
 
             tvDeadline.text = FormatTanggal.formatLengkap(task.tenggat)
             tvSubmissions.text = "${task.jumlahMengumpulkan}/${task.totalPelajar} mengumpulkan"

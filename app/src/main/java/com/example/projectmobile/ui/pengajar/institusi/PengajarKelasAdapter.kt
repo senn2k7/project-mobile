@@ -57,7 +57,7 @@ class PengajarKelasAdapter(
             try {
                 iconContainer.background = UiKit.rounded(itemView.context, Color.parseColor(kelas.warna), 12)
             } catch (e: Exception) {
-                iconContainer.background = UiKit.rounded(itemView.context, Color.parseColor("#1D5EFF"), 12)
+                iconContainer.background = UiKit.rounded(itemView.context, Color.parseColor("#1D5EFF"), 14)
             }
 
             val iconRes = when (kelas.ikon) {

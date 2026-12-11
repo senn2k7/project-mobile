@@ -3,6 +3,8 @@ package com.example.projectmobile
 import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.android.gms.tasks.Tasks
 
 data class DiscussionMessage(
     val id: String,
@@ -10,7 +12,8 @@ data class DiscussionMessage(
     val role: String,
     val sender: String,
     val text: String,
-    val at: Long
+    val at: Long,
+    val senderUid: String = ""
 )
 
 /**
@@ -40,7 +43,8 @@ object DiscussionStore {
                         role = o.optString("role"),
                         sender = o.optString("sender"),
                         text = o.optString("text"),
-                        at = o.optLong("at")
+                        at = o.optLong("at"),
+                        senderUid = o.optString("senderUid")
                     )
                 )
             }
@@ -61,6 +65,7 @@ object DiscussionStore {
                     put("sender", m.sender)
                     put("text", m.text)
                     put("at", m.at)
+                    if (m.senderUid.isNotBlank()) put("senderUid", m.senderUid)
                 }
             )
         }
@@ -73,14 +78,44 @@ object DiscussionStore {
 
     fun count(ctx: Context, classCode: String): Int = read(ctx).count { it.classCode == classCode }
 
-    fun send(ctx: Context, classCode: String, role: String, mode: String, text: String): DiscussionMessage {
+    /**
+     * Gabungkan pesan dari cloud ke cache lokal.
+     * Pesan dengan id sama ditimpa; pesan lokal yang belum ada di cloud
+     * (belum terkirim atau gagal sinkron) tetap dipertahankan.
+     */
+    fun mergeClassMessages(ctx: Context, classCode: String, incoming: List<DiscussionMessage>) {
+        val others = read(ctx).filter { it.classCode != classCode }
+        val merged = LinkedHashMap<String, DiscussionMessage>()
+        read(ctx).filter { it.classCode == classCode }.forEach { merged[it.id] = it }
+        incoming.forEach { merged[it.id] = it }
+        write(ctx, others + merged.values.toList())
+    }
+
+    fun removeMessage(ctx: Context, classCode: String, messageId: String) {
+        val list = read(ctx)
+        val filtered = list.filter { !(it.classCode == classCode && it.id == messageId) }
+        write(ctx, filtered)
+    }
+
+    fun send(
+        ctx: Context,
+        classCode: String,
+        role: String,
+        mode: String,
+        text: String,
+        senderUid: String = "",
+        senderName: String = ""
+    ): DiscussionMessage {
         val clean = text.trim().take(MAX_LENGTH)
-        val name = ProfileStore.get(ctx, role, mode, ProfileStore.NAMA).ifBlank {
-            if (role == PilihPeranActivity.ROLE_PENGAJAR) "Pengajar" else "Pelajar"
+        val name = senderName.trim().ifBlank {
+            ProfileStore.get(ctx, role, mode, ProfileStore.NAMA).ifBlank {
+                if (role == PilihPeranActivity.ROLE_PENGAJAR) "Pengajar" else "Pelajar"
+            }
         }
         val list = read(ctx)
         val now = System.currentTimeMillis()
-        val m = DiscussionMessage("D$now", classCode, role, name, clean, now)
+        val suffix = if (senderUid.isBlank()) "" else "_${senderUid.take(8)}"
+        val m = DiscussionMessage("D$now$suffix", classCode, role, name, clean, now, senderUid)
         list.add(m)
         write(ctx, list)
         return m

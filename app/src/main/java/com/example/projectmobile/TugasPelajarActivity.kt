@@ -37,28 +37,38 @@ class TugasPelajarActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         setContentView(build())
-        loadTasks()
-    }
-
-    private fun loadTasks() {
-        // Sumber kelas yang diikuti harus berasal dari Firestore.
-        FirebaseManager.getJoinedTeacherClasses(
-            onSuccess = { classes ->
-                ClassStore.syncCloudJoined(this, classes)
-                TaskStore.refreshCloudTasks(
-                    this,
-                    onSuccess = { runOnUiThread { renderList() } },
-                    onFailure = { runOnUiThread { renderList() } }
-                )
+        renderList()
+        // Sinkronkan tugas + pengumpulan dari Firestore agar daftar tampil otomatis dari backend.
+        ClassStore.syncJoinedClassesWithMaterials(
+            this,
+            onComplete = {
+                if (isFinishing || isDestroyed) return@syncJoinedClassesWithMaterials
+                setContentView(build())
+                renderList()
             },
             onFailure = {
-                // Fallback: coba refresh tugas dari Firestore (jika keanggotaan cache masih valid)
-                // lalu tampilkan cache.
-                TaskStore.refreshCloudTasks(
-                    this,
-                    onSuccess = { runOnUiThread { renderList() } },
-                    onFailure = { runOnUiThread { renderList() } }
-                )
+                // Tampilan lama tetap dipertahankan bila sinkronisasi gagal.
+            }
+        )
+        // Sinkronkan pengumpulan + nilai dari cloud untuk pelajar mandiri.
+        syncSubmissionsFromCloud()
+    }
+
+    private fun syncSubmissionsFromCloud() {
+        FirebaseManager.getStudentSubmissionsForAllClasses(
+            onSuccess = { submissions ->
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    // Cache semua pengumpulan lokal dari cloud
+                    TaskStore.syncAllSubmissionsFromCloud(this, submissions)
+                    // Rebuild tampilan dengan status terbaru
+                    setContentView(build())
+                    renderList()
+                }
+            },
+            onFailure = { error ->
+                android.util.Log.w("TugasPelajar", "Gagal sinkronkan pengumpulan dari cloud: $error")
+                // Tampilan lokal tetap dipertahankan
             }
         )
     }

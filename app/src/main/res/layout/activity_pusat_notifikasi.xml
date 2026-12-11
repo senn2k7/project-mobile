@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/rootPusatNotifikasi" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:background="#F5FAFF">
+    <LinearLayout android:id="@+id/topBar" android:layout_width="match_parent" android:layout_height="56dp" android:gravity="center_vertical" android:paddingHorizontal="16dp">
+        <ImageButton android:id="@+id/btnBack" android:layout_width="40dp" android:layout_height="40dp" android:background="?attr/selectableItemBackgroundBorderless" android:src="@drawable/ic_back" android:tint="#19365F" android:contentDescription="Kembali" />
+        <TextView android:id="@+id/tvTitle" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Notifikasi" android:textColor="#19365F" android:textSize="20sp" android:textStyle="bold" android:paddingStart="8dp" />
+        <TextView android:id="@+id/tvTandaiSemua" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Tandai semua dibaca" android:textColor="#1D5EFF" android:textSize="12sp" android:textStyle="bold" android:padding="8dp" />
+        <ImageButton android:id="@+id/btnPengaturan" android:layout_width="40dp" android:layout_height="40dp" android:background="?attr/selectableItemBackgroundBorderless" android:src="@drawable/ic_settings" android:tint="#19365F" android:contentDescription="Pengaturan notifikasi" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/chipRow" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:paddingHorizontal="20dp" android:paddingVertical="8dp">
+        <TextView android:id="@+id/chipSemua" android:layout_width="wrap_content" android:layout_height="36dp" android:gravity="center" android:paddingHorizontal="16dp" android:text="Semua" android:textSize="12sp" android:background="@drawable/bg_notif_chip_selected" />
+        <TextView android:id="@+id/chipBelumDibaca" android:layout_width="wrap_content" android:layout_height="36dp" android:layout_marginStart="8dp" android:gravity="center" android:paddingHorizontal="16dp" android:text="Belum Dibaca" android:textSize="12sp" android:background="@drawable/bg_notif_chip_unselected" />
+    </LinearLayout>
+    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+        <androidx.recyclerview.widget.RecyclerView android:id="@+id/rvNotifikasi" android:layout_width="match_parent" android:layout_height="match_parent" android:paddingHorizontal="20dp" android:paddingTop="8dp" android:clipToPadding="false" />
+        <LinearLayout android:id="@+id/layoutEmpty" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:orientation="vertical" android:padding="32dp" android:visibility="gone">
+            <ImageView android:id="@+id/ivEmptyIcon" android:layout_width="64dp" android:layout_height="64dp" android:padding="18dp" android:src="@drawable/ic_bell" android:tint="#1D5EFF" android:background="@drawable/bg_notif_empty_circle" android:contentDescription="" />
+            <TextView android:id="@+id/tvEmptyTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:text="Belum ada notifikasi" android:textColor="#19365F" android:textSize="17sp" android:textStyle="bold" />
+            <TextView android:id="@+id/tvEmptySubtitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:gravity="center" android:text="Informasi tugas, materi, dan aktivitas kelas akan muncul di sini" android:textColor="#7186A5" android:textSize="13sp" />
+        </LinearLayout>
+    </FrameLayout>
+</LinearLayout>

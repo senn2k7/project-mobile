@@ -40,12 +40,13 @@ class NotifikasiActivity : AppCompatActivity() {
         val allOn = prefs.getBoolean("all", true)
         val (masterRow, masterSwitch) = UiKit.toggleRow(this, R.drawable.ic_bell, "Semua notifikasi", allOn) { checked ->
             if (bulkUpdate) return@toggleRow
-            prefs.edit().putBoolean("all", checked).apply()
             bulkUpdate = true
+            val editor = prefs.edit().putBoolean("all", checked)
             for ((key, sw) in switches) {
                 sw.isChecked = checked
-                prefs.edit().putBoolean(key, checked).apply()
+                editor.putBoolean(key, checked)
             }
+            editor.apply()
             bulkUpdate = false
         }
         content.addView(masterRow)
@@ -54,7 +55,7 @@ class NotifikasiActivity : AppCompatActivity() {
             "Akademik" to listOf(
                 Pref("pengumuman", R.drawable.ic_bell, "Pengumuman kelas"),
                 Pref("jadwal", R.drawable.ic_calendar, "Jadwal pembelajaran"),
-                Pref("presensi", R.drawable.ic_assignment_check, "Presensi kelas", false)
+                Pref("presensi", R.drawable.ic_assignment_check, "Presensi kelas")
             ),
             "Tugas" to listOf(
                 Pref("tugas_baru", R.drawable.ic_description, "Tugas baru"),
@@ -74,21 +75,35 @@ class NotifikasiActivity : AppCompatActivity() {
             )
             for (p in items) {
                 val (row, sw) = UiKit.toggleRow(this, p.icon, p.title, prefs.getBoolean(p.key, p.default)) { checked ->
+                    if (bulkUpdate) return@toggleRow
                     prefs.edit().putBoolean(p.key, checked).apply()
-                    if (!bulkUpdate && !checked && masterSwitch.isChecked) {
-                        // Satu saja dimatikan: saklar utama ikut mati tanpa mengubah yang lain.
-                        bulkUpdate = true
-                        masterSwitch.isChecked = false
-                        prefs.edit().putBoolean("all", false).apply()
-                        bulkUpdate = false
+                    val allCategoriesEnabled = CATEGORY_KEYS.all { key ->
+                        switches[key]?.isChecked ?: prefs.getBoolean(key, true)
                     }
+                    bulkUpdate = true
+                    masterSwitch.isChecked = allCategoriesEnabled
+                    prefs.edit().putBoolean("all", allCategoriesEnabled).apply()
+                    bulkUpdate = false
                 }
                 switches[p.key] = sw
                 content.addView(row)
             }
         }
 
+        // Saklar utama adalah ringkasan status kedelapan kategori saat halaman dibuka.
+        val allCategoriesEnabled = CATEGORY_KEYS.all { key ->
+            switches[key]?.isChecked ?: prefs.getBoolean(key, true)
+        }
+        bulkUpdate = true
+        masterSwitch.isChecked = allCategoriesEnabled
+        prefs.edit().putBoolean("all", allCategoriesEnabled).apply()
+        bulkUpdate = false
+
         root.addView(scroll, UiKit.scrollParams())
         return root
+    }
+
+    companion object {
+        private val CATEGORY_KEYS = listOf("pengumuman", "jadwal", "presensi", "tugas_baru", "deadline", "nilai", "update", "akun")
     }
 }

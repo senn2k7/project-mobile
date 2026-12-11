@@ -12,6 +12,7 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import androidx.appcompat.app.AppCompatActivity
+import com.google.firebase.firestore.ListenerRegistration
 
 /** Menu bawah "Tugas" untuk pengajar mode mandiri: semua tugas dari semua kelas buatannya. */
 class TugasMandiriPengajarActivity : AppCompatActivity() {
@@ -23,7 +24,17 @@ class TugasMandiriPengajarActivity : AppCompatActivity() {
     private var sortMode = SORT_TENGGAT_DEKAT
     private var listBox: LinearLayout? = null
 
+    private var cloudClassTasks: List<Pair<TeacherClass, List<TeacherTask>>>? = null
+    private var taskListener: ListenerRegistration? = null
+    private var fetchRetry = 0
+    private val fetchHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val submissionStats = mutableMapOf<String, SubmissionStats>()
+    private var statsGeneration = 0
+
     private data class Item(val task: TeacherTask, val cls: TeacherClass)
+    private data class SubmissionStats(val submitted: Int, val needsGrading: Int)
+
+    private fun statsKey(classCode: String, taskId: String) = "${classCode.trim().uppercase()}/$taskId"
 
     override fun finish() {
         super.finish()
@@ -48,51 +59,132 @@ class TugasMandiriPengajarActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         setContentView(build())
-        
-        // Trigger migrasi tugas lama ke server
-        FirebaseManager.migrateLocalTasks(this) { report ->
-            if (report.created > 0) {
-                runOnUiThread { UiKit.toast(this, "${report.created} tugas lama berhasil disinkronkan ke server.") }
-            }
-            // Refresh dari Firestore setelah migrasi selesai (atau jika tidak ada yang dimigrasi)
-            refreshTeacherTasks()
-        }
+        startTaskFetch()
     }
 
-    private fun refreshTeacherTasks() {
-        val codes = TeacherClassStore.all(this)
-            .map { it.code.trim().uppercase() }
-            .filter { it.isNotBlank() }
-            .distinct()
-        if (codes.isEmpty()) {
-            renderList()
+    private fun startTaskFetch() {
+        val uid = FirebaseAuthManager.currentUser?.uid
+        if (uid.isNullOrBlank()) {
+            if (fetchRetry < 3) {
+                fetchRetry++
+                fetchHandler.postDelayed({ startTaskFetch() }, 1500)
+            } else {
+                UiKit.toast(this, "Sesi belum valid, harap login ulang")
+            }
             return
         }
+        fetchRetry = 0
+        taskListener?.remove()
 
-        var remaining = codes.size
-        fun oneDone() {
-            remaining -= 1
-            if (remaining <= 0) runOnUiThread { renderList() }
-        }
+        taskListener = FirebaseManager.listenTeacherTasksForCurrentUser(
+            onUpdate = { classTasks ->
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
 
-        for (code in codes) {
-            FirebaseManager.getTeacherTasks(
-                code,
-                onSuccess = { tasks ->
-                    TeacherClassStore.replaceTasksWithCloud(this, code, tasks)
-                    oneDone()
-                },
-                onFailure = { oneDone() }
-            )
-        }
+                    cloudClassTasks = classTasks
+                    TeacherClassStore.replaceWithCloud(
+                        this,
+                        classTasks.map { it.first }
+                    )
+                    classTasks.forEach { (teacherClass, tasks) ->
+                        TeacherClassStore.replaceTasksWithCloud(
+                            this,
+                            teacherClass.code,
+                            tasks
+                        )
+                    }
+                    setContentView(build())
+                    refreshSubmissionStats(classTasks)
+                }
+            },
+            onFailure = { message ->
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    FirebaseManager.getTeacherTasksForCurrentUser(
+                        onSuccess = { classTasks ->
+                            runOnUiThread {
+                                if (isFinishing || isDestroyed) return@runOnUiThread
+                                cloudClassTasks = classTasks
+                                TeacherClassStore.replaceWithCloud(
+                                    this,
+                                    classTasks.map { it.first }
+                                )
+                                classTasks.forEach { (teacherClass, tasks) ->
+                                    TeacherClassStore.replaceTasksWithCloud(
+                                        this,
+                                        teacherClass.code,
+                                        tasks
+                                    )
+                                }
+                                setContentView(build())
+                                refreshSubmissionStats(classTasks)
+                            }
+                        },
+                        onFailure = { err ->
+                            runOnUiThread {
+                                if (isFinishing || isDestroyed) return@runOnUiThread
+                                UiKit.toast(
+                                    this,
+                                    "Gagal memuat tugas dari server: $err"
+                                )
+                            }
+                        }
+                    )
+                }
+            }
+        )
     }
 
-    private fun allItems(): List<Item> =
-        TeacherClassStore.all(this).flatMap { c -> TeacherClassStore.tasks(this, c.code).map { Item(it, c) } }
+    override fun onPause() {
+        taskListener?.remove()
+        taskListener = null
+        super.onPause()
+    }
 
-    private fun needsGrading(item: Item): Boolean {
-        val sub = TaskStore.submission(this, item.task.id)
-        return sub != null && sub.score == null
+    private fun allItems(): List<Item> {
+        cloudClassTasks?.let { classTasks ->
+            return classTasks.flatMap { (cls, tasks) -> tasks.map { Item(it, cls) } }
+        }
+        return TeacherClassStore.all(this).flatMap { c -> TeacherClassStore.tasks(this, c.code).map { Item(it, c) } }
+    }
+
+    private fun needsGrading(item: Item): Boolean =
+        (submissionStats[statsKey(item.cls.code, item.task.id)]?.needsGrading ?: 0) > 0
+
+    /** Ringkasan pengumpulan pada daftar tugas pengajar selalu dihitung dari Firestore. */
+    private fun refreshSubmissionStats(classTasks: List<Pair<TeacherClass, List<TeacherTask>>>) {
+        val generation = ++statsGeneration
+        val items = classTasks.flatMap { (cls, tasks) -> tasks.map { Item(it, cls) } }
+        if (items.isEmpty()) {
+            submissionStats.clear()
+            setContentView(build())
+            return
+        }
+        val remaining = java.util.concurrent.atomic.AtomicInteger(items.size)
+        items.forEach { item ->
+            FirebaseManager.getTaskSubmissions(
+                item.cls.code,
+                item.task.id,
+                onSuccess = { submissions ->
+                    runOnUiThread {
+                        if (generation != statsGeneration || isFinishing || isDestroyed) return@runOnUiThread
+                        submissionStats[statsKey(item.cls.code, item.task.id)] = SubmissionStats(
+                            submitted = submissions.size,
+                            needsGrading = submissions.count { it.score == null }
+                        )
+                        if (remaining.decrementAndGet() == 0) setContentView(build())
+                    }
+                },
+                onFailure = { error ->
+                    android.util.Log.w("TugasMandiriPengajar", "Gagal mengambil statistik ${item.task.id}: $error")
+                    runOnUiThread {
+                        if (generation != statsGeneration || isFinishing || isDestroyed) return@runOnUiThread
+                        submissionStats[statsKey(item.cls.code, item.task.id)] = SubmissionStats(0, 0)
+                        if (remaining.decrementAndGet() == 0) setContentView(build())
+                    }
+                }
+            )
+        }
     }
 
     private fun build(): View {
@@ -323,8 +415,9 @@ class TugasMandiriPengajarActivity : AppCompatActivity() {
         val t = item.task
         val active = t.deadlineMillis >= now
         val (sisa, urgent) = remaining(t.deadlineMillis, now)
-        val sub = TaskStore.submission(this, t.id)
-        val submitted = if (sub != null) 1 else 0
+        val taskStats = submissionStats[statsKey(item.cls.code, t.id)]
+        val submitted = taskStats?.submitted ?: 0
+        val pendingGrade = taskStats?.needsGrading ?: 0
         val peserta = TeacherClassStore.participantCount(this, item.cls.code)
 
         val card = UiKit.card(this).apply {
@@ -406,7 +499,7 @@ class TugasMandiriPengajarActivity : AppCompatActivity() {
             gravity = Gravity.CENTER_VERTICAL
         }
         subRow.addView(UiKit.tv(this, "Pengumpulan", 12f, UiKit.MUTED), UiKit.params(this, 0, UiKit.WRAP, weight = 1f))
-        if (sub != null && sub.score == null) {
+        if (pendingGrade > 0) {
             subRow.addView(
                 ClassUi.chip(this, "Perlu dinilai", Color.rgb(230, 110, 0), Color.rgb(255, 241, 224)),
                 UiKit.params(this, UiKit.WRAP, UiKit.WRAP, end = 8)

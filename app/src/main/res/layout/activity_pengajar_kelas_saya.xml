@@ -86,7 +86,7 @@
             android:layout_width="48dp"
             android:layout_height="48dp"
             android:layout_marginStart="12dp"
-            android:background="@drawable/bg_card_white"
+            android:background="@drawable/bg_pengajar_button_outline"
             android:contentDescription="@string/app_name"
             android:padding="12dp"
             android:src="@drawable/ic_filter"

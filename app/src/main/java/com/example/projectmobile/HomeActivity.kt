@@ -19,6 +19,8 @@ class HomeActivity : AppCompatActivity() {
     private var studentMandiriSyncGen = 0
     private var studentMandiriSyncing = false
     private var studentMandiriActiveCountTv: TextView? = null
+    private var studentMandiriTaskCountTv: TextView? = null
+    private var studentMandiriQuizCountTv: TextView? = null
     private var studentMandiriSeeAllChip: View? = null
     private var studentMandiriSyncStatusTv: TextView? = null
     private var studentMandiriClassesContainer: LinearLayout? = null
@@ -110,11 +112,75 @@ class HomeActivity : AppCompatActivity() {
                         if (isFinishing || isDestroyed) return@runOnUiThread
 
                         TeacherClassStore.replaceWithCloud(this, classes)
-                        setContentView(createDashboard(role, mode))
+
+                        // Sinkronkan tugas, materi, dan kuis untuk setiap kelas agar dashboard langsung terupdate
+                        val totalTasks = classes.size * 3
+                        val done = java.util.concurrent.atomic.AtomicInteger(0)
+                        fun onOneDone() {
+                            if (done.incrementAndGet() >= totalTasks) {
+                                if (!isFinishing && !isDestroyed) {
+                                    runOnUiThread { setContentView(createDashboard(role, mode)) }
+                                }
+                            }
+                        }
+                        if (totalTasks == 0) {
+                            runOnUiThread { setContentView(createDashboard(role, mode)) }
+                        }
+                        for (c in classes) {
+                            FirebaseManager.getClassTasks(
+                                classCode = c.code,
+                                onSuccess = { tasks ->
+                                    if (!isFinishing && !isDestroyed) {
+                                        TeacherClassStore.replaceTasksWithCloud(this, c.code, tasks)
+                                    }
+                                    onOneDone()
+                                },
+                                onFailure = { onOneDone() }
+                            )
+                            FirebaseManager.getClassMaterials(
+                                classCode = c.code,
+                                onSuccess = { meetings ->
+                                    if (!isFinishing && !isDestroyed) {
+                                        val materials = meetings.map { m ->
+                                            TeacherMaterial(
+                                                id = if (m.materialId.isNotBlank()) m.materialId else "M${System.currentTimeMillis()}${m.number}",
+                                                classCode = c.code,
+                                                title = m.title,
+                                                description = m.description,
+                                                fileName = m.fileName,
+                                                createdAt = try { java.text.SimpleDateFormat("dd MMM yyyy").parse(m.date).time } catch (_: Exception) { System.currentTimeMillis() },
+                                                meeting = m.number,
+                                                filePath = m.filePath,
+                                                mimeType = m.mimeType,
+                                                fileSize = m.fileSize
+                                            )
+                                        }
+                                        TeacherClassStore.replaceMaterialsWithCloud(this, c.code, materials)
+                                    }
+                                    onOneDone()
+                                },
+                                onFailure = { onOneDone() }
+                            )
+                            FirebaseManager.getTeacherQuizzesForClass(
+                                classCode = c.code,
+                                onSuccess = { quizzes ->
+                                    if (!isFinishing && !isDestroyed) {
+                                        QuizStore.replaceQuizzesWithCloud(this, c.code, quizzes)
+                                    }
+                                    onOneDone()
+                                },
+                                onFailure = { onOneDone() }
+                            )
+                        }
                     }
                 },
                 onFailure = {
                     // Cache lokal tetap digunakan jika koneksi gagal.
+                    runOnUiThread {
+                        if (!isFinishing && !isDestroyed) {
+                            setContentView(createDashboard(role, mode))
+                        }
+                    }
                 }
             )
         }
@@ -510,7 +576,7 @@ class HomeActivity : AppCompatActivity() {
         bellView.isFocusable = true
         bellView.elevation = dp(2).toFloat()
         bellView.setOnClickListener {
-            startActivity(Intent(this, NotifikasiActivity::class.java))
+            UiKit.open(this, PusatNotifikasiActivity::class.java, role, mode)
         }
         applyRipple(bellView, 22, Color.argb(40, 29, 94, 255))
         headerLayout.addView(bellView, LinearLayout.LayoutParams(dp(44), dp(44)))
@@ -1362,7 +1428,7 @@ class HomeActivity : AppCompatActivity() {
         bell.isClickable = true
         bell.isFocusable = true
         bell.elevation = dp(2).toFloat()
-        bell.setOnClickListener { UiKit.open(this, NotifikasiActivity::class.java, role, mode) }
+        bell.setOnClickListener { UiKit.open(this, PusatNotifikasiActivity::class.java, role, mode) }
         applyRipple(bell, 22, Color.argb(40, 29, 94, 255))
         header.addView(bell, LinearLayout.LayoutParams(dp(44), dp(44)))
         content.addView(header)
@@ -1420,16 +1486,14 @@ class HomeActivity : AppCompatActivity() {
         )
         studentMandiriActiveCountTv = (activeClassTile as? LinearLayout)?.getChildAt(1) as? TextView
         statsRow.addView(activeClassTile, tileParams(false))
-        statsRow.addView(
-            createTeacherStatTile(R.drawable.ic_description, Color.rgb(245, 124, 0), Color.rgb(255, 241, 224),
-                "${TaskStore.pendingCount(this)}", "Tugas"),
-            tileParams(false)
-        )
-        statsRow.addView(
-            createTeacherStatTile(R.drawable.ic_assignment_check, Color.rgb(124, 77, 230), Color.rgb(243, 237, 255),
-                "${QuizStore.pendingCount(this)}", "Kuis"),
-            tileParams(true)
-        )
+        val taskTile = createTeacherStatTile(R.drawable.ic_description, Color.rgb(245, 124, 0), Color.rgb(255, 241, 224),
+            "${TaskStore.pendingCount(this)}", "Tugas")
+        studentMandiriTaskCountTv = (taskTile as? LinearLayout)?.getChildAt(1) as? TextView
+        statsRow.addView(taskTile, tileParams(false))
+        val quizTile = createTeacherStatTile(R.drawable.ic_assignment_check, Color.rgb(124, 77, 230), Color.rgb(243, 237, 255),
+            "${QuizStore.pendingCount(this)}", "Kuis")
+        studentMandiriQuizCountTv = (quizTile as? LinearLayout)?.getChildAt(1) as? TextView
+        statsRow.addView(quizTile, tileParams(true))
         content.addView(statsRow, top(20))
 
         // ---------------- 4. Kelas Saya (tanpa tombol Gabung di bawah judul) ----------------
@@ -1542,6 +1606,8 @@ class HomeActivity : AppCompatActivity() {
         val hasClasses = joinedClasses.isNotEmpty()
 
         studentMandiriActiveCountTv?.text = "${joinedClasses.size}"
+        studentMandiriTaskCountTv?.text = "${TaskStore.pendingCount(this)}"
+        studentMandiriQuizCountTv?.text = "${QuizStore.pendingCount(this)}"
         studentMandiriSeeAllChip?.visibility = if (hasClasses) View.VISIBLE else View.GONE
         studentMandiriSyncStatusTv?.visibility = if (studentMandiriSyncing) View.VISIBLE else View.GONE
 

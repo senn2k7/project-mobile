@@ -270,23 +270,46 @@ object ClassStore {
                     return@getJoinedTeacherClasses
                 }
 
-                val remaining = AtomicInteger(classes.size)
+                val remaining = AtomicInteger(classes.size * 2)
                 for (info in classes) {
-                    FirebaseManager.getClassMaterials(
-                        classCode = info.code,
-                        onSuccess = { meetings ->
-                            syncCloudMeetings(appCtx, info.code, meetings)
-                            if (remaining.decrementAndGet() == 0) {
-                                onComplete(classes)
-                            }
-                        },
-                        onFailure = {
-                            // Pertahankan cache lokal kelas ini jika pemuatan materi gagal.
-                            if (remaining.decrementAndGet() == 0) {
-                                onComplete(classes)
-                            }
-                        }
-                    )
+                val finishOne = {
+                if (remaining.decrementAndGet() == 0) onComplete(classes)
+                }
+                val loadTasks = {
+                FirebaseManager.getClassTasks(
+                classCode = info.code,
+                onSuccess = { tasks ->
+                TaskStore.syncCloudTasks(appCtx, info.code, tasks)
+                finishOne()
+                },
+                onFailure = { finishOne() }
+                )
+                Unit
+                }
+                val loadQuizzes = {
+                FirebaseManager.getClassQuizzes(
+                classCode = info.code,
+                onSuccess = { quizzes ->
+                QuizStore.replaceQuizzesWithCloud(appCtx, info.code, quizzes)
+                finishOne()
+                },
+                onFailure = { finishOne() }
+                )
+                Unit
+                }
+                FirebaseManager.getClassMaterials(
+                classCode = info.code,
+                onSuccess = { meetings ->
+                syncCloudMeetings(appCtx, info.code, meetings)
+                loadTasks()
+                loadQuizzes()
+                },
+                onFailure = {
+                // Pertahankan cache lokal kelas ini jika pemuatan materi gagal.
+                loadTasks()
+                loadQuizzes()
+                }
+                )
                 }
             },
             onFailure = { message ->
@@ -304,6 +327,7 @@ object ClassStore {
         sp(ctx).edit().putStringSet(KEY_JOINED, set).apply()
         JoinedClassStore.remove(ctx, normalizedCode)
         clearCloudMeetings(ctx, normalizedCode)
+        TaskStore.clearCloudTasks(ctx, normalizedCode)
     }
 
     /** Kelas yang ditampilkan sesuai mode pembelajaran. */

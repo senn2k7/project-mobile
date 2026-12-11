@@ -59,6 +59,18 @@ class KelolaKelasActivity : AppCompatActivity() {
 
                     TeacherClassStore.replaceWithCloud(this, classes)
 
+                    // Sinkronkan kuis untuk kelas ini agar langsung terupdate
+                    FirebaseManager.getTeacherQuizzesForClass(
+                        classCode = code,
+                        onSuccess = { quizzes ->
+                            runOnUiThread {
+                                if (requestId != cloudLoadRequest || isFinishing || isDestroyed) return@runOnUiThread
+                                QuizStore.replaceQuizzesWithCloud(this, code, quizzes)
+                            }
+                        },
+                        onFailure = {}
+                    )
+
                     val cloudClass = classes.firstOrNull {
                         it.code.equals(code, ignoreCase = true)
                     }
@@ -82,6 +94,32 @@ class KelolaKelasActivity : AppCompatActivity() {
                                     code,
                                     materials
                                 )
+
+                                FirebaseManager.getClassTasks(
+                                    classCode = code,
+                                    onSuccess = { tasks ->
+                                        runOnUiThread {
+                                            if (requestId != cloudLoadRequest || isFinishing || isDestroyed) {
+                                                return@runOnUiThread
+                                            }
+                                            TeacherClassStore.replaceTasksWithCloud(this, code, tasks)
+                                            render()
+                                        }
+                                    },
+                                    onFailure = { message ->
+                                        runOnUiThread {
+                                            if (requestId != cloudLoadRequest || isFinishing || isDestroyed) {
+                                                return@runOnUiThread
+                                            }
+                                            render()
+                                            UiKit.toast(
+                                                this,
+                                                "Tugas belum dapat diperbarui dari server: $message"
+                                            )
+                                        }
+                                    }
+                                )
+
                                 render()
                             }
                         },
@@ -536,7 +574,12 @@ class KelolaKelasActivity : AppCompatActivity() {
     }
 
     /** Menu titik tiga pada kartu konten; hapus dipilih lewat bottom sheet, lalu dikonfirmasi. */
-    private fun moreMenu(kind: String, title: String, onDelete: () -> Unit): View =
+    private fun moreMenu(
+        kind: String,
+        title: String,
+        renderAfterDelete: Boolean = true,
+        onDelete: () -> Unit
+    ): View =
         ImageView(this).apply {
             setImageResource(R.drawable.ic_more_vert)
             setColorFilter(UiKit.MUTED)
@@ -549,8 +592,12 @@ class KelolaKelasActivity : AppCompatActivity() {
                     this@KelolaKelasActivity,
                     title,
                     listOf(
-                        ClassActionSheet.Row(R.drawable.ic_delete, "Hapus ${kind.replaceFirstChar { it.uppercase() }}", danger = true) {
-                            confirmDelete(kind, title, onDelete)
+                        ClassActionSheet.Row(
+                            R.drawable.ic_delete,
+                            "Hapus ${kind.replaceFirstChar { it.uppercase() }}",
+                            danger = true
+                        ) {
+                            confirmDelete(kind, title, renderAfterDelete, onDelete)
                         }
                     )
                 )
@@ -558,14 +605,19 @@ class KelolaKelasActivity : AppCompatActivity() {
             layoutParams = LinearLayout.LayoutParams(px(36), px(36))
         }
 
-    private fun confirmDelete(kind: String, title: String, action: () -> Unit) {
+    private fun confirmDelete(
+        kind: String,
+        title: String,
+        renderAfterAction: Boolean,
+        action: () -> Unit
+    ) {
         AlertDialog.Builder(this)
             .setTitle("Hapus $kind?")
             .setMessage("\"$title\" akan dihapus dari kelas.")
             .setNegativeButton("Batal", null)
             .setPositiveButton("Hapus") { _, _ ->
                 action()
-                render()
+                if (renderAfterAction) render()
             }
             .show()
     }
@@ -626,6 +678,7 @@ class KelolaKelasActivity : AppCompatActivity() {
             setOnClickListener {
                 val next = UiKit.withProfile(Intent(this@KelolaKelasActivity, HasilKuisPengajarActivity::class.java), role, mode)
                 next.putExtra(HasilKuisPengajarActivity.EXTRA_QUIZ_ID, z.id)
+                next.putExtra(HasilKuisPengajarActivity.EXTRA_CLASS_CODE, z.classCode)
                 startActivity(next)
             }
         }
@@ -637,11 +690,33 @@ class KelolaKelasActivity : AppCompatActivity() {
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         col.addView(UiKit.tv(this, z.title, 15f, UiKit.NAVY, true))
         col.addView(
-            UiKit.tv(this, "${z.questions.size} soal  •  ${z.durationMin} menit  •  Min. ${z.passScore}", 12f, UiKit.MUTED),
+            UiKit.tv(this, "${z.questions.size} soal  •  ${z.durationMin} menit", 12f, UiKit.MUTED),
             UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 3)
         )
         head.addView(col, UiKit.params(this, 0, UiKit.WRAP, start = 12, weight = 1f))
-        head.addView(moreMenu("kuis", z.title) { QuizStore.delete(this, z.id) })
+        head.addView(
+            moreMenu("kuis", z.title, renderAfterDelete = false) {
+                FirebaseManager.deleteTeacherQuiz(
+                    classCode = code,
+                    quizId = z.id,
+                    onSuccess = {
+                        runOnUiThread {
+                            if (isFinishing || isDestroyed) return@runOnUiThread
+                            QuizStore.delete(this, z.id)
+                            UiKit.toast(this, "Kuis berhasil dihapus.")
+                            render()
+                        }
+                    },
+                    onFailure = { message ->
+                        runOnUiThread {
+                            if (!isFinishing && !isDestroyed) {
+                                UiKit.toast(this, message)
+                            }
+                        }
+                    }
+                )
+            }
+        )
         card.addView(head)
         card.addView(
             UiKit.tv(
@@ -682,23 +757,30 @@ class KelolaKelasActivity : AppCompatActivity() {
             UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 3)
         )
         head.addView(col, UiKit.params(this, 0, UiKit.WRAP, start = 12, weight = 1f))
-        head.addView(moreMenu("tugas", t.title) {
-            FirebaseManager.deleteTeacherTask(
-                t.classCode,
-                t.id,
-                onSuccess = {
-                    TeacherClassStore.deleteTask(this, t.id)
-                    runOnUiThread {
-                        UiKit.toast(this, "Tugas berhasil dihapus")
-                        finish()
-                        startActivity(intent)
+        head.addView(
+            moreMenu("tugas", t.title, renderAfterDelete = false) {
+                FirebaseManager.deleteTeacherTask(
+                    classCode = code,
+                    taskId = t.id,
+                    onSuccess = {
+                        runOnUiThread {
+                            if (isFinishing || isDestroyed) return@runOnUiThread
+
+                            TeacherClassStore.deleteTask(this, t.id)
+                            UiKit.toast(this, "Tugas berhasil dihapus.")
+                            render()
+                        }
+                    },
+                    onFailure = { message ->
+                        runOnUiThread {
+                            if (!isFinishing && !isDestroyed) {
+                                UiKit.toast(this, message)
+                            }
+                        }
                     }
-                },
-                onFailure = { error ->
-                    runOnUiThread { UiKit.toast(this, "Gagal menghapus tugas: ${error ?: "Error"}") }
-                }
-            )
-        })
+                )
+            }
+        )
         card.addView(head)
         if (t.instructions.isNotBlank()) {
             card.addView(

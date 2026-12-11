@@ -1,4 +1,10 @@
 <resources>
+    <string name="notif_title">Notifikasi</string>
+    <string name="notif_mark_all_read">Tandai semua dibaca</string>
+    <string name="notif_filter_all">Semua</string>
+    <string name="notif_filter_unread">Belum Dibaca</string>
+    <string name="notif_empty_title">Belum ada notifikasi</string>
+    <string name="notif_empty_subtitle">Informasi tugas, materi, dan aktivitas kelas akan muncul di sini</string>
     <string name="app_name">TemanStudi</string>
     <string name="halo_sapaan">Halo, %s! 👋</string>
     <string name="pertemuan_format">Pertemuan %d</string>

@@ -65,7 +65,7 @@
                 android:layout_height="wrap_content"
                 app:cardBackgroundColor="@color/white"
                 app:cardCornerRadius="16dp"
-                app:cardElevation="1dp"
+                app:cardElevation="0dp"
                 app:strokeColor="#DCE7F4"
                 app:strokeWidth="1dp">
 
@@ -150,7 +150,7 @@
                 android:layout_marginTop="12dp"
                 app:cardBackgroundColor="@color/white"
                 app:cardCornerRadius="16dp"
-                app:cardElevation="1dp"
+                app:cardElevation="0dp"
                 app:strokeColor="#DCE7F4"
                 app:strokeWidth="1dp">
 
@@ -224,7 +224,7 @@
                 android:layout_marginTop="12dp"
                 app:cardBackgroundColor="@color/white"
                 app:cardCornerRadius="16dp"
-                app:cardElevation="1dp"
+                app:cardElevation="0dp"
                 app:strokeColor="#DCE7F4"
                 app:strokeWidth="1dp">
 
@@ -270,7 +270,7 @@
                 android:layout_marginTop="12dp"
                 app:cardBackgroundColor="@color/white"
                 app:cardCornerRadius="16dp"
-                app:cardElevation="1dp"
+                app:cardElevation="0dp"
                 app:strokeColor="#DCE7F4"
                 app:strokeWidth="1dp">
 
@@ -310,7 +310,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="Mengumpulkan"
-                                android:textColor="#2E7D32"
+                                android:textColor="#1FAF6E"
                                 android:textSize="12sp"
                                 android:textStyle="bold" />
 
@@ -321,7 +321,7 @@
                                 android:layout_marginTop="4dp"
                                 android:fontFamily="sans-serif-medium"
                                 android:text="18"
-                                android:textColor="#2E7D32"
+                                android:textColor="#1FAF6E"
                                 android:textSize="24sp"
                                 android:textStyle="bold"
                                 tools:text="18" />
@@ -341,7 +341,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="Belum Mengumpulkan"
-                                android:textColor="#C62828"
+                                android:textColor="#FF4D6A"
                                 android:textSize="12sp"
                                 android:textStyle="bold" />
 
@@ -352,7 +352,7 @@
                                 android:layout_marginTop="4dp"
                                 android:fontFamily="sans-serif-medium"
                                 android:text="7"
-                                android:textColor="#C62828"
+                                android:textColor="#FF4D6A"
                                 android:textSize="24sp"
                                 android:textStyle="bold"
                                 tools:text="7" />
@@ -379,7 +379,7 @@
             android:id="@+id/btnLihatPengumpulan"
             android:layout_width="match_parent"
             android:layout_height="48dp"
-            android:background="@drawable/bg_tab_selected"
+            android:background="@drawable/bg_pengajar_button_primary"
             android:fontFamily="sans-serif-medium"
             android:gravity="center"
             android:text="Lihat Pengumpulan"
@@ -392,7 +392,7 @@
             android:layout_width="match_parent"
             android:layout_height="48dp"
             android:layout_marginTop="8dp"
-            android:background="@drawable/bg_card_white"
+            android:background="@drawable/bg_pengajar_button_outline"
             android:fontFamily="sans-serif-medium"
             android:gravity="center"
             android:text="Edit Tugas"

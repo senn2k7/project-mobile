@@ -21,7 +21,14 @@ object MateriStorageApi {
         val fileName: String,
         val mimeType: String,
         val fileSize: Long
-    )
+    ) {
+        init {
+            require(fileSize >= 0) { "Ukuran file tidak boleh negatif." }
+            if (fileSize > 0) {
+                require(fileSize in 1..MAX_FILE_SIZE) { "Ukuran file harus antara 1 byte dan 50 MB." }
+            }
+        }
+    }
 
     data class SaveResult(
         val materialId: String
@@ -79,7 +86,8 @@ object MateriStorageApi {
         classCode: String,
         fileName: String,
         mimeType: String,
-        fileSize: Long
+        fileSize: Long,
+        taskId: String? = null
     ): UploadResult {
         require(token.isNotBlank()) { "Sesi login tidak valid." }
         require(fileSize in 1..MAX_FILE_SIZE) {
@@ -91,6 +99,9 @@ object MateriStorageApi {
 
         val conn = connection(token, "upload")
         conn.setRequestProperty("x-class-code", classCode)
+        taskId?.let {
+            conn.setRequestProperty("x-task-id", it)
+        }
         conn.setRequestProperty("x-file-name", encodedName)
         conn.setRequestProperty("Content-Type", mimeType)
         conn.setRequestProperty("Content-Length", fileSize.toString())
