@@ -402,6 +402,10 @@
             android:exported="false"
             android:screenOrientation="portrait" />
         <activity
+            android:name=".DetailHasilKuisPelajarActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+        <activity
             android:name=".NilaiPelajarActivity"
             android:exported="false"
             android:screenOrientation="portrait" />

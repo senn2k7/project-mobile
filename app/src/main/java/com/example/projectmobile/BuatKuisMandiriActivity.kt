@@ -1,5 +1,7 @@
 package com.example.projectmobile
 
+import android.app.DatePickerDialog
+import android.app.TimePickerDialog
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Color
@@ -8,6 +10,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
 import android.text.InputType
+import android.util.Log
 import android.view.Gravity
 import android.view.View
 import android.widget.CheckBox
@@ -17,6 +20,10 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
+import java.util.UUID
 
 /**
  * Pengajar membuat kuis untuk kelas mandiri. Soal bisa ditulis satu per satu, ditempel sekaligus,
@@ -30,20 +37,14 @@ class BuatKuisMandiriActivity : AppCompatActivity() {
 
     private lateinit var etTitle: EditText
     private lateinit var etInstruction: EditText
-    private lateinit var etPaste: EditText
     private lateinit var questionsBox: LinearLayout
-    private lateinit var panel: LinearLayout
     private var tvQuestions: TextView? = null
-    private var tvImportInfo: TextView? = null
-    private var tvAttach: TextView? = null
+    private var tvSchedule: TextView? = null
     private var meeting = 0
     private var duration = 20
-    private var passScore = 70
-    private var shuffle = false
-    private var panelIndex = 0
-    private var sheetCount = 10
-    private var attachmentName = ""
-    private var attachmentUri = ""
+    private var scheduleStart = 0L
+    private var scheduleEnd = 0L
+    private var editQuizId = ""
 
     private class Block(
         val type: String,
@@ -53,54 +54,50 @@ class BuatKuisMandiriActivity : AppCompatActivity() {
         val etOptions: List<EditText>,
         val letters: List<TextView>,
         val etAnswer: EditText?,
-        val etExplanation: EditText,
         var correct: Int = -1
     )
 
     private val blocks = mutableListOf<Block>()
-
-    private val attachPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) {
-            try {
-                contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            } catch (e: Exception) {
-                // izin tidak bisa dipertahankan; lampiran tetap bisa dibuka selama sesi ini
-            }
-            attachmentUri = uri.toString()
-            attachmentName = displayName(uri)
-            tvAttach?.text = attachmentName
-        }
-    }
-
-    private val importPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) importFromFile(uri)
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         role = PilihPeranActivity.ROLE_PENGAJAR
         mode = ModePembelajaranActivity.MODE_MANDIRI
         code = intent.getStringExtra(EXTRA_CODE) ?: ""
+        editQuizId = intent.getStringExtra(EXTRA_EDIT_QUIZ_ID) ?: ""
         if (TeacherClassStore.byCode(this, code) == null) {
             finish()
             return
         }
         setContentView(build())
-        showPanel(0)
+        if (editQuizId.isNotEmpty()) prefillExistingQuiz()
         updateQuestionCount()
     }
 
-    private fun displayName(uri: Uri): String {
-        var name = "Lampiran"
-        try {
-            contentResolver.query(uri, null, null, null, null)?.use { cur ->
-                val i = cur.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                if (i >= 0 && cur.moveToFirst()) name = cur.getString(i) ?: name
+    private fun prefillExistingQuiz() {
+        FirebaseManager.getTeacherQuiz(
+            classCode = code,
+            quizId = editQuizId,
+            onSuccess = { existing ->
+                etTitle.setText(existing.title)
+                etInstruction.setText(existing.instruction)
+                duration = existing.durationMin
+                meeting = existing.meeting
+                scheduleStart = existing.scheduleStart
+                scheduleEnd = existing.scheduleEnd
+                tvSchedule?.text = if (scheduleStart > 0 || scheduleEnd > 0) {
+                    val s = if (scheduleStart > 0) formatSchedule(scheduleStart) else "Tidak ditentukan"
+                    val e = if (scheduleEnd > 0) formatSchedule(scheduleEnd) else "Tidak ditentukan"
+                    "Mulai: $s\nSelesai: $e"
+                } else "Belum ditentukan"
+                existing.questions.forEach { addBlock(it.type, it) }
+                updateQuestionCount()
+            },
+            onFailure = { message ->
+                UiKit.toast(this, message)
+                finish()
             }
-        } catch (e: Exception) {
-            // pakai nama bawaan
-        }
-        return name
+        )
     }
 
     private fun field(hint: String, multiline: Boolean, minLines: Int = 2): EditText = EditText(this).apply {
@@ -199,6 +196,48 @@ class BuatKuisMandiriActivity : AppCompatActivity() {
         return Pair(box, tv)
     }
 
+    private fun formatSchedule(millis: Long): String {
+        val sdf = SimpleDateFormat("dd MMMM yyyy, HH:mm", Locale("id", "ID"))
+        return sdf.format(java.util.Date(millis))
+    }
+
+    private var tvScheduleEnd: TextView? = null
+
+    private fun pickScheduleStart() {
+        val cal = Calendar.getInstance()
+        if (scheduleStart > 0) cal.timeInMillis = scheduleStart
+        DatePickerDialog(this, { _, year, month, dayOfMonth ->
+            TimePickerDialog(this, { _, hourOfDay, minute ->
+                val c = Calendar.getInstance()
+                c.set(year, month, dayOfMonth, hourOfDay, minute, 0)
+                c.set(Calendar.MILLISECOND, 0)
+                scheduleStart = c.timeInMillis
+                updateScheduleText()
+            }, cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE), true).show()
+        }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH)).show()
+    }
+
+    private fun pickScheduleEnd() {
+        val cal = Calendar.getInstance()
+        if (scheduleEnd > 0) cal.timeInMillis = scheduleEnd
+        DatePickerDialog(this, { _, year, month, dayOfMonth ->
+            TimePickerDialog(this, { _, hourOfDay, minute ->
+                val c = Calendar.getInstance()
+                c.set(year, month, dayOfMonth, hourOfDay, minute, 0)
+                c.set(Calendar.MILLISECOND, 0)
+                scheduleEnd = c.timeInMillis
+                updateScheduleText()
+            }, cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE), true).show()
+        }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH)).show()
+    }
+
+    private fun updateScheduleText() {
+        val s = if (scheduleStart > 0) formatSchedule(scheduleStart) else "Belum ditentukan"
+        val e = if (scheduleEnd > 0) formatSchedule(scheduleEnd) else "Belum ditentukan"
+        tvSchedule?.text = s
+        tvScheduleEnd?.text = e
+    }
+
     private fun build(): View {
         val root = UiKit.root(this)
         root.addView(UiKit.topBar(this, "Buat Kuis") { finish() })
@@ -215,98 +254,47 @@ class BuatKuisMandiriActivity : AppCompatActivity() {
         info.addView(UiKit.fieldLabel(this, "Instruksi (opsional)"))
         etInstruction = field("Tuliskan instruksi pengerjaan kuis", true)
         info.addView(etInstruction, LinearLayout.LayoutParams(UiKit.MATCH, UiKit.WRAP))
-        info.addView(UiKit.fieldLabel(this, "Pertemuan Terkait (opsional)"))
-        val meetingLabels = listOf("Umum") + TeacherClassStore.materials(this, code).indices.map { "Pertemuan ${it + 1}" }
-        info.addView(chipGroup(meetingLabels, meeting) { meeting = it })
-        info.addView(UiKit.fieldLabel(this, "Durasi"))
-        info.addView(stepper(duration, 5, 5, 120, "menit") { duration = it })
-        info.addView(UiKit.fieldLabel(this, "Nilai Minimal Lulus"))
-        info.addView(stepper(passScore, 5, 10, 100, "") { passScore = it })
-        val cbShuffle = CheckBox(this).apply {
-            text = "Acak urutan soal dan pilihan jawaban"
-            textSize = 14f
-            setTextColor(UiKit.NAVY)
-            buttonTintList = ColorStateList.valueOf(UiKit.PRIMARY)
-            isChecked = shuffle
-            setOnCheckedChangeListener { _, checked -> shuffle = checked }
-        }
-        info.addView(cbShuffle, UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 14))
         content.addView(info, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 8))
 
-        // ---------------- Lampiran kuis ----------------
-        val attach = UiKit.card(this).apply { setPadding(px(16), px(4), px(16), px(16)) }
-        attach.addView(UiKit.fieldLabel(this, "Lampiran Kuis (opsional)"))
-        val (attachBox, attachText) = pickerBox(
-            R.drawable.ic_upload,
-            if (attachmentName.isBlank()) "Pilih foto atau PDF soal" else attachmentName
-        ) { attachPicker.launch(arrayOf("image/*", "application/pdf", "*/*")) }
-        tvAttach = attachText
-        attach.addView(attachBox, LinearLayout.LayoutParams(UiKit.MATCH, px(52)))
-        attach.addView(
-            UiKit.tv(
-                this,
-                "Cocok untuk soal tulisan tangan di buku. Pelajar membuka lampiran saat mengerjakan, lalu menjawab di lembar jawaban A–D.",
-                11.5f, UiKit.MUTED
-            ),
-            UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 8)
-        )
-        attach.addView(UiKit.fieldLabel(this, "Jumlah soal pada lampiran"))
-        attach.addView(stepper(sheetCount, 1, 1, 50, "soal") { sheetCount = it })
-        attach.addView(
-            UiKit.outlineButton(this, "Buat Lembar Jawaban A–D") { createAnswerSheet() },
-            UiKit.params(this, UiKit.MATCH, px(48), top = 10)
-        )
-        content.addView(attach, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 14))
+        // ---------------- Jadwal Kuis ----------------
+        val scheduleCard = UiKit.card(this).apply { setPadding(px(16), px(4), px(16), px(16)) }
+        scheduleCard.addView(UiKit.fieldLabel(this, "Jadwal Mulai"))
+        val (scheduleBoxStart, scheduleTvStart) = pickerBox(R.drawable.ic_calendar, "Belum ditentukan") { pickScheduleStart() }
+        tvSchedule = scheduleTvStart
+        scheduleBoxStart.layoutParams = LinearLayout.LayoutParams(UiKit.MATCH, px(52))
+        scheduleCard.addView(scheduleBoxStart)
+        scheduleCard.addView(UiKit.fieldLabel(this, "Jadwal Selesai"))
+        val (scheduleBoxEnd, scheduleTvEnd) = pickerBox(R.drawable.ic_calendar, "Belum ditentukan") { pickScheduleEnd() }
+        tvScheduleEnd = scheduleTvEnd
+        scheduleBoxEnd.layoutParams = LinearLayout.LayoutParams(UiKit.MATCH, px(52))
+        scheduleCard.addView(scheduleBoxEnd)
+        content.addView(scheduleCard, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 14))
 
-        // ---------------- Tambah soal ----------------
-        content.addView(
-            UiKit.tv(this, "Tambah Soal", 17f, UiKit.NAVY, true),
-            UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 22)
+        // ---------------- Pengaturan kuis ----------------
+        val settings = UiKit.card(this).apply { setPadding(px(16), px(4), px(16), px(16)) }
+        settings.addView(UiKit.fieldLabel(this, "Pertemuan Terkait (opsional)"))
+        val meetingLabels = listOf("Umum") + TeacherClassStore.materials(this, code).indices.map { "Pertemuan ${it + 1}" }
+        settings.addView(chipGroup(meetingLabels, meeting) { meeting = it })
+        settings.addView(UiKit.fieldLabel(this, "Durasi"))
+        settings.addView(stepper(duration, 5, 5, 120, "menit") { duration = it })
+        val rowButtons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        rowButtons.addView(
+            UiKit.outlineButton(this, "+ Pilihan Ganda") { addBlock(QuizStore.TYPE_PG) },
+            UiKit.params(this, 0, px(50), weight = 1f)
         )
-        val seg = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            background = UiKit.rounded(this@BuatKuisMandiriActivity, Color.WHITE, 14, UiKit.BORDER)
-            setPadding(px(4), px(4), px(4), px(4))
-        }
-        val segViews = mutableListOf<TextView>()
-        listOf("Tulis", "Tempel", "Impor File").forEachIndexed { i, label ->
-            val item = UiKit.tv(this, label, 14f, UiKit.MUTED, true).apply {
-                gravity = Gravity.CENTER
-                isClickable = true
-                isFocusable = true
-                setOnClickListener {
-                    showPanel(i)
-                    segViews.forEachIndexed { k, v ->
-                        val on = k == i
-                        v.setTextColor(if (on) Color.WHITE else UiKit.MUTED)
-                        v.background = if (on) UiKit.rounded(this@BuatKuisMandiriActivity, UiKit.PRIMARY, 10) else null
-                    }
-                }
-            }
-            segViews.add(item)
-            seg.addView(item, UiKit.params(this, 0, px(40), weight = 1f))
-        }
-        segViews.forEachIndexed { k, v ->
-            val on = k == panelIndex
-            v.setTextColor(if (on) Color.WHITE else UiKit.MUTED)
-            v.background = if (on) UiKit.rounded(this, UiKit.PRIMARY, 10) else null
-        }
-        content.addView(seg, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 10))
-
-        etPaste = field("Tempel soal di sini", true, 7)
-        panel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        content.addView(panel, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 12))
-        val importInfo = UiKit.tv(this, "", 12.5f, UiKit.MUTED)
-        importInfo.visibility = View.GONE
-        tvImportInfo = importInfo
-        content.addView(importInfo, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 10))
+        rowButtons.addView(
+            UiKit.outlineButton(this, "+ Isian Singkat") { addBlock(QuizStore.TYPE_ISIAN) },
+            UiKit.params(this, 0, px(50), start = 10, weight = 1f)
+        )
+        settings.addView(rowButtons, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 16))
+        content.addView(settings, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 14))
 
         // ---------------- Daftar soal ----------------
         val questionsTitle = UiKit.tv(this, "Daftar Soal", 17f, UiKit.NAVY, true)
         tvQuestions = questionsTitle
         content.addView(questionsTitle, UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 22))
         content.addView(
-            UiKit.tv(this, "Ketuk huruf A–D untuk menandai jawaban yang benar. Periksa kembali soal hasil tempel atau impor.", 12.5f, UiKit.MUTED),
+            UiKit.tv(this, "Ketuk huruf A–D untuk menandai jawaban yang benar.", 12.5f, UiKit.MUTED),
             UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 4, bottom = 4)
         )
         questionsBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -318,126 +306,6 @@ class BuatKuisMandiriActivity : AppCompatActivity() {
         row.addView(UiKit.primaryButton(this, "Simpan Kuis") { submit() }, UiKit.params(this, 0, px(52), start = 12, weight = 2f))
         root.addView(UiKit.bottomBar(this, row))
         return root
-    }
-
-    // ------------------------------------------------------------------ Panel cara menambah soal
-
-    private fun showPanel(index: Int) {
-        panelIndex = index
-        panel.removeAllViews()
-        when (index) {
-            0 -> {
-                panel.addView(
-                    UiKit.tv(this, "Tambahkan soal satu per satu.", 13f, UiKit.MUTED),
-                    UiKit.params(this, UiKit.MATCH, UiKit.WRAP, bottom = 10)
-                )
-                val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-                row.addView(
-                    UiKit.outlineButton(this, "+ Pilihan Ganda") { addBlock(QuizStore.TYPE_PG) },
-                    UiKit.params(this, 0, px(50), weight = 1f)
-                )
-                row.addView(
-                    UiKit.outlineButton(this, "+ Isian Singkat") { addBlock(QuizStore.TYPE_ISIAN) },
-                    UiKit.params(this, 0, px(50), start = 10, weight = 1f)
-                )
-                panel.addView(row, LinearLayout.LayoutParams(UiKit.MATCH, UiKit.WRAP))
-            }
-            1 -> {
-                panel.addView(
-                    UiKit.tv(
-                        this,
-                        "Tempel beberapa soal sekaligus. Nomori tiap soal, tulis pilihan A–D, lalu baris \"Jawaban: B\". Soal tanpa pilihan dengan \"Jawaban: ...\" dibaca sebagai isian singkat.",
-                        12.5f, UiKit.MUTED
-                    ),
-                    UiKit.params(this, UiKit.MATCH, UiKit.WRAP, bottom = 10)
-                )
-                (etPaste.parent as? LinearLayout)?.removeView(etPaste)
-                panel.addView(etPaste, LinearLayout.LayoutParams(UiKit.MATCH, UiKit.WRAP))
-                val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-                row.addView(
-                    UiKit.outlineButton(this, "Isi Contoh") { etPaste.setText(QuizImport.SAMPLE) },
-                    UiKit.params(this, 0, px(50), weight = 1f)
-                )
-                row.addView(
-                    UiKit.primaryButton(this, "Baca Soal") { importFromText(etPaste.text.toString(), true) },
-                    UiKit.params(this, 0, px(50), start = 10, weight = 1f)
-                )
-                panel.addView(row, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 10))
-            }
-            else -> {
-                panel.addView(
-                    UiKit.tv(
-                        this,
-                        "Pilih berkas Word (.docx) atau teks (.txt) yang berisi soal dengan format yang sama seperti di tab Tempel. PDF dan foto belum dapat dibaca otomatis, lampirkan saja lewat \"Lampiran Kuis\" lalu buat lembar jawabannya.",
-                        12.5f, UiKit.MUTED
-                    ),
-                    UiKit.params(this, UiKit.MATCH, UiKit.WRAP, bottom = 10)
-                )
-                panel.addView(
-                    UiKit.primaryButton(this, "Pilih Berkas Soal") {
-                        importPicker.launch(
-                            arrayOf(
-                                "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-                                "text/plain",
-                                "text/csv",
-                                "*/*"
-                            )
-                        )
-                    },
-                    UiKit.params(this, UiKit.MATCH, px(52))
-                )
-            }
-        }
-    }
-
-    private fun showInfo(message: String, isError: Boolean) {
-        val tv = tvImportInfo ?: return
-        tv.text = message
-        tv.setTextColor(if (isError) UiKit.DANGER else UiKit.SUCCESS)
-        tv.visibility = View.VISIBLE
-    }
-
-    private fun importFromFile(uri: Uri) {
-        val text = QuizImport.readText(this, uri)
-        if (text == null) {
-            showInfo("Berkas tidak bisa dibaca. Gunakan .docx atau .txt, atau lampirkan berkas ini lewat \"Lampiran Kuis\".", true)
-            return
-        }
-        importFromText(text, false)
-    }
-
-    private fun importFromText(text: String, clearAfter: Boolean) {
-        if (text.isBlank()) {
-            showInfo("Belum ada soal yang ditempel.", true)
-            return
-        }
-        val result = QuizImport.parse(text)
-        if (result.questions.isEmpty()) {
-            showInfo("Tidak ada soal yang terbaca. Pastikan tiap soal bernomor dan memakai pilihan A–D atau \"Jawaban: ...\".", true)
-            return
-        }
-        for (q in result.questions) addBlock(q.type, q)
-        if (clearAfter) etPaste.setText("")
-        val notes = mutableListOf("${result.questions.size} soal berhasil dibaca.")
-        if (result.missingKey > 0) notes.add("${result.missingKey} soal belum punya kunci jawaban, tandai hurufnya di daftar soal.")
-        if (result.skipped > 0) notes.add("${result.skipped} bagian dilewati karena formatnya tidak lengkap.")
-        showInfo(notes.joinToString(" "), result.missingKey > 0 || result.skipped > 0)
-        tvQuestions?.post {
-            val tv = tvQuestions
-            if (tv != null) tv.requestRectangleOnScreen(Rect(0, 0, tv.width, tv.height), false)
-        }
-    }
-
-    /** Membuat soal pilihan ganda kosong (A–D) untuk soal yang ada di lampiran. */
-    private fun createAnswerSheet() {
-        val start = blocks.size
-        for (i in 1..sheetCount) {
-            addBlock(
-                QuizStore.TYPE_PG,
-                QuizQuestion("Soal nomor ${start + i} (lihat lampiran)", listOf("A", "B", "C", "D"), -1)
-            )
-        }
-        showInfo("Lembar jawaban $sheetCount soal dibuat. Ketuk huruf kunci jawaban pada tiap soal.", false)
     }
 
     // ------------------------------------------------------------------ Soal
@@ -461,12 +329,10 @@ class BuatKuisMandiriActivity : AppCompatActivity() {
         val etOpts = mutableListOf<EditText>()
         val letters = mutableListOf<TextView>()
         var etAnswer: EditText? = null
-        val etExp = field("Pembahasan (opsional)", true)
-        if (prefill != null) etExp.setText(prefill.explanation)
 
         val holder = arrayOfNulls<Block>(1)
         if (type == QuizStore.TYPE_ISIAN) {
-            val a = field("Jawaban benar (beberapa jawaban dipisah tanda |)", false)
+            val a = field("Jawaban pelajar", false)
             if (prefill != null) a.setText(prefill.answer)
             etAnswer = a
             card.addView(a, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 8))
@@ -497,9 +363,7 @@ class BuatKuisMandiriActivity : AppCompatActivity() {
                 card.addView(row, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 8))
             }
         }
-        card.addView(etExp, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 10))
-
-        val block = Block(type, card, heading, etQ, etOpts, letters, etAnswer, etExp, prefill?.correctIndex ?: -1)
+        val block = Block(type, card, heading, etQ, etOpts, letters, etAnswer, prefill?.correctIndex ?: -1)
         holder[0] = block
         if (type != QuizStore.TYPE_ISIAN) refreshLetters(block)
 
@@ -543,18 +407,13 @@ class BuatKuisMandiriActivity : AppCompatActivity() {
         val questions = mutableListOf<QuizQuestion>()
         for ((i, b) in blocks.withIndex()) {
             val q = b.etQuestion.text.toString().trim()
-            val expl = b.etExplanation.text.toString().trim()
             if (q.isEmpty()) {
                 UiKit.toast(this, "Soal ${i + 1}: pertanyaan belum diisi")
                 return
             }
             if (b.type == QuizStore.TYPE_ISIAN) {
                 val keys = (b.etAnswer?.text?.toString() ?: "").split("|").map { it.trim() }.filter { it.isNotEmpty() }
-                if (keys.isEmpty()) {
-                    UiKit.toast(this, "Soal ${i + 1}: isi jawaban yang benar")
-                    return
-                }
-                questions.add(QuizQuestion(q, emptyList(), -1, expl, QuizStore.TYPE_ISIAN, keys.joinToString("|")))
+                questions.add(QuizQuestion(q, emptyList(), -1, "", QuizStore.TYPE_ISIAN, keys.joinToString("|")))
             } else {
                 val kept = b.etOptions.map { it.text.toString().trim() }.withIndex().filter { it.value.isNotEmpty() }
                 if (kept.size < 2) {
@@ -570,14 +429,46 @@ class BuatKuisMandiriActivity : AppCompatActivity() {
                     UiKit.toast(this, "Soal ${i + 1}: jawaban yang benar harus berupa pilihan yang terisi")
                     return
                 }
-                questions.add(QuizQuestion(q, kept.map { it.value }, correctIndex, expl))
+                questions.add(QuizQuestion(q, kept.map { it.value }, correctIndex, ""))
             }
         }
-        val quiz = QuizStore.add(
-            this, code, title, duration, passScore, questions,
-            etInstruction.text.toString().trim(), meeting, shuffle, attachmentName, attachmentUri
+        val quiz = Quiz(
+            id = editQuizId.ifBlank { "Q${UUID.randomUUID()}" },
+            classCode = code.trim().uppercase(),
+            title = title,
+            durationMin = duration,
+            passScore = 0,
+            questions = questions,
+            createdAt = System.currentTimeMillis(),
+            instruction = etInstruction.text.toString().trim(),
+            meeting = meeting,
+            shuffle = false,
+            attachmentName = "",
+            attachmentUri = "",
+            scheduleStart = scheduleStart,
+            scheduleEnd = scheduleEnd
         )
-        showSuccess(quiz)
+
+        FirebaseManager.saveTeacherQuiz(
+            quiz = quiz,
+            onSuccess = {
+                // Sinkronkan kuis dari server agar cache lokal terupdate langsung
+                FirebaseManager.getTeacherQuizzesForClass(
+                    classCode = code,
+                    onSuccess = { quizzes ->
+                        QuizStore.replaceQuizzesWithCloud(this, code, quizzes)
+                        showSuccess(quiz)
+                    },
+                    onFailure = {
+                        // Tetap tampilkan success meski sync gagal
+                        showSuccess(quiz)
+                    }
+                )
+            },
+            onFailure = { message ->
+                UiKit.toast(this, message)
+            }
+        )
     }
 
     private fun showSuccess(quiz: Quiz) {
@@ -594,9 +485,7 @@ class BuatKuisMandiriActivity : AppCompatActivity() {
                 R.drawable.ic_description, "Jumlah Soal",
                 "${quiz.questions.size} soal" + if (isianCount > 0) " ($isianCount isian singkat)" else ""
             ),
-            SuccessScreen.Row(R.drawable.ic_clock, "Durasi", "${quiz.durationMin} menit"),
-            SuccessScreen.Row(R.drawable.ic_trophy, "Nilai Minimal Lulus", "${quiz.passScore}")
-        )
+            SuccessScreen.Row(R.drawable.ic_clock, "Durasi", "${quiz.durationMin} menit"))
         if (quiz.shuffle) rows.add(SuccessScreen.Row(R.drawable.ic_refresh, "Urutan", "Soal dan pilihan diacak"))
         if (quiz.attachmentName.isNotBlank()) rows.add(SuccessScreen.Row(R.drawable.ic_attach, "Lampiran", quiz.attachmentName))
         setContentView(
@@ -608,6 +497,7 @@ class BuatKuisMandiriActivity : AppCompatActivity() {
                 "Lihat Kuis", {
                     val next = UiKit.withProfile(Intent(this, HasilKuisPengajarActivity::class.java), role, mode)
                     next.putExtra(HasilKuisPengajarActivity.EXTRA_QUIZ_ID, quiz.id)
+                    next.putExtra(HasilKuisPengajarActivity.EXTRA_CLASS_CODE, quiz.classCode)
                     startActivity(next)
                     finish()
                 },
@@ -618,5 +508,6 @@ class BuatKuisMandiriActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_CODE = "extra_buat_kuis_mandiri_code"
+        const val EXTRA_EDIT_QUIZ_ID = "extra_edit_quiz_id"
     }
 }

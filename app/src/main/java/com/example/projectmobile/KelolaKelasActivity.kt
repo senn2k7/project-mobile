@@ -59,6 +59,18 @@ class KelolaKelasActivity : AppCompatActivity() {
 
                     TeacherClassStore.replaceWithCloud(this, classes)
 
+                    // Sinkronkan kuis untuk kelas ini agar langsung terupdate
+                    FirebaseManager.getTeacherQuizzesForClass(
+                        classCode = code,
+                        onSuccess = { quizzes ->
+                            runOnUiThread {
+                                if (requestId != cloudLoadRequest || isFinishing || isDestroyed) return@runOnUiThread
+                                QuizStore.replaceQuizzesWithCloud(this, code, quizzes)
+                            }
+                        },
+                        onFailure = {}
+                    )
+
                     val cloudClass = classes.firstOrNull {
                         it.code.equals(code, ignoreCase = true)
                     }
@@ -666,6 +678,7 @@ class KelolaKelasActivity : AppCompatActivity() {
             setOnClickListener {
                 val next = UiKit.withProfile(Intent(this@KelolaKelasActivity, HasilKuisPengajarActivity::class.java), role, mode)
                 next.putExtra(HasilKuisPengajarActivity.EXTRA_QUIZ_ID, z.id)
+                next.putExtra(HasilKuisPengajarActivity.EXTRA_CLASS_CODE, z.classCode)
                 startActivity(next)
             }
         }
@@ -677,11 +690,33 @@ class KelolaKelasActivity : AppCompatActivity() {
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         col.addView(UiKit.tv(this, z.title, 15f, UiKit.NAVY, true))
         col.addView(
-            UiKit.tv(this, "${z.questions.size} soal  •  ${z.durationMin} menit  •  Min. ${z.passScore}", 12f, UiKit.MUTED),
+            UiKit.tv(this, "${z.questions.size} soal  •  ${z.durationMin} menit", 12f, UiKit.MUTED),
             UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 3)
         )
         head.addView(col, UiKit.params(this, 0, UiKit.WRAP, start = 12, weight = 1f))
-        head.addView(moreMenu("kuis", z.title) { QuizStore.delete(this, z.id) })
+        head.addView(
+            moreMenu("kuis", z.title, renderAfterDelete = false) {
+                FirebaseManager.deleteTeacherQuiz(
+                    classCode = code,
+                    quizId = z.id,
+                    onSuccess = {
+                        runOnUiThread {
+                            if (isFinishing || isDestroyed) return@runOnUiThread
+                            QuizStore.delete(this, z.id)
+                            UiKit.toast(this, "Kuis berhasil dihapus.")
+                            render()
+                        }
+                    },
+                    onFailure = { message ->
+                        runOnUiThread {
+                            if (!isFinishing && !isDestroyed) {
+                                UiKit.toast(this, message)
+                            }
+                        }
+                    }
+                )
+            }
+        )
         card.addView(head)
         card.addView(
             UiKit.tv(

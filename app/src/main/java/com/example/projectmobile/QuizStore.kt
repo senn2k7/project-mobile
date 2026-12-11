@@ -32,20 +32,111 @@ data class Quiz(
     val shuffle: Boolean = false,
     /** Lampiran kuis (misalnya foto soal tulisan tangan atau PDF); disimpan sebagai nama dan alamat file. */
     val attachmentName: String = "",
-    val attachmentUri: String = ""
-)
+    val attachmentUri: String = "",
+    /** Jadwal mulai kuis (timestamp). 0 = tanpa jadwal. */
+    val scheduleStart: Long = 0,
+    /** Jadwal selesai kuis (timestamp). 0 = tanpa jadwal akhir. */
+    val scheduleEnd: Long = 0
+) {
+    /** Waktu sekarang sudah mencapai jadwal mulai. */
+    fun isStarted(now: Long = System.currentTimeMillis()): Boolean =
+        scheduleStart <= 0L || now >= scheduleStart
+
+    /** Waktu sekarang masih di dalam jendela kuis (belum melewati jadwal selesai). */
+    fun isNotEnded(now: Long = System.currentTimeMillis()): Boolean =
+        scheduleEnd <= 0L || now < scheduleEnd
+
+    /** Kuis boleh dimulai/dikerjakan sekarang. */
+    fun isOpenNow(now: Long = System.currentTimeMillis()): Boolean = isStarted(now) && isNotEnded(now)
+
+    /** Pesan alasan kuis belum bisa dibuka, atau null jika sudah bisa. */
+    fun closedReason(now: Long = System.currentTimeMillis()): String = when {
+        scheduleStart > 0L && now < scheduleStart -> "belum dimulai"
+        scheduleEnd > 0L && now >= scheduleEnd -> "sudah berakhir"
+        else -> ""
+    }
+}
 
 /** answers berisi indeks pilihan per soal, atau -1 bila tidak dijawab. */
 data class QuizAttempt(
     val quizId: String,
+    val uid: String = "",
     val answers: List<Int>,
-    val correct: Int,
-    val total: Int,
-    val percent: Int,
+    val correct: Int,          // Jawaban benar (otomatis)
+    val total: Int,            // Jumlah soal
+    val percent: Int,          // Skala 0-100 (total poin / total soal)
     val finishedAt: Long,
     /** Jawaban teks untuk soal isian singkat (string kosong untuk soal lain). */
-    val texts: List<String> = emptyList()
+    val texts: List<String> = emptyList(),
+    /** True jika pelajar sudah selesai/submit; false jika sedang mengerjakan. */
+    val isFinished: Boolean = true,
+    /**
+     * Nilai manual dari pengajar per soal (kunci = indeks soal sebagai string, nilai = bobot poin 0 s.d. maxP).
+     * Kosong bila belum dinilai oleh pengajar.
+     */
+    val manualScores: Map<String, Int> = emptyMap(),
+    /** Kapan pengajar terakhir memberi nilai manual (timestamp). */
+    val gradedAt: Long = 0L
 )
+
+/** Total skor per soal: pilihan ganda otomatis, isian singkat poin manual dari pengajar bila ada. */
+fun effectiveCorrectCount(q: Quiz, a: QuizAttempt): Int =
+    q.questions.indices.count { index ->
+        val question = q.questions[index]
+        val chosen = a.answers.getOrNull(index) ?: -1
+        val typed = a.texts.getOrNull(index).orEmpty()
+        if (question.type == QuizStore.TYPE_ISIAN) {
+            val key = index.toString()
+            a.manualScores.getOrDefault(key, 0) > 0
+        } else {
+            QuizStore.isCorrect(question, chosen, typed)
+        }
+    }
+
+/** Persentase skor (skala 0-100). */
+fun effectivePercent(q: Quiz, a: QuizAttempt): Int {
+    val total = q.questions.size
+    return calculateScore(q, a).second
+}
+
+/** Bobot maksimal poin untuk soal ke-i pada skala total 100 poin (dibagi rata ke semua soal). */
+fun getQuestionMaxPoints(totalQuestions: Int, index: Int): Int {
+    if (totalQuestions <= 0) return 0
+    val base = 100 / totalQuestions
+    val rem = 100 % totalQuestions
+    return base + if (index < rem) 1 else 0
+}
+
+/**
+ * Total skor (0-100) berdasarkan jawaban otomatis dan nilai manual pengajar.
+ * manualScores (jika diterima) akan dipakai sebagai overriden per soal.
+ */
+fun calculateScore(
+    q: Quiz,
+    a: QuizAttempt,
+    manualScores: Map<String, Int>? = a.manualScores
+): Pair<Int, Int> {
+    val totalQuestions = q.questions.size
+    if (totalQuestions == 0) return 0 to 0
+
+    var totalScore = 0
+    q.questions.forEachIndexed { i, question ->
+        val maxP = getQuestionMaxPoints(totalQuestions, i)
+        val manualKey = i.toString()
+        val manualVal = manualScores?.get(manualKey)
+
+        val scoreForThisQ = if (manualVal != null) {
+            manualVal.coerceIn(0, maxP)
+        } else if (question.type == QuizStore.TYPE_ISIAN) {
+            0 // isian belum dinilai: 0 poin sampai pengajar memberi nilai manual
+        } else {
+            if (QuizStore.isCorrect(question, a.answers.getOrNull(i) ?: -1, a.texts.getOrNull(i) ?: "")) maxP else 0
+        }
+        totalScore += scoreForThisQ
+    }
+
+    return totalScore to totalScore
+}
 
 /**
  * Kuis kelas mandiri: dibuat pengajar, dikerjakan pelajar.
@@ -90,7 +181,7 @@ object QuizStore {
                         classCode = o.getString("classCode"),
                         title = o.getString("title"),
                         durationMin = o.optInt("durationMin", 20),
-                        passScore = o.optInt("passScore", 70),
+                        passScore = o.optInt("passScore", 0),
                         questions = qs,
                         createdAt = o.optLong("createdAt"),
                         instruction = o.optString("instruction"),
@@ -172,6 +263,10 @@ object QuizStore {
         return z
     }
 
+    fun update(ctx: Context, updated: Quiz) {
+        writeQuizzes(ctx, readQuizzes(ctx).map { if (it.id == updated.id) updated else it })
+    }
+
     fun delete(ctx: Context, id: String) {
         writeQuizzes(ctx, readQuizzes(ctx).filter { it.id != id })
         writeAttempts(ctx, readAttempts(ctx).filter { it.quizId != id })
@@ -195,15 +290,30 @@ object QuizStore {
                 val ans = mutableListOf<Int>()
                 val aa = o.getJSONArray("answers")
                 for (k in 0 until aa.length()) ans.add(aa.getInt(k))
+                // Baca manualScores jika ada (opsional untuk data lama)
+                val manualScores = o.optJSONObject("manualScores")?.toString()?.let { json ->
+                    val m = mutableMapOf<String, Int>()
+                    val scores = JSONObject(json)
+                    val keys = scores.keys()
+                    while (keys.hasNext()) {
+                        val key = keys.next()
+                        m[key] = scores.getInt(key)
+                    }
+                    m
+                } ?: emptyMap<String, Int>()
                 out.add(
                     QuizAttempt(
                         quizId = o.getString("quizId"),
+                        uid = o.optString("uid", ""),
                         answers = ans,
                         correct = o.optInt("correct"),
                         total = o.optInt("total"),
                         percent = o.optInt("percent"),
                         finishedAt = o.optLong("finishedAt"),
-                        texts = readTexts(o.optJSONArray("texts"))
+                        texts = readTexts(o.optJSONArray("texts")),
+                        isFinished = o.optBoolean("isFinished", true),
+                        manualScores = manualScores,
+                        gradedAt = o.optLong("gradedAt", 0L)
                     )
                 )
             }
@@ -219,12 +329,16 @@ object QuizStore {
             arr.put(
                 JSONObject().apply {
                     put("quizId", a.quizId)
+                    put("uid", a.uid)
                     put("answers", JSONArray(a.answers))
                     put("correct", a.correct)
                     put("total", a.total)
                     put("percent", a.percent)
                     put("finishedAt", a.finishedAt)
                     put("texts", JSONArray(a.texts))
+                    put("isFinished", a.isFinished)
+                    put("manualScores", JSONObject(a.manualScores))
+                    put("gradedAt", a.gradedAt)
                 }
             )
         }
@@ -233,7 +347,11 @@ object QuizStore {
 
     /** Hasil pengerjaan terakhir (mengerjakan ulang menggantikan hasil lama). */
     fun attempt(ctx: Context, quizId: String): QuizAttempt? =
-        readAttempts(ctx).firstOrNull { it.quizId == quizId }
+        readAttempts(ctx).firstOrNull { it.quizId == quizId && it.isFinished }
+
+    /** Semua attempt untuk satu kuis (termasuk yang sedang berlangsung). */
+    fun attemptsForQuiz(ctx: Context, quizId: String): List<QuizAttempt> =
+        readAttempts(ctx).filter { it.quizId == quizId }
 
     const val TYPE_PG = "pg"
     const val TYPE_ISIAN = "isian"
@@ -261,18 +379,41 @@ object QuizStore {
     fun isAnswered(q: QuizQuestion, choice: Int, text: String): Boolean =
         if (q.type == TYPE_ISIAN) text.isNotBlank() else choice >= 0
 
-    fun saveAttempt(ctx: Context, quiz: Quiz, answers: List<Int>, texts: List<String> = emptyList()): QuizAttempt {
-        var correct = 0
-        quiz.questions.forEachIndexed { i, q ->
-            if (isCorrect(q, answers.getOrNull(i) ?: -1, texts.getOrNull(i) ?: "")) correct++
-        }
-        val total = quiz.questions.size
-        val percent = if (total == 0) 0 else Math.round(correct * 100f / total)
-        val a = QuizAttempt(quiz.id, answers, correct, total, percent, System.currentTimeMillis(), texts)
+    fun saveAttempt(
+        ctx: Context,
+        quiz: Quiz,
+        answers: List<Int>,
+        texts: List<String> = emptyList(),
+        uid: String = ""
+    ): QuizAttempt {
+        val tempAttempt = QuizAttempt(quiz.id, uid, answers, 0, quiz.questions.size, 0, System.currentTimeMillis(), texts, true)
+        val (score, pct) = calculateScore(quiz, tempAttempt, emptyMap())
+        val a = QuizAttempt(quiz.id, uid, answers, score, quiz.questions.size, score, System.currentTimeMillis(), texts, true)
         val list = readAttempts(ctx).filter { it.quizId != quiz.id }.toMutableList()
         list.add(a)
         writeAttempts(ctx, list)
         return a
+    }
+
+    /** Simpan attempt in-progress ketika pelajar mulai mengerjakan kuis. */
+    fun saveInProgressAttempt(
+        ctx: Context,
+        quiz: Quiz,
+        uid: String
+    ): QuizAttempt {
+        val answers = List(quiz.questions.size) { -1 }
+        val texts = List(quiz.questions.size) { "" }
+        val a = QuizAttempt(quiz.id, uid, answers, 0, quiz.questions.size, 0, System.currentTimeMillis(), texts, false)
+        val list = readAttempts(ctx).filter { it.quizId != quiz.id }.toMutableList()
+        list.add(a)
+        writeAttempts(ctx, list)
+        return a
+    }
+
+    fun replaceQuizzesWithCloud(ctx: Context, classCode: String, quizzes: List<Quiz>) {
+        val list = readQuizzes(ctx).filter { it.classCode != classCode }.toMutableList()
+        list.addAll(quizzes)
+        writeQuizzes(ctx, list)
     }
 
     fun isPassed(quiz: Quiz, attempt: QuizAttempt): Boolean = attempt.percent >= quiz.passScore

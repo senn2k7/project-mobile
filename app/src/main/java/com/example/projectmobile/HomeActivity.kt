@@ -113,8 +113,8 @@ class HomeActivity : AppCompatActivity() {
 
                         TeacherClassStore.replaceWithCloud(this, classes)
 
-                        // Sinkronkan tugas dan materi untuk setiap kelas agar dashboard langsung terupdate
-                        val totalTasks = classes.size * 2
+                        // Sinkronkan tugas, materi, dan kuis untuk setiap kelas agar dashboard langsung terupdate
+                        val totalTasks = classes.size * 3
                         val done = java.util.concurrent.atomic.AtomicInteger(0)
                         fun onOneDone() {
                             if (done.incrementAndGet() >= totalTasks) {
@@ -156,6 +156,16 @@ class HomeActivity : AppCompatActivity() {
                                             )
                                         }
                                         TeacherClassStore.replaceMaterialsWithCloud(this, c.code, materials)
+                                    }
+                                    onOneDone()
+                                },
+                                onFailure = { onOneDone() }
+                            )
+                            FirebaseManager.getTeacherQuizzesForClass(
+                                classCode = c.code,
+                                onSuccess = { quizzes ->
+                                    if (!isFinishing && !isDestroyed) {
+                                        QuizStore.replaceQuizzesWithCloud(this, c.code, quizzes)
                                     }
                                     onOneDone()
                                 },

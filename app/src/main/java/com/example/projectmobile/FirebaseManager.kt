@@ -604,6 +604,40 @@ object FirebaseManager {
         )
     }
 
+    /** Mendapatkan seluruh kuis milik pengajar untuk satu kelas.
+     * Mengambil data dari subkoleksi kuis dan memetakan ke objek Quiz.
+     */
+    fun getTeacherQuizzesForClass(
+        classCode: String,
+        onSuccess: (List<Quiz>) -> Unit,
+        onFailure: (String) -> Unit
+    ) {
+        val uid = FirebaseAuthManager.currentUser?.uid
+        if (uid.isNullOrBlank() || classCode.isBlank()) {
+            onFailure("Sesi pengguna atau kode kelas tidak valid.")
+            return
+        }
+
+        val normalizedCode = classCode.trim().uppercase()
+        db.collection("kelas_mandiri")
+            .document(normalizedCode)
+            .collection("kuis")
+            .get()
+            .addOnSuccessListener { snapshot ->
+                val quizzes = mutableListOf<Quiz>()
+                for (doc in snapshot.documents) {
+                    val quiz = doc.toPublicQuiz()
+                    if (quiz != null) {
+                        quizzes.add(quiz)
+                    }
+                }
+                onSuccess(quizzes.sortedBy { it.createdAt })
+            }
+            .addOnFailureListener { error ->
+                onFailure(error.message ?: "Gagal mengambil kuis dari server.")
+            }
+    }
+
     /**
      * Memantau perubahan daftar kelas mandiri milik pengajar yang sedang login.
      * Listener harus dilepas melalui ListenerRegistration.remove() saat tidak digunakan.
@@ -1808,6 +1842,526 @@ object FirebaseManager {
             },
             onFailure = onFailure
         )
+    }
+
+
+    // ------------------------------------------------------------------
+    // Kuis Mode Mandiri - Firestore
+    // Dokumen publik tidak pernah memuat kunci jawaban.
+    // ------------------------------------------------------------------
+
+    private fun quizPublicData(quiz: Quiz, ownerUid: String): Map<String, Any> {
+        val publicQuestions = quiz.questions.map { question ->
+            hashMapOf<String, Any>(
+                "text" to question.text,
+                "options" to question.options,
+                "type" to question.type
+            )
+        }
+        return hashMapOf(
+            "quizId" to quiz.id,
+            "classCode" to quiz.classCode.trim().uppercase(),
+            "ownerUid" to ownerUid,
+            "title" to quiz.title,
+            "durationMin" to quiz.durationMin,
+            "passScore" to quiz.passScore,
+            "questions" to publicQuestions,
+            "questionCount" to quiz.questions.size,
+            "createdAt" to quiz.createdAt,
+            "instruction" to quiz.instruction,
+            "meeting" to quiz.meeting,
+            "shuffle" to quiz.shuffle,
+            "attachmentName" to quiz.attachmentName,
+            "attachmentUri" to quiz.attachmentUri,
+            "scheduleStart" to quiz.scheduleStart,
+            "scheduleEnd" to quiz.scheduleEnd,
+            "updatedAt" to FieldValue.serverTimestamp()
+        )
+    }
+
+    private fun quizAnswerKeyData(quiz: Quiz, ownerUid: String): Map<String, Any> =
+        hashMapOf(
+            "ownerUid" to ownerUid,
+            "quizId" to quiz.id,
+            "answers" to quiz.questions.mapIndexed { index, question ->
+                hashMapOf(
+                    "index" to index,
+                    "correctIndex" to question.correctIndex,
+                    "answer" to question.answer,
+                    "explanation" to question.explanation
+                )
+            },
+            "updatedAt" to FieldValue.serverTimestamp()
+        )
+
+    private fun DocumentSnapshot.toPublicQuiz(): Quiz? {
+        val title = getString("title").orEmpty()
+        val classCode = getString("classCode").orEmpty()
+        if (title.isBlank() || classCode.isBlank()) return null
+
+        val questions = (get("questions") as? List<*>)?.mapNotNull { raw ->
+            val item = raw as? Map<*, *> ?: return@mapNotNull null
+            val options = (item["options"] as? List<*>)?.filterIsInstance<String>().orEmpty()
+            QuizQuestion(
+                text = item["text"] as? String ?: "",
+                options = options,
+                correctIndex = -1,
+                explanation = "",
+                type = item["type"] as? String ?: QuizStore.TYPE_PG,
+                answer = ""
+            )
+        }.orEmpty()
+
+        return Quiz(
+            id = id,
+            classCode = classCode,
+            title = title,
+            durationMin = (getLong("durationMin") ?: 20L).toInt(),
+            passScore = 0,
+            questions = questions,
+            createdAt = getLong("createdAt") ?: 0L,
+            instruction = getString("instruction").orEmpty(),
+            meeting = (getLong("meeting") ?: 0L).toInt(),
+            shuffle = getBoolean("shuffle") ?: false,
+            attachmentName = getString("attachmentName").orEmpty(),
+            attachmentUri = getString("attachmentUri").orEmpty(),
+            scheduleStart = (getLong("scheduleStart") ?: getLong("scheduleTime") ?: 0L),
+            scheduleEnd = getLong("scheduleEnd") ?: 0L
+        )
+    }
+
+    private fun DocumentSnapshot.toQuizAttempt(): QuizAttempt {
+        val answers = (get("answers") as? List<*>)?.map {
+            (it as? Number)?.toInt() ?: -1
+        }.orEmpty()
+        val texts = (get("texts") as? List<*>)?.map { it as? String ?: "" }.orEmpty()
+        val manualScores = (get("manualScores") as? Map<*, *>)?.mapNotNull { (key, value) ->
+            val keyStr = key?.toString() ?: return@mapNotNull null
+            val number = value as? Number ?: return@mapNotNull null
+            keyStr to number.toInt()
+        }?.toMap().orEmpty()
+        return QuizAttempt(
+            quizId = getString("quizId") ?: "",
+            uid = getString("studentUid") ?: id,
+            answers = answers,
+            correct = (getLong("correct") ?: 0L).toInt(),
+            total = (getLong("total") ?: answers.size.toLong()).toInt(),
+            percent = (getLong("percent") ?: 0L).toInt(),
+            finishedAt = getTimestamp("finishedAt")?.toDate()?.time
+                ?: getLong("finishedAt") ?: 0L,
+            texts = texts,
+            isFinished = getBoolean("isFinished") ?: false,
+            manualScores = manualScores,
+            gradedAt = getTimestamp("gradedAt")?.toDate()?.time ?: getLong("gradedAt") ?: 0L
+        )
+    }
+
+    /** Simpan kuis milik pengajar. Kunci disimpan pada subkoleksi terpisah. */
+    fun saveTeacherQuiz(
+        quiz: Quiz,
+        onSuccess: () -> Unit,
+        onFailure: (String) -> Unit
+    ) {
+        val uid = FirebaseAuthManager.currentUser?.uid
+        val code = quiz.classCode.trim().uppercase()
+        if (uid.isNullOrBlank()) {
+            onFailure("Silakan login kembali.")
+            return
+        }
+        if (quiz.id.isBlank() || code.isBlank() || quiz.title.isBlank() || quiz.questions.isEmpty()) {
+            onFailure("Data kuis belum lengkap.")
+            return
+        }
+
+        val classRef = db.collection("kelas_mandiri").document(code)
+        val quizRef = classRef.collection("kuis").document(quiz.id)
+        val keyRef = quizRef.collection("kunci").document("utama")
+
+        db.runTransaction { transaction ->
+            val classSnapshot = transaction.get(classRef)
+            if (!classSnapshot.exists() || classSnapshot.getString("ownerUid") != uid) {
+                throw IllegalStateException("Hanya pengajar pemilik kelas yang dapat menyimpan kuis.")
+            }
+            // Pertahankan createdAt asli saat EDIT agar aturan Firestore (createdAt == resource.data.createdAt)
+            // tidak menolak pembaruan. Saat BUAT baru, gunakan createdAt dari model (System.currentTimeMillis).
+            val existingQuiz = transaction.get(quizRef)
+            val preservedCreatedAt = if (existingQuiz.exists()) existingQuiz.getLong("createdAt") else null
+            val quizToSave = quiz.copy(
+                classCode = code,
+                createdAt = preservedCreatedAt ?: quiz.createdAt
+            )
+            transaction.set(quizRef, quizPublicData(quizToSave, uid))
+            transaction.set(keyRef, quizAnswerKeyData(quizToSave, uid))
+            null
+        }.addOnSuccessListener {
+            onSuccess()
+        }.addOnFailureListener { error ->
+            onFailure(error.message ?: "Gagal menyimpan kuis ke Firestore.")
+        }
+    }
+
+    /** Daftar kuis tanpa kunci jawaban untuk pelajar yang terdaftar di kelas. */
+    fun getClassQuizzes(
+        classCode: String,
+        onSuccess: (List<Quiz>) -> Unit,
+        onFailure: (String) -> Unit
+    ) {
+        val uid = FirebaseAuthManager.currentUser?.uid
+        val code = classCode.trim().uppercase()
+        if (uid.isNullOrBlank() || code.isBlank()) {
+            onFailure("Sesi pengguna atau kode kelas tidak valid.")
+            return
+        }
+
+        db.collection("kelas_mandiri").document(code)
+            .collection("kuis").get()
+            .addOnSuccessListener { snapshot ->
+                onSuccess(snapshot.documents.mapNotNull { it.toPublicQuiz() }.sortedBy { it.createdAt })
+            }
+            .addOnFailureListener { error ->
+                onFailure(error.message ?: "Gagal mengambil daftar kuis.")
+            }
+    }
+
+    /** Ambil kuis beserta kunci; hanya dipanggil dari sisi pengajar pemilik kelas. */
+    fun getTeacherQuiz(
+        classCode: String,
+        quizId: String,
+        onSuccess: (Quiz) -> Unit,
+        onFailure: (String) -> Unit
+    ) {
+        val uid = FirebaseAuthManager.currentUser?.uid
+        val code = classCode.trim().uppercase()
+        if (uid.isNullOrBlank() || code.isBlank() || quizId.isBlank()) {
+            onFailure("Data kuis atau sesi pengguna tidak valid.")
+            return
+        }
+
+        val quizRef = db.collection("kelas_mandiri").document(code)
+            .collection("kuis").document(quizId)
+        quizRef.get().addOnSuccessListener { quizDoc ->
+            if (!quizDoc.exists() || quizDoc.getString("ownerUid") != uid) {
+                onFailure("Kuis tidak ditemukan atau bukan milik akun ini.")
+                return@addOnSuccessListener
+            }
+            val publicQuiz = quizDoc.toPublicQuiz()
+            if (publicQuiz == null) {
+                onFailure("Data kuis di server tidak valid.")
+                return@addOnSuccessListener
+            }
+            quizRef.collection("kunci").document("utama").get()
+                .addOnSuccessListener { keyDoc ->
+                    if (!keyDoc.exists()) {
+                        onFailure("Kunci jawaban kuis tidak ditemukan.")
+                        return@addOnSuccessListener
+                    }
+                    val keyRows = keyDoc.get("answers") as? List<*> ?: emptyList<Any>()
+                    val mergedQuestions = publicQuiz.questions.mapIndexed { index, question ->
+                        val row = keyRows.getOrNull(index) as? Map<*, *> ?: emptyMap<Any, Any>()
+                        question.copy(
+                            correctIndex = (row["correctIndex"] as? Number)?.toInt() ?: -1,
+                            answer = row["answer"] as? String ?: "",
+                            explanation = row["explanation"] as? String ?: ""
+                        )
+                    }
+                    onSuccess(publicQuiz.copy(questions = mergedQuestions))
+                }
+                .addOnFailureListener { error ->
+                    onFailure(error.message ?: "Gagal mengambil kunci jawaban.")
+                }
+        }.addOnFailureListener { error ->
+            onFailure(error.message ?: "Gagal mengambil data kuis.")
+        }
+    }
+
+    /** Pengajar menyimpan nilai manual (khusus isian singkat) pada percobaan pelajar. */
+    fun saveTeacherManualScores(
+        classCode: String,
+        quizId: String,
+        studentUid: String,
+        manualScores: Map<String, Int>,
+        correct: Int,
+        percent: Int,
+        onSuccess: () -> Unit,
+        onFailure: (String) -> Unit
+    ) {
+        val uid = FirebaseAuthManager.currentUser?.uid
+        val code = classCode.trim().uppercase()
+        if (uid.isNullOrBlank() || code.isBlank() || quizId.isBlank() || studentUid.isBlank()) {
+            onFailure("Data tidak lengkap untuk menyimpan penilaian.")
+            return
+        }
+
+        val classRef = db.collection("kelas_mandiri").document(code)
+        val attemptRef = classRef.collection("kuis").document(quizId)
+            .collection("percobaan").document(studentUid)
+
+        db.runTransaction { transaction ->
+            val classDoc = transaction.get(classRef)
+            if (!classDoc.exists() || classDoc.getString("ownerUid") != uid) {
+                throw IllegalStateException("Hanya pengajar pemilik kelas yang dapat menilai kuis.")
+            }
+            val attemptDoc = transaction.get(attemptRef)
+            if (!attemptDoc.exists()) {
+                throw IllegalStateException("Dokumen percobaan pelajar tidak ditemukan.")
+            }
+            transaction.update(
+                attemptRef,
+                mapOf(
+                    "manualScores" to manualScores,
+                    "correct" to correct,
+                    "percent" to percent,
+                    "gradedAt" to FieldValue.serverTimestamp(),
+                    "gradedByUid" to uid,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            )
+            null
+        }.addOnSuccessListener {
+            onSuccess()
+        }.addOnFailureListener { error ->
+            onFailure(error.message ?: "Gagal memperbarui nilai manual.")
+        }
+    }
+    fun saveStudentQuizAttempt(
+        classCode: String,
+        quizId: String,
+        answers: List<Int>,
+        texts: List<String>,
+        isFinished: Boolean,
+        onSuccess: () -> Unit,
+        onFailure: (String) -> Unit
+    ) {
+        val uid = FirebaseAuthManager.currentUser?.uid
+        val code = classCode.trim().uppercase()
+        if (uid.isNullOrBlank() || code.isBlank() || quizId.isBlank()) {
+            onFailure("Sesi pengguna atau data kuis tidak valid.")
+            return
+        }
+
+        val classRef = db.collection("kelas_mandiri").document(code)
+        val attemptRef = classRef.collection("kuis").document(quizId)
+            .collection("percobaan").document(uid)
+        val membershipRef = db.collection("pelajar_mandiri").document(uid)
+            .collection("kelas_diikuti").document(code)
+
+        db.runTransaction { transaction ->
+            val classSnapshot = transaction.get(classRef)
+            val membershipSnapshot = transaction.get(membershipRef)
+            val quizSnapshot = transaction.get(attemptRef.parent.parent!!)
+            if (!classSnapshot.exists() || !membershipSnapshot.exists() || !quizSnapshot.exists()) {
+                throw IllegalStateException("Kelas, keanggotaan, atau kuis tidak ditemukan.")
+            }
+            val data = hashMapOf<String, Any>(
+                "quizId" to quizId,
+                "studentUid" to uid,
+                "answers" to answers,
+                "texts" to texts,
+                "isFinished" to isFinished,
+                "total" to maxOf(answers.size, texts.size),
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+            if (isFinished) data["finishedAt"] = FieldValue.serverTimestamp()
+            transaction.set(attemptRef, data)
+            null
+        }.addOnSuccessListener {
+            onSuccess()
+        }.addOnFailureListener { error ->
+            onFailure(error.message ?: "Gagal menyimpan percobaan kuis.")
+        }
+    }
+
+    /** Pengajar mengambil seluruh percobaan kuis untuk menghitung nilai dan analisis. */
+    fun getTeacherQuizAttempts(
+        classCode: String,
+        quizId: String,
+        onSuccess: (List<QuizAttempt>) -> Unit,
+        onFailure: (String) -> Unit
+    ) {
+        val uid = FirebaseAuthManager.currentUser?.uid
+        val code = classCode.trim().uppercase()
+        if (uid.isNullOrBlank() || code.isBlank() || quizId.isBlank()) {
+            onFailure("Data kuis atau sesi pengguna tidak valid.")
+            return
+        }
+        val classRef = db.collection("kelas_mandiri").document(code)
+        classRef.get().addOnSuccessListener { classDoc ->
+            if (!classDoc.exists() || classDoc.getString("ownerUid") != uid) {
+                onFailure("Hanya pemilik kelas yang dapat melihat hasil kuis.")
+                return@addOnSuccessListener
+            }
+            classRef.collection("kuis").document(quizId)
+                .collection("percobaan").get()
+                .addOnSuccessListener { snapshot ->
+                    onSuccess(snapshot.documents.map { it.toQuizAttempt() })
+                }
+                .addOnFailureListener { error ->
+                    onFailure(error.message ?: "Gagal mengambil hasil kuis.")
+                }
+        }.addOnFailureListener { error ->
+            onFailure(error.message ?: "Gagal memeriksa kepemilikan kelas.")
+        }
+    }
+
+    /** Pelajar hanya membaca percobaannya sendiri. */
+    fun getStudentQuizAttempt(
+        classCode: String,
+        quizId: String,
+        onSuccess: (QuizAttempt?) -> Unit,
+        onFailure: (String) -> Unit
+    ) {
+        val uid = FirebaseAuthManager.currentUser?.uid
+        if (uid.isNullOrBlank()) {
+            onFailure("Silakan login kembali.")
+            return
+        }
+        db.collection("kelas_mandiri").document(classCode.trim().uppercase())
+            .collection("kuis").document(quizId)
+            .collection("percobaan").document(uid).get()
+            .addOnSuccessListener { snapshot ->
+                onSuccess(if (snapshot.exists()) snapshot.toQuizAttempt() else null)
+            }
+            .addOnFailureListener { error ->
+                onFailure(error.message ?: "Gagal mengambil hasil pengerjaan.")
+            }
+    }
+
+    /** Pengajar memantau percobaan seluruh pelajar secara real-time. */
+    fun listenTeacherQuizAttempts(
+        classCode: String,
+        quizId: String,
+        onUpdate: (List<QuizAttempt>) -> Unit,
+        onError: (String) -> Unit
+    ): com.google.firebase.firestore.ListenerRegistration? {
+        val code = classCode.trim().uppercase()
+        if (code.isBlank() || quizId.isBlank()) {
+            onError("Data kuis tidak valid.")
+            return null
+        }
+        return db.collection("kelas_mandiri").document(code)
+            .collection("kuis").document(quizId)
+            .collection("percobaan")
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    onError(error.message ?: "Gagal memantau percobaan kuis.")
+                    return@addSnapshotListener
+                }
+                if (snapshot != null) {
+                    onUpdate(snapshot.documents.mapNotNull { it.toQuizAttempt() })
+                }
+            }
+    }
+
+    /** Pelajar memantau percobaan miliknya sendiri secara real-time. */
+    fun listenStudentQuizAttempt(
+        classCode: String,
+        quizId: String,
+        onUpdate: (QuizAttempt?) -> Unit,
+        onError: (String) -> Unit
+    ): com.google.firebase.firestore.ListenerRegistration? {
+        val uid = FirebaseAuthManager.currentUser?.uid
+        if (uid.isNullOrBlank()) {
+            onError("Silakan login kembali.")
+            return null
+        }
+        return db.collection("kelas_mandiri").document(classCode.trim().uppercase())
+            .collection("kuis").document(quizId)
+            .collection("percobaan").document(uid)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    onError(error.message ?: "Gagal memantau hasil pengerjaan.")
+                    return@addSnapshotListener
+                }
+                onUpdate(if (snapshot != null && snapshot.exists()) snapshot.toQuizAttempt() else null)
+            }
+    }
+
+    fun deleteTeacherQuiz(
+        classCode: String,
+        quizId: String,
+        onSuccess: () -> Unit,
+        onFailure: (String) -> Unit
+    ) {
+        val uid = FirebaseAuthManager.currentUser?.uid
+        if (uid.isNullOrBlank()) {
+            onFailure("Silakan login kembali.")
+            return
+        }
+        val classRef = db.collection("kelas_mandiri").document(classCode.trim().uppercase())
+        val quizRef = classRef.collection("kuis").document(quizId)
+        classRef.get().addOnSuccessListener { classDoc ->
+            if (!classDoc.exists() || classDoc.getString("ownerUid") != uid) {
+                onFailure("Hanya pemilik kelas yang dapat menghapus kuis.")
+                return@addOnSuccessListener
+            }
+            val attemptsRef = quizRef.collection("percobaan")
+            attemptsRef.get().addOnSuccessListener { attempts ->
+                val batch = db.batch()
+                attempts.documents.forEach { batch.delete(it.reference) }
+                batch.delete(quizRef.collection("kunci").document("utama"))
+                batch.delete(quizRef)
+                batch.commit()
+                    .addOnSuccessListener { onSuccess() }
+                    .addOnFailureListener { error ->
+                        onFailure(error.message ?: "Gagal menghapus kuis.")
+                    }
+            }.addOnFailureListener { error ->
+                onFailure(error.message ?: "Gagal memeriksa percobaan kuis.")
+            }
+        }.addOnFailureListener { error ->
+            onFailure(error.message ?: "Gagal memeriksa kelas.")
+        }
+    }
+
+    /** Mendengarkan daftar kuis kelas secara real-time untuk pelajar. */
+    fun listenClassQuizzes(
+        classCode: String,
+        onUpdate: (List<Quiz>) -> Unit,
+        onError: (String) -> Unit
+    ): com.google.firebase.firestore.ListenerRegistration? {
+        val code = classCode.trim().uppercase()
+        if (code.isBlank()) {
+            onError("Kode kelas tidak valid.")
+            return null
+        }
+        return db.collection("kelas_mandiri").document(code)
+            .collection("kuis")
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    onError(error.message ?: "Gagal mendengarkan pembaruan kuis.")
+                    return@addSnapshotListener
+                }
+                if (snapshot != null) {
+                    val quizzes = snapshot.documents.mapNotNull { it.toPublicQuiz() }.sortedBy { it.createdAt }
+                    onUpdate(quizzes)
+                }
+            }
+    }
+
+    /** Mendengarkan daftar kuis kelas secara real-time untuk pengajar (beserta kunci atau info pendukung). */
+    fun listenTeacherQuizzes(
+        classCode: String,
+        onUpdate: (List<Quiz>) -> Unit,
+        onError: (String) -> Unit
+    ): com.google.firebase.firestore.ListenerRegistration? {
+        val uid = FirebaseAuthManager.currentUser?.uid
+        val code = classCode.trim().uppercase()
+        if (uid.isNullOrBlank() || code.isBlank()) {
+            onError("Sesi atau kode kelas tidak valid.")
+            return null
+        }
+        return db.collection("kelas_mandiri").document(code)
+            .collection("kuis")
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    onError(error.message ?: "Gagal mendengarkan kuis pengajar.")
+                    return@addSnapshotListener
+                }
+                if (snapshot != null) {
+                    val quizzes = snapshot.documents.mapNotNull { it.toPublicQuiz() }.sortedBy { it.createdAt }
+                    onUpdate(quizzes)
+                }
+            }
     }
 
 }

@@ -9,21 +9,25 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import androidx.appcompat.app.AppCompatActivity
 
-/** Hasil kuis: nilai, jumlah benar/salah, dan pembahasan tiap soal. */
+/** Hasil kuis pelajar: nilai, status penilaian, dan pembahasan per soal. */
 class HasilKuisMandiriActivity : AppCompatActivity() {
 
     private lateinit var role: String
     private lateinit var mode: String
     private var quizId = ""
+    private var classCode = ""
     private var showReview = false
+    private var attemptListener: com.google.firebase.firestore.ListenerRegistration? = null
+    private var loadedQuiz: Quiz? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         role = PilihPeranActivity.ROLE_PELAJAR
         mode = ModePembelajaranActivity.MODE_MANDIRI
-        quizId = intent.getStringExtra(EXTRA_QUIZ_ID) ?: ""
+        quizId = intent.getStringExtra(EXTRA_QUIZ_ID).orEmpty()
+        classCode = intent.getStringExtra(EXTRA_CLASS_CODE).orEmpty().trim().uppercase()
         showReview = savedInstanceState?.getBoolean(STATE_REVIEW) ?: false
-        render()
+        load()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -31,19 +35,101 @@ class HasilKuisMandiriActivity : AppCompatActivity() {
         outState.putBoolean(STATE_REVIEW, showReview)
     }
 
-    private fun render() {
-        val q = QuizStore.byId(this, quizId)
-        val a = QuizStore.attempt(this, quizId)
-        if (q == null || a == null) {
-            UiKit.toast(this, "Hasil kuis tidak ditemukan")
+    override fun onStop() {
+        super.onStop()
+        attemptListener?.remove()
+        attemptListener = null
+    }
+
+    private fun load() {
+        if (quizId.isBlank() || classCode.isBlank()) {
+            UiKit.toast(this, "Data hasil kuis tidak lengkap")
             finish()
             return
         }
-        setContentView(build(q, a))
+        showLoading()
+        FirebaseManager.getClassQuizzes(
+            classCode = classCode,
+            onSuccess = { quizzes ->
+                val quiz = quizzes.firstOrNull { it.id == quizId }
+                if (quiz == null) {
+                    UiKit.toast(this, "Kuis tidak ditemukan")
+                    finish()
+                    return@getClassQuizzes
+                }
+                loadedQuiz = quiz
+                attachAttemptListener(quiz)
+            },
+            onFailure = { message ->
+                showMessage("Gagal memuat hasil kuis: $message")
+            }
+        )
+    }
+
+    private fun attachAttemptListener(quiz: Quiz) {
+        attemptListener?.remove()
+        attemptListener = FirebaseManager.listenStudentQuizAttempt(
+            classCode = classCode,
+            quizId = quizId,
+            onUpdate = { attempt ->
+                if (attempt == null || !attempt.isFinished) {
+                    showMessage("Hasil kuis belum tersedia. Selesaikan kuis terlebih dahulu.")
+                    return@listenStudentQuizAttempt
+                }
+                // Render ulang dengan data percobaan terbaru dari server secara real-time
+                runOnUiThread {
+                    setContentView(build(quiz, attempt))
+                }
+            },
+            onError = { message ->
+                showMessage("Gagal memuat hasil kuis: $message")
+            }
+        )
+    }
+
+    private fun showLoading() {
+        val root = UiKit.root(this)
+        root.addView(UiKit.topBar(this, "Hasil Kuis") { finish() })
+        val (scroll, content) = UiKit.scroll(this)
+        content.addView(
+            UiKit.tv(this, "Memuat hasil kuis...", 13f, UiKit.MUTED).apply { gravity = Gravity.CENTER },
+            UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 36)
+        )
+        root.addView(scroll, UiKit.scrollParams())
+        setContentView(root)
+    }
+
+    private fun showMessage(message: String) {
+        val root = UiKit.root(this)
+        root.addView(UiKit.topBar(this, "Hasil Kuis") { finish() })
+        val (scroll, content) = UiKit.scroll(this)
+        val card = UiKit.card(this).apply {
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(px(22), px(28), px(22), px(28))
+        }
+        card.addView(UiKit.tv(this, message, 13f, UiKit.MUTED).apply { gravity = Gravity.CENTER })
+        content.addView(card, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 18))
+        root.addView(scroll, UiKit.scrollParams())
+        setContentView(root)
     }
 
     private fun build(q: Quiz, a: QuizAttempt): View {
-        val passed = QuizStore.isPassed(q, a)
+        val total = q.questions.size
+        val graded = a.gradedAt > 0
+        // Nilai resmi diambil dari database (Firestore), bukan dihitung ulang di perangkat,
+        // agar tombol/skor selalu sesuai dengan apa yang sudah penilai oleh pengajar.
+        val percent = if (graded) a.percent else 0
+        val correctCount = if (graded) {
+            var count = 0
+            for (i in a.answers.indices) {
+                if (a.answers[i] == q.questions[i].correctIndex) {
+                    count++
+                }
+            }
+            count
+        } else {
+            0
+        }
         val root = UiKit.root(this)
         root.addView(UiKit.topBar(this, "Hasil Kuis") { finish() })
         val (scroll, content) = UiKit.scroll(this, padTop = 16)
@@ -68,25 +154,36 @@ class HasilKuisMandiriActivity : AppCompatActivity() {
             UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 6)
         )
         top.addView(
-            UiKit.tv(this, "${a.correct}/${a.total} (${a.percent}%)", 30f, UiKit.NAVY, true),
+            UiKit.tv(this, "$correct/$total ($percent%)", 30f, UiKit.NAVY, true),
             UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 6)
         )
-        top.addView(
-            if (passed) ClassUi.chip(this, "Lulus", Color.WHITE, UiKit.SUCCESS)
-            else ClassUi.chip(this, "Belum Lulus", Color.WHITE, UiKit.DANGER),
-            UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 12)
-        )
+        val statusChip = if (graded) {
+            ClassUi.chip(this, "Sudah Dinilai Pengajar", Color.WHITE, UiKit.SUCCESS)
+        } else {
+            ClassUi.chip(this, "Menunggu Penilaian Pengajar", Color.WHITE, UiKit.DANGER)
+        }
+        top.addView(statusChip, UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 12))
+        if (!graded) {
+            top.addView(
+                UiKit.tv(this, "Nilai bisa berubah setelah pengajar menilai isian singkat.", 12f, UiKit.MUTED).apply {
+                    gravity = Gravity.CENTER
+                },
+                UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 8)
+            )
+        }
         content.addView(top, LinearLayout.LayoutParams(UiKit.MATCH, UiKit.WRAP))
 
-        // Benar / salah
-        val stats = UiKit.card(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setPadding(px(16), px(16), px(16), px(16))
+        // Benar / salah — hanya relevan setelah pengajar memberi nilai
+        if (graded) {
+            val stats = UiKit.card(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                setPadding(px(16), px(16), px(16), px(16))
+            }
+            stats.addView(statColumn("Jawaban Benar", correctCount), UiKit.params(this, 0, UiKit.WRAP, weight = 1f))
+            stats.addView(UiKit.divider(this), UiKit.params(this, px(1), px(48), start = 8, end = 16))
+            stats.addView(statColumn("Jawaban Salah", total - correctCount), UiKit.params(this, 0, UiKit.WRAP, weight = 1f))
+            content.addView(stats, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 24))
         }
-        stats.addView(statColumn("Jawaban Benar", a.correct), UiKit.params(this, 0, UiKit.WRAP, weight = 1f))
-        stats.addView(UiKit.divider(this), UiKit.params(this, px(1), px(48), start = 8, end = 16))
-        stats.addView(statColumn("Jawaban Salah", a.total - a.correct), UiKit.params(this, 0, UiKit.WRAP, weight = 1f))
-        content.addView(stats, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 24))
 
         // Pembahasan
         if (showReview) {
@@ -95,16 +192,25 @@ class HasilKuisMandiriActivity : AppCompatActivity() {
                 UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 22)
             )
             q.questions.forEachIndexed { i, question ->
-                content.addView(reviewCard(i, question, a.answers.getOrNull(i) ?: -1, a.texts.getOrNull(i) ?: ""), UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 12))
+                content.addView(
+                    reviewCard(i, question, a.answers.getOrNull(i) ?: -1, a.texts.getOrNull(i).orEmpty(), a.manualScores),
+                    UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 12)
+                )
             }
         }
         root.addView(scroll, UiKit.scrollParams())
 
         val review = UiKit.primaryButton(this, if (showReview) "Sembunyikan Pembahasan" else "Lihat Pembahasan") {
             showReview = !showReview
-            render()
+            val currentQuiz = loadedQuiz
+            if (currentQuiz != null) {
+                // render ulang dari listener state terakhir dengan memuat ulang
+                attachAttemptListener(currentQuiz)
+            } else {
+                load()
+            }
         }
-        val home = UiKit.outlineButton(this, "Kembali ke Beranda") { goHome() }
+        val home = UiKit.outlineButton(this, "Kembali") { finish() }
         home.layoutParams = UiKit.params(this, UiKit.MATCH, px(52), top = 10)
         root.addView(UiKit.bottomBar(this, review, home))
         return root
@@ -117,15 +223,16 @@ class HasilKuisMandiriActivity : AppCompatActivity() {
         return col
     }
 
-    private fun reviewCard(i: Int, q: QuizQuestion, chosen: Int, typed: String): View {
+    private fun reviewCard(i: Int, q: QuizQuestion, chosen: Int, typed: String, manualScores: Map<String, Int>): View {
         val card = UiKit.card(this).apply { setPadding(px(14), px(14), px(14), px(14)) }
         card.addView(UiKit.tv(this, "Soal ${i + 1}", 12f, UiKit.MUTED, true))
         card.addView(
             UiKit.tv(this, q.text, 15f, UiKit.NAVY, true),
             UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 4)
         )
+        val manual = manualScores[i.toString()]
+        val right = if (manual != null && manual > 0) true else QuizStore.isCorrect(q, chosen, typed)
         if (q.type == QuizStore.TYPE_ISIAN) {
-            val right = QuizStore.isCorrect(q, chosen, typed)
             val mine = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 background = if (right) UiKit.rounded(this@HasilKuisMandiriActivity, UiKit.SUCCESS_SOFT, 10, UiKit.SUCCESS)
@@ -141,6 +248,17 @@ class HasilKuisMandiriActivity : AppCompatActivity() {
             if (!right) {
                 card.addView(
                     UiKit.tv(this, "Jawaban yang benar: " + q.answer.split("|").joinToString(" / "), 13f, UiKit.SUCCESS, true),
+                    UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 8)
+                )
+            }
+            if (manual != null) {
+                card.addView(
+                    UiKit.tv(this, "Dinilai manual oleh pengajar: ${if (manual != null && manual > 0) "Benar" else "Salah"}", 12f, UiKit.PRIMARY, true),
+                    UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 8)
+                )
+            } else {
+                card.addView(
+                    UiKit.tv(this, "Status: menunggu penilaian manual pengajar untuk isian singkat.", 12f, UiKit.MUTED),
                     UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 8)
                 )
             }
@@ -189,16 +307,9 @@ class HasilKuisMandiriActivity : AppCompatActivity() {
         return card
     }
 
-    private fun goHome() {
-        val intent = UiKit.withProfile(Intent(this, HomeActivity::class.java), role, mode).apply {
-            flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-        }
-        startActivity(intent)
-        finish()
-    }
-
     companion object {
         const val EXTRA_QUIZ_ID = "extra_hasil_kuis_mandiri_id"
+        const val EXTRA_CLASS_CODE = "extra_hasil_kuis_mandiri_code"
         private const val STATE_REVIEW = "state_hasil_review"
     }
 }
