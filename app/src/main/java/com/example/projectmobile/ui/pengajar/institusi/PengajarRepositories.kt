@@ -220,6 +220,7 @@ object PengajarRepositoryProvider {
     private val fakeNotifikasiRepo by lazy { FakePengajarNotifikasiRepository() }
     private val fakeDiskusiRepo by lazy { FakeDiskusiRepository() }
     private val fakeChatAiRepo by lazy { FakeChatAiRepository() }
+    private val fakeAktivitasPelajarRepo by lazy { FakeAktivitasPelajarRepository() }
 
     fun provideProfilRepo(): PengajarProfilRepository =
         if (PengajarRepoConfig.useFakeData) fakeProfilRepo
@@ -257,4 +258,7 @@ object PengajarRepositoryProvider {
 
     fun provideNotifikasiRepo(): PengajarNotifikasiRepository =
         if (PengajarRepoConfig.useFakeData) fakeNotifikasiRepo else EmptyPengajarNotifikasiRepository()
+
+    fun provideAktivitasPelajarRepo(): AktivitasPelajarRepository =
+        if (PengajarRepoConfig.useFakeData) fakeAktivitasPelajarRepo else EmptyAktivitasPelajarRepository()
 }

@@ -21,6 +21,9 @@
 - K9b: chip saran AI Asisten pelajar dipindah ke atas kolom pesan, mengikuti mandiri.
 - K9c: bottom nav ditambahkan di layar Kelola AI Asisten pelajar.
 - K9d: penyelarasan detail Kelola AI Asisten pelajar institusi dengan AI Asisten pelajar mandiri (penghapusan opsi video, penyelarasan tombol kirim ic_send, tombol +, ikon konteks, avatar bot, dan penghapusan elevasi pembatas bawah).
+- Batch 1 Fitur Aktivitas Pelajar Institusi: Pembuatan model `AktivitasPelajar`, interface/Empty/Fake repository `AktivitasPelajarRepository`, dan pendaftaran provider `provideAktivitasPelajarRepo()` di `PengajarRepositories.kt`.
+- Tombol Buka Materi dihapus dari Detail Kelas pelajar institusi.
+- Batch 2 Fitur Aktivitas Pelajar Institusi: Pembuatan logika murni (`AktivitasPelajarLogic.kt`) dan `AktivitasPelajarViewModel.kt` (termasuk `UiModel` dan `ViewModelFactory`).
 
 ---
 
