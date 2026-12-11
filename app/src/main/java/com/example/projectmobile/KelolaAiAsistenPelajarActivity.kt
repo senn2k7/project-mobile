@@ -1,6 +1,5 @@
 package com.example.projectmobile
 
-import android.graphics.Color
 import android.os.Bundle
 import android.view.View
 import android.widget.EditText
@@ -10,6 +9,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.cardview.widget.CardView
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -42,8 +42,9 @@ class KelolaAiAsistenPelajarActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = Color.rgb(245, 250, 255)
-        window.navigationBarColor = Color.rgb(245, 250, 255)
+        val bg = ContextCompat.getColor(this, R.color.inst_bg)
+        window.statusBarColor = bg
+        window.navigationBarColor = bg
 
         kelasId = intent.getStringExtra(EXTRA_KELAS_ID) ?: ""
 
@@ -95,6 +96,10 @@ class KelolaAiAsistenPelajarActivity : AppCompatActivity() {
         findViewById<View>(R.id.btnAttachFoto).setOnClickListener {
             cardAttachmentPopup.visibility = View.GONE
             Toast.makeText(this, "Lampirkan Foto (TODO)", Toast.LENGTH_SHORT).show()
+        }
+        findViewById<View>(R.id.btnAttachVideo).setOnClickListener {
+            cardAttachmentPopup.visibility = View.GONE
+            Toast.makeText(this, "Lampirkan Video (TODO)", Toast.LENGTH_SHORT).show()
         }
         findViewById<View>(R.id.btnAttachDokumen).setOnClickListener {
             cardAttachmentPopup.visibility = View.GONE

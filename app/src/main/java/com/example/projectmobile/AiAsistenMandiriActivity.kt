@@ -9,10 +9,13 @@ import android.view.Gravity
 import android.view.View
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 
 /** AI Asisten untuk mode mandiri (pelajar dan pengajar), memakai konteks kelas dan pertemuan. */
 class AiAsistenMandiriActivity : AppCompatActivity() {
@@ -23,6 +26,7 @@ class AiAsistenMandiriActivity : AppCompatActivity() {
 
     private lateinit var scroll: ScrollView
     private lateinit var list: LinearLayout
+    private lateinit var chipsRow: LinearLayout
     private lateinit var etMessage: EditText
     private lateinit var tvContext: TextView
     private lateinit var attachmentMenu: LinearLayout
@@ -118,6 +122,14 @@ class AiAsistenMandiriActivity : AppCompatActivity() {
     // ------------------------------------------------------------------ Tampilan
 
     private fun build(): View {
+        val bg = color(R.color.inst_bg)
+        val navy = color(R.color.inst_navy)
+        val muted = color(R.color.inst_muted)
+        val primary = color(R.color.inst_primary)
+        val white = color(R.color.inst_white)
+        val border = color(R.color.inst_border)
+        val pastelBlue = color(R.color.inst_pastel_blue)
+
         val root = UiKit.root(this)
         root.addView(UiKit.topBar(this, "Kelola AI Asisten") { finish() })
 
@@ -125,25 +137,33 @@ class AiAsistenMandiriActivity : AppCompatActivity() {
         val header = UiKit.card(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(px(16), px(14), px(16), px(14))
+            setPadding(px(14), px(14), px(14), px(14))
+            background = UiKit.rounded(this@AiAsistenMandiriActivity, white, 16, border)
         }
-        header.addView(UiKit.circleIcon(this, R.drawable.ic_bot, UiKit.PRIMARY, UiKit.SOFT, 52, 30))
+        val botBox = FrameLayout(this).apply {
+            background = UiKit.rounded(this@AiAsistenMandiriActivity, pastelBlue, 14)
+        }
+        botBox.addView(
+            UiKit.icon(this, R.drawable.ic_nav_robot, 26, primary),
+            FrameLayout.LayoutParams(px(26), px(26), Gravity.CENTER)
+        )
+        header.addView(botBox, LinearLayout.LayoutParams(px(48), px(48)))
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        col.addView(UiKit.tv(this, "TemanStudi AI Assistant", 16f, UiKit.NAVY, true))
+        col.addView(UiKit.tv(this, "TemanStudi AI Assistant", 16f, navy, true))
         col.addView(
-            UiKit.tv(this, "Asisten belajar pribadi kamu", 12.5f, UiKit.MUTED),
+            UiKit.tv(this, "Asisten belajar pribadi kamu", 13f, muted),
             UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 2)
         )
-        header.addView(col, UiKit.params(this, 0, UiKit.WRAP, start = 14, weight = 1f))
-        header.addView(
-            UiKit.tv(this, "+", 28f, UiKit.PRIMARY, true).apply {
-                gravity = Gravity.CENTER
-                setPadding(px(8), 0, px(4), 0)
-                isClickable = true
-                isFocusable = true
-                setOnClickListener { newChat() }
-            }
-        )
+        header.addView(col, UiKit.params(this, 0, UiKit.WRAP, start = 12, weight = 1f))
+        val plusBtn = ImageView(this).apply {
+            setImageResource(R.drawable.ic_add)
+            setColorFilter(primary)
+            contentDescription = "Percakapan baru"
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { newChat() }
+        }
+        header.addView(plusBtn, LinearLayout.LayoutParams(px(28), px(28)))
         root.addView(header, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, start = 20, end = 20, top = 4))
 
         // Konteks belajar
@@ -151,23 +171,24 @@ class AiAsistenMandiriActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(px(16), px(12), px(16), px(12))
+            background = UiKit.rounded(this@AiAsistenMandiriActivity, white, 16, border)
             isClickable = true
             isFocusable = true
             setOnClickListener { pickContext() }
         }
         val ctxCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        ctxCol.addView(UiKit.tv(this, "Konteks Belajar", 12f, UiKit.MUTED))
-        tvContext = UiKit.tv(this, contextLabel(), 14f, UiKit.NAVY, true).apply {
+        ctxCol.addView(UiKit.tv(this, "Konteks Belajar", 11f, muted))
+        tvContext = UiKit.tv(this, contextLabel(), 14f, navy, true).apply {
             maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.END
         }
         ctxCol.addView(tvContext, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 2))
         ctxCard.addView(
-            UiKit.icon(this, R.drawable.ic_description, 24, UiKit.PRIMARY),
+            UiKit.icon(this, R.drawable.ic_description, 24, primary),
             UiKit.params(this, px(24), px(24), end = 12)
         )
         ctxCard.addView(ctxCol, UiKit.params(this, 0, UiKit.WRAP, weight = 1f))
-        ctxCard.addView(UiKit.icon(this, R.drawable.ic_chevron_down, 22, UiKit.MUTED))
+        ctxCard.addView(UiKit.icon(this, R.drawable.ic_chevron_down, 20, muted))
         root.addView(ctxCard, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, start = 20, end = 20, top = 10))
 
         // Percakapan
@@ -178,6 +199,19 @@ class AiAsistenMandiriActivity : AppCompatActivity() {
         }
         scroll.addView(list, LinearLayout.LayoutParams(UiKit.MATCH, UiKit.WRAP))
         root.addView(scroll, LinearLayout.LayoutParams(UiKit.MATCH, 0, 1f))
+
+        // Saran cepat (horizontal, di atas input)
+        val chipsScroll = HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            setPadding(px(16), px(4), px(16), px(8))
+            setBackgroundColor(bg)
+        }
+        chipsRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        chipsScroll.addView(chipsRow)
+        root.addView(chipsScroll)
 
         attachmentMenu = lampiran.buildPopover { attachmentMenu.visibility = View.GONE }
         root.addView(attachmentMenu, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, start = 16, end = 16, bottom = 8))
@@ -190,7 +224,7 @@ class AiAsistenMandiriActivity : AppCompatActivity() {
         val bar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            background = UiKit.rounded(this@AiAsistenMandiriActivity, Color.WHITE, 18, UiKit.BORDER)
+            background = UiKit.rounded(this@AiAsistenMandiriActivity, white, 18, border)
             setPadding(px(10), px(6), px(10), px(6))
         }
         val attachButton = FrameLayout(this).apply {
@@ -201,42 +235,54 @@ class AiAsistenMandiriActivity : AppCompatActivity() {
                 attachmentMenu.visibility = if (attachmentMenu.visibility == View.VISIBLE) View.GONE else View.VISIBLE
             }
             addView(
-                UiKit.icon(this@AiAsistenMandiriActivity, R.drawable.ic_attach, 22, UiKit.MUTED),
-                FrameLayout.LayoutParams(px(22), px(22), Gravity.CENTER)
+                UiKit.icon(this@AiAsistenMandiriActivity, R.drawable.ic_attach, 24, muted),
+                FrameLayout.LayoutParams(px(24), px(24), Gravity.CENTER)
             )
         }
-        bar.addView(attachButton, LinearLayout.LayoutParams(px(44), px(48)))
+        bar.addView(attachButton, LinearLayout.LayoutParams(px(40), px(44)))
         etMessage = EditText(this).apply {
             hint = "Tanyakan sesuatu..."
-            textSize = 15f
-            setTextColor(UiKit.NAVY)
-            setHintTextColor(Color.parseColor("#9AABC4"))
-            background = UiKit.rounded(this@AiAsistenMandiriActivity, Color.WHITE, 24)
+            textSize = 14f
+            setTextColor(navy)
+            setHintTextColor(color(R.color.inst_hint_input))
+            background = null
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
-            maxLines = 3
-            setPadding(px(14), px(10), px(14), px(10))
+            maxLines = 4
+            setPadding(px(12), px(10), px(12), px(10))
         }
-        bar.addView(etMessage, UiKit.params(this, 0, UiKit.WRAP, weight = 1f))
-        bar.addView(
-            UiKit.circleIcon(this, R.drawable.ic_arrow_up_right, Color.WHITE, UiKit.PRIMARY, 48, 22).apply {
-                isClickable = true
-                isFocusable = true
-                setOnClickListener { sendFromField() }
-            },
-            UiKit.params(this, px(48), px(48), start = 10)
-        )
-        val wrap = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        bar.addView(etMessage, UiKit.params(this, 0, UiKit.WRAP, weight = 1f, start = 4, end = 4))
+        val sendButton = FrameLayout(this).apply {
+            background = UiKit.rounded(this@AiAsistenMandiriActivity, primary, 20)
+            isClickable = true
+            isFocusable = true
+            contentDescription = "Kirim pesan"
+            setOnClickListener { sendFromField() }
+            addView(
+                UiKit.icon(this@AiAsistenMandiriActivity, R.drawable.ic_send, 20, white),
+                FrameLayout.LayoutParams(px(20), px(20), Gravity.CENTER)
+            )
+        }
+        bar.addView(sendButton, LinearLayout.LayoutParams(px(40), px(40)))
+        val wrap = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(white)
+            setPadding(px(16), px(8), px(16), px(12))
+        }
         wrap.addView(bar, LinearLayout.LayoutParams(UiKit.MATCH, UiKit.WRAP))
         wrap.addView(
-            UiKit.tv(this, "Periksa kembali jawaban AI untuk memastikan keakuratannya.", 11f, UiKit.MUTED)
-                .apply { gravity = Gravity.CENTER; setBackgroundColor(Color.WHITE); setPadding(px(16), 0, px(16), px(10)) },
-            LinearLayout.LayoutParams(UiKit.MATCH, UiKit.WRAP)
+            UiKit.tv(this, "Periksa kembali jawaban AI untuk memastikan keakuratannya.", 10f, muted)
+                .apply { gravity = Gravity.CENTER },
+            UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 8)
         )
         root.addView(wrap, LinearLayout.LayoutParams(UiKit.MATCH, UiKit.WRAP))
         return root
     }
 
     private fun bubble(m: Msg): View {
+        val primary = color(R.color.inst_primary)
+        val white = color(R.color.inst_white)
+        val navy = color(R.color.inst_navy)
+        val border = color(R.color.inst_border)
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = if (m.fromUser) Gravity.END else Gravity.START
@@ -244,20 +290,27 @@ class AiAsistenMandiriActivity : AppCompatActivity() {
         if (m.fromUser) {
             val content = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                background = UiKit.rounded(this@AiAsistenMandiriActivity, UiKit.PRIMARY, 16)
+                background = UiKit.rounded(this@AiAsistenMandiriActivity, primary, 16)
                 setPadding(px(14), px(10), px(14), px(10))
             }
             if (m.text.isNotBlank()) {
-                content.addView(UiKit.tv(this, m.text, 14.5f, Color.WHITE).apply { maxWidth = px(270) })
+                content.addView(UiKit.tv(this, m.text, 14f, white).apply { maxWidth = px(270) })
             }
-            m.attachments.forEach { content.addView(attachmentChip(it, Color.WHITE, deletable = false)) }
+            m.attachments.forEach { content.addView(attachmentChip(it, white, deletable = false)) }
             row.addView(content)
         } else {
-            row.addView(UiKit.circleIcon(this, R.drawable.ic_bot, UiKit.PRIMARY, UiKit.SOFT, 36, 20))
+            val avatar = FrameLayout(this).apply {
+                background = UiKit.rounded(this@AiAsistenMandiriActivity, primary, 20)
+            }
+            avatar.addView(
+                UiKit.icon(this, R.drawable.ic_nav_robot, 20, white),
+                FrameLayout.LayoutParams(px(20), px(20), Gravity.CENTER)
+            )
+            row.addView(avatar, LinearLayout.LayoutParams(px(40), px(40)))
             row.addView(
-                UiKit.tv(this, m.text, 14.5f, UiKit.NAVY).apply {
+                UiKit.tv(this, m.text, 14f, navy).apply {
                     maxWidth = px(280)
-                    background = UiKit.rounded(this@AiAsistenMandiriActivity, Color.WHITE, 16, UiKit.BORDER)
+                    background = UiKit.rounded(this@AiAsistenMandiriActivity, white, 16, border)
                     setPadding(px(14), px(10), px(14), px(10))
                 },
                 UiKit.params(this, UiKit.WRAP, UiKit.WRAP, start = 8)
@@ -270,24 +323,31 @@ class AiAsistenMandiriActivity : AppCompatActivity() {
         list.removeAllViews()
         val conversation = messages()
         for (m in conversation) list.addView(bubble(m), UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 12))
-        if (conversation.size == 1 && !conversation[0].fromUser) {
-            list.addView(quickPrompts(), UiKit.params(this, UiKit.MATCH, UiKit.WRAP, start = 44, top = 8))
-        }
+        renderChips(
+            show = conversation.size == 1 && !conversation[0].fromUser && !typing
+        )
         if (typing) list.addView(bubble(Msg(false, "Sedang menyusun jawaban...")), UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 12))
         scroll.post { scroll.fullScroll(View.FOCUS_DOWN) }
     }
 
-    private fun quickPrompts(): LinearLayout = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        AiConfig.suggestions(role).forEach { suggestion ->
-            val chip = UiKit.tv(this@AiAsistenMandiriActivity, suggestion, 13f, UiKit.PRIMARY).apply {
-                background = UiKit.rounded(this@AiAsistenMandiriActivity, Color.WHITE, 18, UiKit.PRIMARY)
-                setPadding(px(12), px(7), px(12), px(7))
+    private fun renderChips(show: Boolean) {
+        chipsRow.removeAllViews()
+        if (!show) return
+        val primary = color(R.color.inst_primary)
+        val white = color(R.color.inst_white)
+        AiConfig.suggestions(role).forEachIndexed { index, suggestion ->
+            val chip = UiKit.tv(this@AiAsistenMandiriActivity, suggestion, 12f, primary).apply {
+                maxLines = 1
+                background = UiKit.rounded(this@AiAsistenMandiriActivity, white, 18, primary)
+                setPadding(px(14), px(8), px(14), px(8))
                 isClickable = true
                 isFocusable = true
                 setOnClickListener { ask(suggestion) }
             }
-            addView(chip, UiKit.params(this@AiAsistenMandiriActivity, UiKit.WRAP, UiKit.WRAP, bottom = 6))
+            chipsRow.addView(chip)
+            if (index < AiConfig.suggestions(role).lastIndex) {
+                chipsRow.addView(View(this), LinearLayout.LayoutParams(px(8), px(1)))
+            }
         }
     }
 
@@ -296,7 +356,7 @@ class AiAsistenMandiriActivity : AppCompatActivity() {
         attachmentPreview.visibility = if (pendingAttachments.isEmpty()) View.GONE else View.VISIBLE
         pendingAttachments.forEachIndexed { index, attachment ->
             attachmentPreview.addView(
-                attachmentChip(attachment, UiKit.NAVY, deletable = true) {
+                attachmentChip(attachment, color(R.color.inst_navy), deletable = true) {
                     pendingAttachments.removeAt(index)
                     renderAttachmentPreview()
                 },
@@ -314,11 +374,14 @@ class AiAsistenMandiriActivity : AppCompatActivity() {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         setPadding(px(10), px(7), px(10), px(7))
+        val chipWhite = color(R.color.inst_white)
+        val chipBorder = color(R.color.inst_border)
+        val chipMuted = color(R.color.inst_muted)
         background = UiKit.rounded(
             this@AiAsistenMandiriActivity,
-            if (deletable) Color.WHITE else Color.TRANSPARENT,
+            if (deletable) chipWhite else Color.TRANSPARENT,
             12,
-            if (deletable) UiKit.BORDER else Color.TRANSPARENT
+            if (deletable) chipBorder else Color.TRANSPARENT
         )
         val iconRes = when (attachment.kind) {
             "foto" -> R.drawable.ic_image
@@ -331,22 +394,22 @@ class AiAsistenMandiriActivity : AppCompatActivity() {
             LinearLayout.LayoutParams(px(18), px(18))
         )
         addView(
-            UiKit.tv(this@AiAsistenMandiriActivity, attachment.name.ifBlank { "Lampiran" }, 12.5f, textColor).apply {
+            UiKit.tv(this@AiAsistenMandiriActivity, attachment.name.ifBlank { "Lampiran" }, 12f, textColor).apply {
                 maxLines = 1
                 ellipsize = android.text.TextUtils.TruncateAt.MIDDLE
             },
             UiKit.params(this@AiAsistenMandiriActivity, 0, UiKit.WRAP, start = 8, weight = 1f)
         )
         if (deletable && onRemove != null) {
-            addView(
-                UiKit.tv(this@AiAsistenMandiriActivity, "×", 20f, UiKit.MUTED).apply {
-                    gravity = Gravity.CENTER
-                    isClickable = true
-                    isFocusable = true
-                    setOnClickListener { onRemove() }
-                },
-                LinearLayout.LayoutParams(px(28), px(28))
-            )
+            val closeIcon = ImageView(this@AiAsistenMandiriActivity).apply {
+                setImageResource(R.drawable.ic_close)
+                setColorFilter(chipMuted)
+                contentDescription = "Hapus lampiran"
+                isClickable = true
+                isFocusable = true
+                setOnClickListener { onRemove() }
+            }
+            addView(closeIcon, LinearLayout.LayoutParams(px(28), px(28)))
         }
     }
 
@@ -411,6 +474,8 @@ class AiAsistenMandiriActivity : AppCompatActivity() {
         handler.postDelayed(task, 600L)
         return true
     }
+
+    private fun color(resId: Int): Int = ContextCompat.getColor(this, resId)
 
     companion object {
         const val EXTRA_CONTEXT_KEY = "extra_ai_context_key"
