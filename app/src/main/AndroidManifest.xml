@@ -63,6 +63,12 @@
             android:exported="false"
             android:screenOrientation="portrait" />
 
+        <!-- Halaman Aktivitas (Pelajar Institusi) -->
+        <activity
+            android:name=".AktivitasPelajarInstitusiActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+
         <!-- Halaman Detail Tugas (Pelajar Institusi) -->
         <activity
             android:name=".DetailTugasPelajarInstitusiActivity"

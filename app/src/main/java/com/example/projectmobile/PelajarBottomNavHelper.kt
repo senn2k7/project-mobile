@@ -13,7 +13,7 @@ import androidx.core.content.ContextCompat
 
 object PelajarBottomNavHelper {
     fun create(activity: Activity, activeTab: String): View {
-        val isBeranda = activeTab.equals("Beranda", ignoreCase = true)
+        val isBeranda = activeTab.equals("Beranda", ignoreCase = true) || activeTab.equals("Aktivitas", ignoreCase = true)
         val container = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
             if (isBeranda) {
@@ -39,7 +39,7 @@ object PelajarBottomNavHelper {
             Triple("Beranda", R.drawable.ic_nav_home, BerandaPelajarInstitusiActivity::class.java),
             Triple("Kelas", R.drawable.ic_nav_book, KelasPelajarInstitusiActivity::class.java),
             Triple("AI", R.drawable.ic_nav_robot, KelolaAiAsistenPelajarActivity::class.java),
-            Triple("Aktivitas", R.drawable.ic_nav_clipboard, null),
+            Triple("Aktivitas", R.drawable.ic_nav_clipboard, AktivitasPelajarInstitusiActivity::class.java),
             Triple("Profil", R.drawable.ic_nav_person, ProfilMenuActivity::class.java)
         )
 
@@ -58,9 +58,7 @@ object PelajarBottomNavHelper {
                 isClickable = true
                 isFocusable = true
                 setOnClickListener {
-                    if (title == "Aktivitas") {
-                        Toast.makeText(activity, "Aktivitas Pelajar (TODO)", Toast.LENGTH_SHORT).show()
-                    } else if (title == "AI") {
+                    if (title == "AI") {
                         val intent = Intent(activity, KelolaAiAsistenPelajarActivity::class.java).apply {
                             flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
                         }

@@ -77,7 +77,7 @@ class TugasPelajarInstitusiActivity : AppCompatActivity() {
 
     private fun setupBottomNav() {
         val bottomNavContainer = findViewById<FrameLayout>(R.id.bottomNavContainer)
-        bottomNavContainer.addView(PelajarBottomNavHelper.create(this, "Aktivitas"))
+        bottomNavContainer.addView(PelajarBottomNavHelper.create(this, "Tugas"))
     }
 
     private fun setupListeners() {

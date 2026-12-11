@@ -52,6 +52,12 @@ object FormatTanggal {
         val sdf = SimpleDateFormat("dd MMM, HH.mm", localeId)
         return sdf.format(Date(timestamp))
     }
+
+    fun formatTanggalOnly(timestamp: Long): String {
+        if (timestamp <= 0L) return "-"
+        val sdf = SimpleDateFormat("dd MMM", localeId)
+        return sdf.format(Date(timestamp))
+    }
 }
 
 object NameUtils {

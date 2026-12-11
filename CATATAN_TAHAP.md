@@ -24,6 +24,7 @@
 - Batch 1 Fitur Aktivitas Pelajar Institusi: Pembuatan model `AktivitasPelajar`, interface/Empty/Fake repository `AktivitasPelajarRepository`, dan pendaftaran provider `provideAktivitasPelajarRepo()` di `PengajarRepositories.kt`.
 - Tombol Buka Materi dihapus dari Detail Kelas pelajar institusi.
 - Batch 2 Fitur Aktivitas Pelajar Institusi: Pembuatan logika murni (`AktivitasPelajarLogic.kt`) dan `AktivitasPelajarViewModel.kt` (termasuk `UiModel` dan `ViewModelFactory`).
+- Batch 3 Fitur Aktivitas Pelajar Institusi: Pembuatan `AktivitasPelajarInstitusiActivity.kt`, `PelajarAktivitasAdapter.kt`, layout XML pendukung (`activity_aktivitas_pelajar_institusi.xml`, `item_aktivitas_group_header.xml`, `item_aktivitas_pelajar_institusi.xml`), drawable baru (`inst_bg_badge_neutral.xml`, `inst_bg_chip_status_muted.xml`, `inst_bg_tile_icon_red.xml`), dan string daya (`strings.xml`).
 
 ---
 
