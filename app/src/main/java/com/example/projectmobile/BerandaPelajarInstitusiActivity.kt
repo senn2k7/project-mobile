@@ -20,6 +20,7 @@ import com.example.projectmobile.ui.pengajar.institusi.KuisRepository
 import com.example.projectmobile.ui.pengajar.institusi.NameUtils
 import com.example.projectmobile.ui.pengajar.institusi.PengajarRepositoryProvider
 import com.example.projectmobile.ui.pengajar.institusi.TugasRepository
+import com.example.projectmobile.KelolaAiAsistenPelajarActivity
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
@@ -106,7 +107,11 @@ class BerandaPelajarInstitusiActivity : AppCompatActivity() {
         }
 
         btnMulaiBertanya.setOnClickListener {
-            Toast.makeText(this, "Kelola AI Asisten (TODO)", Toast.LENGTH_SHORT).show()
+            val aiIntent = Intent(this, KelolaAiAsistenPelajarActivity::class.java).apply {
+                putExtra(PilihPeranActivity.EXTRA_ROLE, PilihPeranActivity.ROLE_PELAJAR)
+                putExtra(ModePembelajaranActivity.EXTRA_MODE_PEMBELAJARAN, ModePembelajaranActivity.MODE_INSTITUSI)
+            }
+            startActivity(aiIntent)
         }
 
         findViewById<ImageView>(R.id.btnNotif).setOnClickListener {

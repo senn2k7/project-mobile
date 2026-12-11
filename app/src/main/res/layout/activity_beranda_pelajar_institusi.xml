@@ -407,8 +407,8 @@
                         android:layout_height="23dp"
                         android:layout_gravity="center"
                         android:contentDescription="@string/app_name"
-                        android:src="@drawable/ic_bot"
-                        app:tint="#7355FF" />
+                        android:src="@drawable/ic_nav_robot"
+                        app:tint="@color/inst_primary" />
                 </FrameLayout>
 
                 <LinearLayout
