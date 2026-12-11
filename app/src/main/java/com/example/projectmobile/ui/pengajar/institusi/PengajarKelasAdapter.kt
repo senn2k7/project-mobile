@@ -6,6 +6,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
@@ -57,7 +58,11 @@ class PengajarKelasAdapter(
             try {
                 iconContainer.background = UiKit.rounded(itemView.context, Color.parseColor(kelas.warna), 12)
             } catch (e: Exception) {
-                iconContainer.background = UiKit.rounded(itemView.context, Color.parseColor("#1D5EFF"), 14)
+                iconContainer.background = UiKit.rounded(
+                    itemView.context,
+                    ContextCompat.getColor(itemView.context, R.color.inst_primary),
+                    12
+                )
             }
 
             val iconRes = when (kelas.ikon) {

@@ -66,8 +66,10 @@ class PengajarBerandaActivity : AppCompatActivity() {
                         if (state is PengajarUiState.Success<*>) {
                             val profil = state.data as PengajarProfilGuru
                             val greeting = findViewById<TextView>(R.id.tvGreeting)
+                            val avatar = findViewById<TextView>(R.id.tvAvatar)
+                            avatar.text = NameUtils.getInisial(profil.nama)
                             if (profil.nama.isNotBlank()) {
-                                greeting.text = "Halo, ${profil.nama}! 👋"
+                                greeting.text = getString(R.string.halo_sapaan, profil.nama)
                             }
                         }
                     }

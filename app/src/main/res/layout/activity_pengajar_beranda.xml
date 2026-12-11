@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/inst_bg"
@@ -17,8 +18,8 @@
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:paddingHorizontal="16dp"
-            android:paddingTop="16dp"
-            android:paddingBottom="24dp">
+            android:paddingTop="20dp"
+            android:paddingBottom="28dp">
 
             <!-- Header Top -->
             <LinearLayout
@@ -29,17 +30,20 @@
 
                 <TextView
                     android:id="@+id/tvAvatar"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
+                    android:layout_width="52dp"
+                    android:layout_height="52dp"
                     android:background="@drawable/inst_bg_chip_soft"
+                    android:fontFamily="sans-serif-medium"
                     android:gravity="center"
-                    android:text="👤"
-                    android:textSize="22sp" />
+                    android:textColor="@color/inst_primary"
+                    android:textSize="16sp"
+                    android:textStyle="bold"
+                    tools:text="PB" />
 
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp"
+                    android:layout_marginStart="14dp"
                     android:layout_weight="1"
                     android:orientation="vertical">
 
@@ -50,15 +54,16 @@
                         android:ellipsize="end"
                         android:fontFamily="sans-serif-medium"
                         android:maxLines="1"
-                        android:text="Halo, Pak Budi! 👋"
                         android:textColor="@color/inst_navy"
                         android:textSize="20sp"
-                        android:textStyle="bold" />
+                        android:textStyle="bold"
+                        tools:text="Halo, Pak Budi! 👋" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="3dp"
+                        android:layout_marginTop="4dp"
+                        android:fontFamily="sans-serif"
                         android:text="@string/sub_selamat_belajar"
                         android:textColor="@color/inst_muted"
                         android:textSize="13sp" />
@@ -96,17 +101,18 @@
             <!-- Search Bar -->
             <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:layout_marginTop="16dp"
+                android:layout_height="52dp"
+                android:layout_marginTop="24dp"
                 android:background="@drawable/inst_bg_search"
                 android:elevation="@dimen/inst_elev_search"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingHorizontal="14dp">
+                android:paddingStart="16dp"
+                android:paddingEnd="8dp">
 
                 <ImageView
-                    android:layout_width="18dp"
-                    android:layout_height="18dp"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
                     android:contentDescription="@string/app_name"
                     android:src="@drawable/ic_search"
                     app:tint="@color/inst_muted" />
@@ -115,21 +121,22 @@
                     android:id="@+id/etSearchBeranda"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:layout_marginStart="10dp"
+                    android:layout_marginStart="12dp"
                     android:background="@null"
-                    android:hint="Cari kelas, materi, atau tugas..."
+                    android:fontFamily="sans-serif"
+                    android:hint="@string/cari_kelas_hint"
                     android:imeOptions="actionSearch"
                     android:inputType="text"
                     android:textColor="@color/inst_navy"
-                    android:textColorHint="@color/inst_hint"
-                    android:textSize="13sp" />
+                    android:textColorHint="@color/inst_muted"
+                    android:textSize="14sp" />
             </LinearLayout>
 
             <!-- 4 Statistik Cards Grid -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="20dp"
                 android:orientation="horizontal"
                 android:weightSum="4">
 
@@ -137,7 +144,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:layout_marginEnd="4dp"
+                    android:layout_marginEnd="5dp"
                     android:background="@drawable/inst_bg_tile"
                     android:elevation="@dimen/inst_elev_tile"
                     android:orientation="vertical"
@@ -185,8 +192,8 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:layout_marginStart="4dp"
-                    android:layout_marginEnd="4dp"
+                    android:layout_marginStart="5dp"
+                    android:layout_marginEnd="5dp"
                     android:background="@drawable/inst_bg_tile"
                     android:elevation="@dimen/inst_elev_tile"
                     android:orientation="vertical"
@@ -234,8 +241,8 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:layout_marginStart="4dp"
-                    android:layout_marginEnd="4dp"
+                    android:layout_marginStart="5dp"
+                    android:layout_marginEnd="5dp"
                     android:background="@drawable/inst_bg_tile"
                     android:elevation="@dimen/inst_elev_tile"
                     android:orientation="vertical"
@@ -283,7 +290,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:layout_marginStart="4dp"
+                    android:layout_marginStart="5dp"
                     android:background="@drawable/inst_bg_tile"
                     android:elevation="@dimen/inst_elev_tile"
                     android:orientation="vertical"
@@ -333,7 +340,8 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="24dp"
+                android:layout_marginTop="28dp"
+                android:layout_marginBottom="12dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
@@ -360,7 +368,7 @@
                     android:gravity="center"
                     android:paddingHorizontal="14dp"
                     android:paddingVertical="6dp"
-                    android:text="Lihat Semua >"
+                    android:text="@string/lihat_semua"
                     android:textColor="@color/inst_primary"
                     android:textSize="13sp"
                     android:textStyle="bold" />
@@ -371,7 +379,7 @@
                 android:id="@+id/rvKelasBeranda"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="0dp"
                 android:nestedScrollingEnabled="false" />
 
             <!-- Empty State -->
