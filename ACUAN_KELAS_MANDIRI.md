@@ -125,3 +125,36 @@ Sumber nilai: DetailKelasPelajarActivity (build untuk kelas non-mandiri, buildMa
 
 ### 10d. Kotlin
 DetailKelasPelajarInstitusiActivity.kt baris 87 (tvDosenAvatar.background = UiKit.rounded(..., warna, 16)): ganti radius 16 menjadi 20 supaya avatar 40dp bulat; JANGAN mengubah pemilihan warna atau logika. Kotlin lain (adapter file materi) hanya jika menimpa gaya (langkah 1 prompt).
+## 11. Pemetaan K6: Tugas pelajar institusi (daftar dan item)
+Sumber nilai: TugasPelajarActivity mandiri (build, refreshChips, renderList, statusChip, taskCard), UiKit.topBar dan UiKit.scroll. Struktur institusi TIDAK berubah. Padding dibaca kiri/atas/kanan/bawah.
+
+### 11a. activity_tugas_pelajar_institusi.xml
+| Elemen | Nilai target |
+| :--- | :--- |
+| Latar root | @color/inst_bg |
+| Top bar | padding kiri 20dp, atas 16dp, kanan 20dp, bawah 8dp, tinggi wrap_content (hapus 54dp); tombol kembali 32dp tint inst_navy; judul "Tugas" 20sp bold inst_navy, margin kiri 16dp; tombol menu 40dp dengan padding 8dp (ikon 24dp) tint inst_navy (menu = TAFSIRAN, mandiri tidak punya) |
+| Konten | padding kiri 20dp, atas 12dp, kanan 20dp, bawah 24dp |
+| Chip filter (3) | tinggi 40dp, lebar sama, teks 13sp bold, rata tengah, margin kanan 8dp pada ketiga chip (hapus margin kiri 6dp). Aktif: latar inst_bg_chip_filter_active, teks inst_white. Nonaktif: latar inst_bg_chip_filter_inactive, teks inst_muted |
+| Wadah daftar | margin atas 16dp |
+| Teks kosong | 13sp inst_muted (struktur beda dari mandiri = TAFSIRAN, jangan diubah) |
+
+### 11b. item_tugas_pelajar_institusi.xml
+| Elemen | Nilai target |
+| :--- | :--- |
+| CardView | cardCornerRadius @dimen/inst_radius_card, elevation 0dp, margin bawah 12dp; wadah dalam latar inst_bg_card_large; padding kiri 16dp, atas 16dp, kanan 12dp, bawah 16dp |
+| Badge | 48dp, latar badge biru radius 12dp (lihat 11c), ikon 26dp tint inst_white; kolom teks margin kiri 14dp |
+| Judul tugas | 15sp bold inst_navy; baris judul tinggi wrap_content (hapus 19dp) |
+| Menu | ic_more_vert 22dp tint inst_muted |
+| Mata kuliah | 12,5sp inst_muted, jarak atas 4dp |
+| Tenggat | 11,5sp inst_muted, jarak atas 6dp (mandiri punya ikon jam 13dp; institusi tidak punya elemen ikon: jangan ditambah = TAFSIRAN) |
+| Chip status | tinggi wrap_content (hapus 22dp), jarak atas 10dp, teks 11,5sp bold, padding kiri 10dp, atas 3dp, kanan 10dp, bawah 3dp. Belum: teks inst_status_red di latar inst_bg_chip_status_red. Menunggu: teks inst_status_wait di latar inst_bg_chip_status_wait. Dinilai: teks inst_success di latar inst_bg_chip_status_done |
+
+### 11c. Resource baru K6
+- Warna: inst_status_red = #E5484D, inst_status_wait = #D98200, inst_status_wait_bg = #FFF1D6 (inst_danger_soft, inst_success, inst_success_soft sudah ada).
+- Drawable: inst_bg_chip_status_red (solid inst_danger_soft, radius @dimen/inst_radius_chip_small), inst_bg_chip_status_wait (solid inst_status_wait_bg, radius sama), inst_bg_chip_status_done (solid inst_success_soft, radius sama).
+- Badge kartu: pakai inst_bg_badge_class bila ada. Jika tidak ada, pakai drawable badge K4 (inst_bg_box_r12) HANYA bila isinya solid inst_primary dengan radius 12dp. Jika keduanya tidak sesuai, buat inst_bg_badge_class (solid inst_primary, radius @dimen/inst_radius_badge).
+- Chip filter: inst_bg_chip_filter_active dan inst_bg_chip_filter_inactive (sudah ada dari K4).
+- Drawable lama bg_tugas_pelajar_* JANGAN diubah isinya.
+
+### 11d. Kotlin
+TugasPelajarInstitusiActivity.kt baris sekitar 105 sampai 112 (selectedBg, unselectedBg, Color.parseColor("#74869F")): ganti ke drawable inst_bg_chip_filter_active/inactive dan warna inst_muted (ContextCompat.getColor). Adapter tugas: bila mengganti background atau warna teks chip status dengan drawable/warna lama (bg_tugas_pelajar_badge_*, #FF6171, dan sejenisnya), ubah HANYA baris gaya itu ke resource di 11c. Jangan menyentuh logika.
