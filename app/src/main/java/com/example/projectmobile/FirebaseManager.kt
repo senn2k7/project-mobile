@@ -2370,6 +2370,117 @@ object FirebaseManager {
             }
     }
 
+    /** Simpan pesan diskusi kelas mandiri. id pesan dibuat di sisi klien. */
+    fun saveClassDiskusiMessage(
+        classCode: String,
+        messageId: String,
+        senderUid: String,
+        senderName: String,
+        role: String,
+        text: String,
+        onSuccess: () -> Unit,
+        onFailure: (String) -> Unit
+    ) {
+        val code = classCode.trim().uppercase()
+        val uid = FirebaseAuthManager.currentUser?.uid
+
+        if (uid.isNullOrBlank()) {
+            onFailure("Silakan login kembali.")
+            return
+        }
+        if (uid != senderUid) {
+            onFailure("UID pengirim tidak sesuai dengan sesi Firebase.")
+            return
+        }
+        if (text.isBlank()) {
+            onFailure("Pesan kosong.")
+            return
+        }
+
+        val data = hashMapOf(
+            "id" to messageId,
+            "classCode" to code,
+            "senderUid" to uid,
+            "senderName" to senderName.trim(),
+            "role" to role,
+            "text" to text,
+            "createdAt" to FieldValue.serverTimestamp()
+        )
+
+        db.collection("kelas_mandiri").document(code)
+            .collection("diskusi").document(messageId)
+            .set(data)
+            .addOnSuccessListener { onSuccess() }
+            .addOnFailureListener { error ->
+                onFailure(error.message ?: "Gagal mengirim pesan diskusi.")
+            }
+    }
+
+    /** Mendengarkan pesan diskusi kelas mandiri secara real-time. */
+    fun listenClassDiskusi(
+        classCode: String,
+        onUpdate: (List<DiscussionMessage>) -> Unit,
+        onError: (String) -> Unit
+    ): com.google.firebase.firestore.ListenerRegistration? {
+        val code = classCode.trim().uppercase()
+        if (code.isBlank()) {
+            onError("Kode kelas tidak valid.")
+            return null
+        }
+        return db.collection("kelas_mandiri").document(code)
+            .collection("diskusi")
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    onError(error.message ?: "Gagal mendengarkan diskusi kelas.")
+                    return@addSnapshotListener
+                }
+                if (snapshot == null) return@addSnapshotListener
+                val messages = snapshot.documents.map { doc ->
+                    DiscussionMessage(
+                        id = doc.id,
+                        classCode = doc.getString("classCode") ?: code,
+                        role = doc.getString("role").orEmpty(),
+                        sender = doc.getString("senderName").orEmpty(),
+                        text = doc.getString("text").orEmpty(),
+                        at = doc.getTimestamp("createdAt")?.toDate()?.time ?: 0L,
+                        senderUid = doc.getString("senderUid").orEmpty()
+                    )
+                }.sortedBy { it.at }
+                onUpdate(messages)
+            }
+    }
+
+    /**
+     * Async cek akses diskusi kelas mandiri: pengajar harus pemilik kelas,
+     * pelajar harus punya dokumen keanggotaan. Dipakai sebagai guard UI;
+     * Firestore Rules tetap pengaman utama.
+     */
+    fun checkClassDiscussionAccess(
+        uid: String,
+        classCode: String,
+        isTeacher: Boolean,
+        onResult: (allowed: Boolean, definitive: Boolean) -> Unit
+    ) {
+        val code = classCode.trim().uppercase()
+        if (uid.isBlank() || code.isBlank()) {
+            onResult(false, true)
+            return
+        }
+        if (isTeacher) {
+            db.collection("kelas_mandiri").document(code).get()
+                .addOnSuccessListener { snap ->
+                    onResult(snap.exists() && snap.getString("ownerUid") == uid, true)
+                }
+                .addOnFailureListener { onResult(true, false) }
+        } else {
+            db.collection("pelajar_mandiri").document(uid)
+                .collection("kelas_diikuti").document(code)
+                .get()
+                .addOnSuccessListener { onResult(it.exists(), true) }
+                .addOnFailureListener { onResult(true, false) }
+        }
+    }
+
 }
 
 private fun DocumentSnapshot.toStudentSubmission(taskId: String): StudentSubmissionDto {
