@@ -40,11 +40,13 @@ class BuatKuisMandiriActivity : AppCompatActivity() {
     private lateinit var questionsBox: LinearLayout
     private var tvQuestions: TextView? = null
     private var tvSchedule: TextView? = null
+    private var tvScheduleEnd: TextView? = null
     private var meeting = 0
     private var duration = 20
     private var scheduleStart = 0L
     private var scheduleEnd = 0L
     private var editQuizId = ""
+    private var setDurationDisplay: ((Int) -> Unit)? = null
 
     private class Block(
         val type: String,
@@ -85,11 +87,12 @@ class BuatKuisMandiriActivity : AppCompatActivity() {
                 meeting = existing.meeting
                 scheduleStart = existing.scheduleStart
                 scheduleEnd = existing.scheduleEnd
-                tvSchedule?.text = if (scheduleStart > 0 || scheduleEnd > 0) {
-                    val s = if (scheduleStart > 0) formatSchedule(scheduleStart) else "Tidak ditentukan"
-                    val e = if (scheduleEnd > 0) formatSchedule(scheduleEnd) else "Tidak ditentukan"
-                    "Mulai: $s\nSelesai: $e"
-                } else "Belum ditentukan"
+                if (scheduleStart > 0 && scheduleEnd > scheduleStart) {
+                    syncDurationFromSchedule()
+                } else {
+                    setDurationDisplay?.invoke(duration)
+                    updateScheduleText()
+                }
                 existing.questions.forEach { addBlock(it.type, it) }
                 updateQuestionCount()
             },
@@ -168,11 +171,15 @@ class BuatKuisMandiriActivity : AppCompatActivity() {
             setPadding(px(16), 0, px(8), 0)
         }
         val tv = UiKit.tv(this, "$value $suffix", 15f, UiKit.NAVY)
-        fun update(delta: Int) {
-            value = (value + delta).coerceIn(min, max)
+        fun setValue(newValue: Int) {
+            value = newValue.coerceIn(min, max)
             tv.text = "$value $suffix"
+        }
+        fun update(delta: Int) {
+            setValue(value + delta)
             onChange(value)
         }
+        setDurationDisplay = { setValue(it) }
         box.addView(tv, UiKit.params(this, 0, UiKit.WRAP, weight = 1f))
         box.addView(stepButton("−") { update(-step) }, UiKit.params(this, px(36), px(36), end = 6))
         box.addView(stepButton("+") { update(step) }, UiKit.params(this, px(36), px(36)))
@@ -201,8 +208,6 @@ class BuatKuisMandiriActivity : AppCompatActivity() {
         return sdf.format(java.util.Date(millis))
     }
 
-    private var tvScheduleEnd: TextView? = null
-
     private fun pickScheduleStart() {
         val cal = Calendar.getInstance()
         if (scheduleStart > 0) cal.timeInMillis = scheduleStart
@@ -212,7 +217,7 @@ class BuatKuisMandiriActivity : AppCompatActivity() {
                 c.set(year, month, dayOfMonth, hourOfDay, minute, 0)
                 c.set(Calendar.MILLISECOND, 0)
                 scheduleStart = c.timeInMillis
-                updateScheduleText()
+                applyScheduleChange()
             }, cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE), true).show()
         }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH)).show()
     }
@@ -225,17 +230,56 @@ class BuatKuisMandiriActivity : AppCompatActivity() {
                 val c = Calendar.getInstance()
                 c.set(year, month, dayOfMonth, hourOfDay, minute, 0)
                 c.set(Calendar.MILLISECOND, 0)
-                scheduleEnd = c.timeInMillis
-                updateScheduleText()
+                val candidate = c.timeInMillis
+                if (scheduleStart > 0 && candidate <= scheduleStart) {
+                    UiKit.toast(this, "Jadwal selesai harus setelah jadwal mulai")
+                    return@TimePickerDialog
+                }
+                scheduleEnd = candidate
+                applyScheduleChange()
             }, cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE), true).show()
         }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH)).show()
     }
 
+    /** Durasi mengikuti selisih jadwal selesai - jadwal mulai. */
+    private fun syncDurationFromSchedule() {
+        if (scheduleStart > 0 && scheduleEnd > scheduleStart) {
+            duration = ((scheduleEnd - scheduleStart) / (60 * 1000L)).toInt().coerceIn(MIN_DURATION, MAX_DURATION)
+        }
+        setDurationDisplay?.invoke(duration)
+        updateScheduleText()
+    }
+
+    /** Jadwal selesai mengikuti jadwal mulai + durasi. */
+    private fun syncEndFromDuration() {
+        if (scheduleStart > 0) {
+            scheduleEnd = scheduleStart + duration * 60 * 1000L
+        }
+        updateScheduleText()
+    }
+
+    /** Jadwal mulai mengikuti jadwal selesai - durasi. */
+    private fun syncStartFromDuration() {
+        if (scheduleEnd > 0) {
+            scheduleStart = scheduleEnd - duration * 60 * 1000L
+        }
+        updateScheduleText()
+    }
+
+    /** Dipanggil setelah pengguna mengubah jadwal mulai atau selesai. */
+    private fun applyScheduleChange() {
+        syncDurationFromSchedule()
+    }
+
+    /** Dipanggil setelah pengguna mengubah durasi lewat tombol +/-. */
+    private fun applyDurationChange(newDuration: Int) {
+        duration = newDuration
+        if (scheduleStart > 0) syncEndFromDuration() else syncStartFromDuration()
+    }
+
     private fun updateScheduleText() {
-        val s = if (scheduleStart > 0) formatSchedule(scheduleStart) else "Belum ditentukan"
-        val e = if (scheduleEnd > 0) formatSchedule(scheduleEnd) else "Belum ditentukan"
-        tvSchedule?.text = s
-        tvScheduleEnd?.text = e
+        tvSchedule?.text = if (scheduleStart > 0) formatSchedule(scheduleStart) else "Belum ditentukan"
+        tvScheduleEnd?.text = if (scheduleEnd > 0) formatSchedule(scheduleEnd) else "Belum ditentukan"
     }
 
     private fun build(): View {
@@ -276,7 +320,7 @@ class BuatKuisMandiriActivity : AppCompatActivity() {
         val meetingLabels = listOf("Umum") + TeacherClassStore.materials(this, code).indices.map { "Pertemuan ${it + 1}" }
         settings.addView(chipGroup(meetingLabels, meeting) { meeting = it })
         settings.addView(UiKit.fieldLabel(this, "Durasi"))
-        settings.addView(stepper(duration, 5, 5, 120, "menit") { duration = it })
+        settings.addView(stepper(duration, 5, MIN_DURATION, MAX_DURATION, "menit") { applyDurationChange(it) })
         val rowButtons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         rowButtons.addView(
             UiKit.outlineButton(this, "+ Pilihan Ganda") { addBlock(QuizStore.TYPE_PG) },
@@ -509,5 +553,7 @@ class BuatKuisMandiriActivity : AppCompatActivity() {
     companion object {
         const val EXTRA_CODE = "extra_buat_kuis_mandiri_code"
         const val EXTRA_EDIT_QUIZ_ID = "extra_edit_quiz_id"
+        const val MIN_DURATION = 1
+        const val MAX_DURATION = 720
     }
 }
