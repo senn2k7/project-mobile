@@ -99,6 +99,35 @@ fun effectivePercent(q: Quiz, a: QuizAttempt): Int {
     return calculateScore(q, a).second
 }
 
+/**
+ * Jumlah soal yang benar sesuai hasil penilaian pengajar yang tersimpan di database.
+ *
+ * Pelajar tidak menerima kunci jawaban dari Firestore (`toPublicQuiz` mengosongkan
+ * `correctIndex`/`answer`), sehingga jumlah jawaban benar TIDAK boleh dihitung ulang
+ * di perangkat pelajar. Nilainya harus berasal dari dokumen percobaan:
+ * 1. peta `manualScores` lengkap (penilaian baru menulis poin untuk semua soal), atau
+ * 2. field `correct` (jumlah soal benar), atau
+ * 3. data lama yang menyimpan skor 0-100 di `correct` -> diturunkan dari `percent`.
+ */
+fun gradedCorrectCount(q: Quiz, a: QuizAttempt): Int {
+    if (a.gradedAt <= 0L) return 0
+    val total = q.questions.size
+    if (total <= 0) return 0
+
+    val manual = a.manualScores
+    if (manual.isNotEmpty()) {
+        val covered = (0 until total).count { manual.containsKey(it.toString()) }
+        if (covered >= total) {
+            return (0 until total).count { (manual[it.toString()] ?: 0) > 0 }
+        }
+    }
+    if (a.correct in 0..total) return a.correct
+
+    // Data lama: `correct` berisi skor 0-100, bukan jumlah soal.
+    val ratio = a.percent.coerceIn(0, 100) / 100.0
+    return Math.round(ratio * total).toInt().coerceIn(0, total)
+}
+
 /** Bobot maksimal poin untuk soal ke-i pada skala total 100 poin (dibagi rata ke semua soal). */
 fun getQuestionMaxPoints(totalQuestions: Int, index: Int): Int {
     if (totalQuestions <= 0) return 0

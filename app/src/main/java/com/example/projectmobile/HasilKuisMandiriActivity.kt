@@ -119,17 +119,9 @@ class HasilKuisMandiriActivity : AppCompatActivity() {
         // Nilai resmi diambil dari database (Firestore), bukan dihitung ulang di perangkat,
         // agar tombol/skor selalu sesuai dengan apa yang sudah penilai oleh pengajar.
         val percent = if (graded) a.percent else 0
-        val correctCount = if (graded) {
-            var count = 0
-            for (i in a.answers.indices) {
-                if (a.answers[i] == q.questions[i].correctIndex) {
-                    count++
-                }
-            }
-            count
-        } else {
-            0
-        }
+        // Jumlah jawaban benar diambil dari hasil penilaian pengajar di Firestore.
+        // Pelajar tidak memegang kunci jawaban, jadi tidak boleh menghitung sendiri.
+        val correctCount = gradedCorrectCount(q, a)
         val root = UiKit.root(this)
         root.addView(UiKit.topBar(this, "Hasil Kuis") { finish() })
         val (scroll, content) = UiKit.scroll(this, padTop = 16)
@@ -154,7 +146,7 @@ class HasilKuisMandiriActivity : AppCompatActivity() {
             UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 6)
         )
         top.addView(
-            UiKit.tv(this, "$correct/$total ($percent%)", 30f, UiKit.NAVY, true),
+            UiKit.tv(this, "$correctCount/$total ($percent%)", 30f, UiKit.NAVY, true),
             UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 6)
         )
         val statusChip = if (graded) {
@@ -231,7 +223,25 @@ class HasilKuisMandiriActivity : AppCompatActivity() {
             UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 4)
         )
         val manual = manualScores[i.toString()]
-        val right = if (manual != null && manual > 0) true else QuizStore.isCorrect(q, chosen, typed)
+        val hasKey = q.correctIndex in q.options.indices || q.answer.isNotBlank()
+        // Status benar/salah mengikuti poin dari pengajar di Firestore bila sudah ada.
+        // Kunci jawaban tidak dikirim ke perangkat pelajar, jadi tidak dihitung ulang di sini.
+        val right = when {
+            manual != null -> manual > 0
+            hasKey -> QuizStore.isCorrect(q, chosen, typed)
+            else -> false
+        }
+        if (manual != null) {
+            val chip = UiKit.tv(this, if (right) "Jawaban Benar" else "Jawaban Salah", 11.5f, Color.WHITE, true).apply {
+                background = UiKit.rounded(
+                    this@HasilKuisMandiriActivity,
+                    if (right) UiKit.SUCCESS else UiKit.DANGER,
+                    20
+                )
+                setPadding(px(10), px(4), px(10), px(4))
+            }
+            card.addView(chip, UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 8))
+        }
         if (q.type == QuizStore.TYPE_ISIAN) {
             val mine = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
@@ -245,7 +255,7 @@ class HasilKuisMandiriActivity : AppCompatActivity() {
                 UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 2)
             )
             card.addView(mine, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 8))
-            if (!right) {
+            if (!right && q.answer.isNotBlank()) {
                 card.addView(
                     UiKit.tv(this, "Jawaban yang benar: " + q.answer.split("|").joinToString(" / "), 13f, UiKit.SUCCESS, true),
                     UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 8)
@@ -271,8 +281,9 @@ class HasilKuisMandiriActivity : AppCompatActivity() {
             return card
         }
         q.options.forEachIndexed { k, text ->
-            val isCorrect = k == q.correctIndex
-            val wrongPick = chosen == k && !isCorrect
+            val pickedByStudent = chosen == k
+            val isCorrect = (k == q.correctIndex) || (manual != null && pickedByStudent && manual > 0)
+            val wrongPick = pickedByStudent && !isCorrect
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL

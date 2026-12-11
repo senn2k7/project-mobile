@@ -3,9 +3,12 @@ package com.example.projectmobile
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
+import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import java.text.SimpleDateFormat
@@ -20,7 +23,10 @@ class DetailKuisMandiriActivity : AppCompatActivity() {
     private var classCode = ""
     private var loading = false
     private var attemptListener: com.google.firebase.firestore.ListenerRegistration? = null
+    private var quizListener: com.google.firebase.firestore.ListenerRegistration? = null
     private var loadedQuiz: Quiz? = null
+    private var lastAttempt: QuizAttempt? = null
+    private var lastRenderKey: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -35,6 +41,8 @@ class DetailKuisMandiriActivity : AppCompatActivity() {
         super.onDestroy()
         attemptListener?.remove()
         attemptListener = null
+        quizListener?.remove()
+        quizListener = null
     }
 
     private fun loadQuiz() {
@@ -56,6 +64,7 @@ class DetailKuisMandiriActivity : AppCompatActivity() {
                 }
                 loadedQuiz = quiz
                 attachAttemptListener(quiz)
+                attachQuizListener()
             },
             onFailure = { message ->
                 if (isFinishing || isDestroyed) return@getClassQuizzes
@@ -63,6 +72,41 @@ class DetailKuisMandiriActivity : AppCompatActivity() {
                 showError(message)
             }
         )
+    }
+
+    /** Mendengarkan perubahan dokumen kuis (jadwal, judul, soal) secara real-time dari Firestore. */
+    private fun attachQuizListener() {
+        quizListener?.remove()
+        quizListener = FirebaseManager.listenClassQuizzes(
+            classCode = classCode,
+            onUpdate = { quizzes ->
+                val quiz = quizzes.firstOrNull { it.id == quizId } ?: return@listenClassQuizzes
+                loadedQuiz = quiz
+                loading = false
+                render(quiz, lastAttempt, force = false)
+            },
+            onError = { /* biarkan data awal tetap tampil; percobaan listener attempt tetap jalan */ }
+        )
+    }
+
+    /**
+     * Render ulang hanya jika status yang tampil benar-benar berubah,
+     * supaya posisi gulir tidak melompat saat ticker/listener berjalan.
+     */
+    private fun render(quiz: Quiz, attempt: QuizAttempt?, force: Boolean) {
+        lastAttempt = attempt
+        val key = buildString {
+            append(quiz.title).append('|').append(quiz.questions.size).append('|')
+            append(quiz.scheduleStart).append('|').append(quiz.scheduleEnd).append('|')
+            append(attempt?.isFinished).append('|').append(attempt?.gradedAt).append('|')
+            append(scheduleState(quiz, attempt).label).append('|')
+            append(attempt?.answers?.size ?: 0)
+        }
+        if (!force && key == lastRenderKey) return
+        lastRenderKey = key
+        runOnUiThread {
+            if (!isFinishing && !isDestroyed) setContentView(build(quiz, attempt ?: lastAttempt))
+        }
     }
 
     private fun attachAttemptListener(quiz: Quiz) {
@@ -73,9 +117,7 @@ class DetailKuisMandiriActivity : AppCompatActivity() {
             onUpdate = { attempt ->
                 if (isFinishing || isDestroyed) return@listenStudentQuizAttempt
                 loading = false
-                runOnUiThread {
-                    setContentView(build(quiz, attempt))
-                }
+                render(loadedQuiz ?: quiz, attempt, force = true)
             },
             onError = { message ->
                 if (isFinishing || isDestroyed) return@listenStudentQuizAttempt
@@ -86,7 +128,7 @@ class DetailKuisMandiriActivity : AppCompatActivity() {
                     quizId = quizId,
                     onSuccess = { attempt ->
                         if (isFinishing || isDestroyed) return@getStudentQuizAttempt
-                        runOnUiThread { setContentView(build(quiz, attempt)) }
+                        render(loadedQuiz ?: quiz, attempt, force = true)
                     },
                     onFailure = { err ->
                         if (isFinishing || isDestroyed) return@getStudentQuizAttempt
@@ -203,41 +245,83 @@ class DetailKuisMandiriActivity : AppCompatActivity() {
             content.addView(att, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 14))
         }
 
-        // --- Jadwal kuis ---
-        val scheduleInfo = when {
-            q.scheduleStart <= 0L && q.scheduleEnd <= 0L -> ""
-            !q.isStarted() -> {
-                val formatted = formatSchedule(q.scheduleStart)
-                val endPart = if (q.scheduleEnd > 0) "  •  Selesai: ${formatSchedule(q.scheduleEnd)}" else ""
-                "Kuis akan dimulai pada $formatted$endPart"
-            }
-            !q.isNotEnded() -> "Jadwal kuis telah berakhir"
-            else -> {
-                if (q.scheduleEnd > 0) "Kuis terbuka. Selesai pada ${formatSchedule(q.scheduleEnd)}"
-                else if (q.scheduleStart > 0) "Kuis terbuka. Mulai pada ${formatSchedule(q.scheduleStart)}"
-                else "Kuis terbuka"
-            }
+        // --- Jadwal & status kuis: mengikuti jam perangkat dan data terbaru di Firestore ---
+        val sched = scheduleState(q, attempt)
+        val schedCard = UiKit.card(this).apply { setPadding(px(16), px(14), px(16), px(14)) }
+        val schedHeader = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
         }
-        if (scheduleInfo.isNotBlank()) {
-            val schedCard = UiKit.card(this).apply { setPadding(px(16), px(8), px(16), px(8)) }
-            schedCard.addView(UiKit.tv(this, "Jadwal", 13f, UiKit.MUTED))
+        schedHeader.addView(
+            UiKit.tv(this, "Jadwal Kuis", 13f, UiKit.MUTED),
+            UiKit.params(this, 0, UiKit.WRAP, weight = 1f)
+        )
+        schedHeader.addView(badge(sched.label, sched.bg, sched.fg), UiKit.params(this, UiKit.WRAP, UiKit.WRAP))
+        schedCard.addView(schedHeader, UiKit.params(this, UiKit.MATCH, UiKit.WRAP))
+        if (q.scheduleStart > 0L) {
             schedCard.addView(
-                UiKit.tv(this, scheduleInfo, 13f, UiKit.NAVY, true),
-                UiKit.params(this, UiKit.MATCH, UiKit.WRAP, start = 4)
+                infoRow("Mulai", formatSchedule(q.scheduleStart)),
+                UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 10)
             )
-            content.addView(schedCard, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 14))
         }
+        if (q.scheduleEnd > 0L) {
+            schedCard.addView(
+                infoRow("Selesai", formatSchedule(q.scheduleEnd)),
+                UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 6)
+            )
+        }
+        schedCard.addView(
+            UiKit.tv(this, sched.detail, 13f, UiKit.NAVY, true),
+            UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 10)
+        )
+        content.addView(schedCard, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 14))
 
-        val statusText = when {
-            attempt == null -> "Belum dikerjakan"
-            attempt.isFinished -> "Jawaban sudah dikirim. Nilai menunggu pemeriksaan pengajar."
-            else -> "Sedang dikerjakan. Kamu dapat melanjutkan pengerjaan."
+        // --- Status pengerjaan & penilaian ---
+        val graded = (attempt?.gradedAt ?: 0L) > 0L
+        val statusLabel: String
+        val statusDetail: String
+        val statusFg: Int
+        val statusBg: Int
+        when {
+            attempt == null -> {
+                statusLabel = "Belum dikerjakan"
+                statusDetail = "Kamu belum mengerjakan kuis ini."
+                statusFg = UiKit.MUTED
+                statusBg = UiKit.DISABLED
+            }
+            attempt.isFinished && graded -> {
+                statusLabel = "Sudah dinilai pengajar"
+                statusDetail = "Jawaban sudah dikirim dan dinilai pengajar. Buka Lihat Hasil untuk melihat rinciannya."
+                statusFg = UiKit.SUCCESS
+                statusBg = UiKit.SUCCESS_SOFT
+            }
+            attempt.isFinished -> {
+                statusLabel = "Menunggu penilaian pengajar"
+                statusDetail = "Jawaban sudah dikirim. Nilai muncul otomatis setelah pengajar memeriksa jawabanmu."
+                statusFg = UiKit.PRIMARY
+                statusBg = UiKit.SOFT
+            }
+            else -> {
+                statusLabel = "Sedang dikerjakan"
+                statusDetail = "Jawaban tersimpan otomatis. Kamu dapat melanjutkan pengerjaan."
+                statusFg = UiKit.PRIMARY
+                statusBg = UiKit.SOFT
+            }
         }
         val statusCard = UiKit.card(this).apply { setPadding(px(16), px(14), px(16), px(14)) }
-        statusCard.addView(UiKit.tv(this, "Status pengerjaan", 12f, UiKit.MUTED))
+        val statusHeader = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        statusHeader.addView(
+            UiKit.tv(this, "Status pengerjaan", 13f, UiKit.MUTED),
+            UiKit.params(this, 0, UiKit.WRAP, weight = 1f)
+        )
+        statusHeader.addView(badge(statusLabel, statusBg, statusFg), UiKit.params(this, UiKit.WRAP, UiKit.WRAP))
+        statusCard.addView(statusHeader, UiKit.params(this, UiKit.MATCH, UiKit.WRAP))
         statusCard.addView(
-            UiKit.tv(this, statusText, 14f, UiKit.NAVY, true),
-            UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 4)
+            UiKit.tv(this, statusDetail, 13f, UiKit.NAVY, true),
+            UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 10)
         )
         content.addView(statusCard, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 14))
 
@@ -273,10 +357,94 @@ class DetailKuisMandiriActivity : AppCompatActivity() {
         return root
     }
 
+    /** Hasil evaluasi jadwal kuis untuk kartu status. */
+    private data class ScheduleState(
+        val label: String,
+        val detail: String,
+        val bg: Int,
+        val fg: Int
+    )
+
     /** Format schedule time ke string "dd MMMM yyyy, HH:mm" */
     private fun formatSchedule(millis: Long): String {
         val sdf = SimpleDateFormat("dd MMMM yyyy, HH:mm", Locale("id", "ID"))
         return sdf.format(java.util.Date(millis))
+    }
+
+    /** Evaluasi status tampilan jadwal berdasarkan waktu database dan usaha pelajar. */
+    private fun scheduleState(q: Quiz, attempt: QuizAttempt?): ScheduleState {
+        val finished = attempt?.isFinished == true
+        val graded = (attempt?.gradedAt ?: 0L) > 0L
+        val hasStart = q.scheduleStart > 0L
+        val hasEnd = q.scheduleEnd > 0L
+        return when {
+            finished && graded -> ScheduleState(
+                "Sudah dinilai",
+                "Kuis sudah selesai kamu kerjakan dan jawaban sudah dinilai pengajar.",
+                UiKit.SUCCESS_SOFT, UiKit.SUCCESS
+            )
+            finished -> ScheduleState(
+                "Sudah dikerjakan",
+                "Kuis sudah selesai kamu kerjakan. Nilai menunggu pemeriksaan pengajar.",
+                UiKit.SUCCESS_SOFT, UiKit.SUCCESS
+            )
+            hasEnd && !q.isNotEnded() -> ScheduleState(
+                "Ditutup",
+                "Jadwal kuis sudah berakhir dan kamu belum mengerjakannya, jadi kuis ditutup.",
+                UiKit.DANGER_SOFT, UiKit.DANGER
+            )
+            hasStart && !q.isStarted() -> ScheduleState(
+                "Belum dimulai",
+                "Kuis belum bisa dibuka. Tunggu sampai jadwal mulainya tiba.",
+                UiKit.SOFT, UiKit.PRIMARY
+            )
+            hasEnd -> ScheduleState(
+                "Sedang berlangsung",
+                "Kuis terbuka sekarang. Selesaikan sebelum jadwal berakhir.",
+                UiKit.SUCCESS_SOFT, UiKit.SUCCESS
+            )
+            else -> ScheduleState(
+                "Terbuka",
+                "Kuis dapat dikerjakan sekarang.",
+                UiKit.SOFT, UiKit.PRIMARY
+            )
+        }
+    }
+
+    /** Baris info horizontal label+nilai. */
+    private fun infoRow(label: String, value: String): LinearLayout {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        row.addView(UiKit.tv(this, label, 12.5f, UiKit.MUTED), LinearLayout.LayoutParams(px(64), UiKit.WRAP))
+        row.addView(UiKit.tv(this, value, 13f, UiKit.NAVY, true), UiKit.params(this, 0, UiKit.WRAP, weight = 1f))
+        return row
+    }
+
+    /** Badge melingkar di kanan header. */
+    private fun badge(text: String, bg: Int, fg: Int): TextView =
+        UiKit.tv(this, text, 11.5f, fg, true).apply {
+            background = UiKit.rounded(this@DetailKuisMandiriActivity, bg, 20)
+            setPadding(px(10), px(4), px(10), px(4))
+        }
+
+    /** Catatan footer jika kuis belum bisa dikerjakan/sudah selesai. */
+    private fun footerNote(text: String): LinearLayout {
+        val wrap = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(px(16), px(10), px(16), px(10))
+            setBackgroundColor(Color.WHITE)
+        }
+        wrap.addView(
+            UiKit.tv(this, text, 13f, UiKit.MUTED, true).apply {
+                gravity = Gravity.CENTER
+                background = UiKit.rounded(this@DetailKuisMandiriActivity, UiKit.DISABLED, 14)
+                setPadding(px(12), px(14), px(12), px(14))
+            },
+            UiKit.params(this, UiKit.MATCH, UiKit.WRAP)
+        )
+        return wrap
     }
 
     companion object {

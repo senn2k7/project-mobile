@@ -390,15 +390,37 @@ class DetailHasilKuisPelajarActivity : AppCompatActivity() {
                             return@setOnClickListener
                         }
                         manualScores[manualKey] = value
-                        val (newScore, newPercent) = calculateScore(q, a, manualScores)
+                        // Tulis poin untuk SEMUA soal, bukan hanya soal isian yang diedit.
+                        // Dengan begitu perangkat pelajar bisa mengetahui soal mana yang benar
+                        // tanpa perlu menerima kunci jawaban dari Firestore.
+                        val totalQuestions = q.questions.size
+                        val fullScores = LinkedHashMap<String, Int>()
+                        q.questions.forEachIndexed { i, question ->
+                            val key = i.toString()
+                            val maxPts = getQuestionMaxPoints(totalQuestions, i)
+                            val autoPts = if (
+                                QuizStore.isCorrect(
+                                    question,
+                                    a.answers.getOrNull(i) ?: -1,
+                                    a.texts.getOrNull(i).orEmpty()
+                                )
+                            ) maxPts else 0
+                            val chosenPts = manualScores[key] ?: autoPts
+                            fullScores[key] = chosenPts.coerceIn(0, maxPts)
+                        }
+                        val (_, newPercent) = calculateScore(q, a, fullScores)
+                        val newCorrect = fullScores.values.count { it > 0 }
+
+                        manualScores.clear()
+                        manualScores.putAll(fullScores)
 
                         setActionMode(saving = true)
                         FirebaseManager.saveTeacherManualScores(
                             classCode = classCode,
                             quizId = quizId,
                             studentUid = studentUid,
-                            manualScores = manualScores,
-                            correct = newScore, // Menyimpan total skor (0-100) sebagai correct untuk kompatibilitas
+                            manualScores = fullScores,
+                            correct = newCorrect,
                             percent = newPercent,
                             onSuccess = {
                                 Toast.makeText(this, "Nilai poin berhasil disimpan", Toast.LENGTH_SHORT).show()
