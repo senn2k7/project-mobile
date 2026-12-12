@@ -50,6 +50,9 @@ interface HasilKuisRepository {
     fun hasilById(id: String): Flow<HasilKuis?>
     fun soalPerKuis(kuisId: String): Flow<List<Soal>>
     suspend fun simpanHasilKuis(hasil: HasilKuis): Result<String>
+    fun hasilUntukPelajar(kuisId: String, pelajarId: String = ""): Flow<HasilKuis?>
+    fun progresUntukPelajar(kuisId: String, pelajarId: String = ""): Flow<List<JawabanSoal>>
+    suspend fun simpanProgresKuis(hasil: HasilKuis): Result<String>
 }
 
 interface PengumpulanRepository {
@@ -181,6 +184,9 @@ class EmptyHasilKuisRepository : HasilKuisRepository {
     override fun hasilById(id: String): Flow<HasilKuis?> = flowOf(null)
     override fun soalPerKuis(kuisId: String): Flow<List<Soal>> = flowOf(emptyList())
     override suspend fun simpanHasilKuis(hasil: HasilKuis): Result<String> = Result.failure(Exception("Belum terhubung ke database"))
+    override fun hasilUntukPelajar(kuisId: String, pelajarId: String): Flow<HasilKuis?> = flowOf(null)
+    override fun progresUntukPelajar(kuisId: String, pelajarId: String): Flow<List<JawabanSoal>> = flowOf(emptyList())
+    override suspend fun simpanProgresKuis(hasil: HasilKuis): Result<String> = Result.failure(Exception("Belum terhubung ke database"))
 }
 
 class EmptyPengumpulanRepository : PengumpulanRepository {

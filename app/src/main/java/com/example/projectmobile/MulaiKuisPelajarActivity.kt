@@ -3,24 +3,24 @@ package com.example.projectmobile
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
-import android.os.CountDownTimer
 import android.view.View
+import android.view.ViewGroup
+import android.widget.EditText
 import android.widget.ImageView
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.viewModels
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
-import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
-import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.example.projectmobile.ui.pengajar.institusi.HasilKuis
+import com.example.projectmobile.ui.pengajar.institusi.OpsiSoal
 import com.example.projectmobile.ui.pengajar.institusi.PengajarRepositoryProvider
-import com.example.projectmobile.ui.pengajar.institusi.PengajarUiState
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import java.util.Locale
 
 class MulaiKuisPelajarActivity : AppCompatActivity() {
@@ -30,207 +30,181 @@ class MulaiKuisPelajarActivity : AppCompatActivity() {
         const val EXTRA_QUIZ_TITLE = "extra_quiz_title"
     }
 
+    private val kuisId: String = "k1"
     private val viewModel: KuisPengerjaanViewModel by viewModels {
-        val kuisId = intent.getStringExtra(EXTRA_KUIS_ID) ?: "k1"
-        KuisPengerjaanViewModelFactory(kuisId)
+        KuisPengerjaanViewModelFactory(intent.getStringExtra(EXTRA_KUIS_ID) ?: kuisId)
     }
-
-    private val hasilRepo = PengajarRepositoryProvider.provideHasilKuisRepo()
-    private val profilPelajarRepo = PengajarRepositoryProvider.provideProfilPelajarRepo()
 
     private lateinit var tvProgressSoal: TextView
     private lateinit var tvTimer: TextView
     private lateinit var progressBar: ProgressBar
     private lateinit var tvPertanyaan: TextView
+    private lateinit var etIsian: EditText
     private lateinit var rvOpsi: RecyclerView
     private lateinit var btnSebelumnya: TextView
     private lateinit var btnSelanjutnya: TextView
 
-    private var countDownTimer: CountDownTimer? = null
-    private var quizTitle: String = "Kuis Sistem Cerdas"
-    private var kuisId: String = "k1"
-    private var currentPelajarId: String = "pelajar_me"
-    private var currentNamaPelajar: String = "Andi Pratama"
+    private var submitted = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = Color.rgb(245, 250, 255)
-        window.navigationBarColor = Color.rgb(245, 250, 255)
+        setContentView(R.layout.activity_mulai_kuis_pelajar)
 
-        kuisId = intent.getStringExtra(EXTRA_KUIS_ID) ?: "k1"
-        quizTitle = intent.getStringExtra(EXTRA_QUIZ_TITLE) ?: "Kuis Sistem Cerdas"
-
-        if (kuisId.isBlank()) {
-            Toast.makeText(this, "Kuis tidak ditemukan", Toast.LENGTH_SHORT).show()
+        val kuisIdIntent = intent.getStringExtra(EXTRA_KUIS_ID)
+        if (kuisIdIntent.isNullOrBlank()) {
+            Toast.makeText(this, R.string.msg_kuis_tidak_ditemukan, Toast.LENGTH_SHORT).show()
             finish()
             return
         }
 
-        setContentView(R.layout.activity_mulai_kuis_pelajar)
-
-        bindViews()
-        setupListeners()
-        observeViewModel()
-        loadProfilPelajar()
-        startTimer()
-    }
-
-    private fun bindViews() {
-        findViewById<ImageView>(R.id.btnBack).setOnClickListener { finish() }
+        findViewById<ImageView>(R.id.btnBack).setOnClickListener { onBackPress() }
         tvProgressSoal = findViewById(R.id.tvProgressSoal)
         tvTimer = findViewById(R.id.tvTimer)
         progressBar = findViewById(R.id.progressBar)
         tvPertanyaan = findViewById(R.id.tvPertanyaan)
+        etIsian = findViewById(R.id.etIsian)
         rvOpsi = findViewById(R.id.rvOpsi)
         rvOpsi.layoutManager = LinearLayoutManager(this)
         btnSebelumnya = findViewById(R.id.btnSebelumnya)
+        btnSebelumnya.setOnClickListener { commitIsianToVm(); viewModel.previous() }
         btnSelanjutnya = findViewById(R.id.btnSelanjutnya)
-    }
-
-    private fun loadProfilPelajar() {
-        lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.STARTED) {
-                profilPelajarRepo.getProfilPelajar().collectLatest { profil ->
-                    if (profil != null && profil.uid.isNotBlank()) {
-                        currentPelajarId = profil.uid
-                        if (profil.nama.isNotBlank()) {
-                            currentNamaPelajar = profil.nama
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    private fun setupListeners() {
-        btnSebelumnya.setOnClickListener {
-            if (viewModel.currentIndex > 0) {
-                viewModel.currentIndex--
-                displayCurrentSoal()
-            } else {
-                Toast.makeText(this, "Ini soal pertama", Toast.LENGTH_SHORT).show()
-            }
-        }
-
         btnSelanjutnya.setOnClickListener {
-            val total = viewModel.soalList.size
-            if (viewModel.currentIndex < total - 1) {
-                viewModel.currentIndex++
-                displayCurrentSoal()
-            } else {
-                submitKuis()
-            }
+            commitIsianToVm()
+            val s = viewModel.state.value
+            if (s.currentIndex < s.soalList.lastIndex) viewModel.next()
+            else requestKumpulkan()
         }
+
+        viewModel.state.onEach { renderState(it) }.launchIn(lifecycleScope)
     }
 
-    private fun observeViewModel() {
-        lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.STARTED) {
-                viewModel.uiState.collectLatest { state ->
-                    if (state is PengajarUiState.Success<*>) {
-                        displayCurrentSoal()
-                    }
+    private fun renderState(s: KuisPengerjaanViewModel.PengerjaanState) {
+        when {
+            s.isLoading -> {
+                tvProgressSoal.text = getString(R.string.kembali)
+                tvPertanyaan.text = ""
+            }
+            s.error != null -> {
+                val msg = s.error ?: ""
+                tvProgressSoal.text = getString(R.string.kembali)
+                if (msg == getString(R.string.msg_soal_kosong)) tvPertanyaan.text = msg
+                else Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+            }
+            s.isFinished -> {
+                if (!submitted) {
+                    submitted = true
+                    val hasilId = s.hasilId
+                    if (hasilId.isNullOrBlank()) Toast.makeText(this, R.string.msg_gagal_simpan, Toast.LENGTH_SHORT).show()
+                    else openHasil(hasilId)
                 }
             }
-        }
-    }
-
-    private fun displayCurrentSoal() {
-        val list = viewModel.soalList
-        if (list.isEmpty()) return
-
-        val index = viewModel.currentIndex
-        val total = list.size
-        val soal = list[index]
-
-        tvProgressSoal.text = "Soal ${index + 1} dari $total"
-        progressBar.progress = ((index + 1) * 100) / total
-        tvPertanyaan.text = "${index + 1}. ${soal.pertanyaan}"
-
-        btnSebelumnya.visibility = if (index > 0) View.VISIBLE else View.INVISIBLE
-        btnSelanjutnya.text = if (index == total - 1) "Kirim" else "Selanjutnya"
-
-        val selectedKode = viewModel.jawabanMap[index]
-        rvOpsi.adapter = PelajarOpsiAdapter(soal.opsi, selectedKode) { opsi ->
-            viewModel.jawabanMap[index] = opsi.kode
-            rvOpsi.adapter?.notifyDataSetChanged()
-        }
-    }
-
-    private fun startTimer() {
-        val elapsed = System.currentTimeMillis() - viewModel.startTime
-        val remaining = viewModel.durasiMs - elapsed
-
-        countDownTimer?.cancel()
-        countDownTimer = object : CountDownTimer(remaining, 1000) {
-            override fun onTick(millisUntilFinished: Long) {
-                val minutes = (millisUntilFinished / 1000) / 60
-                val seconds = (millisUntilFinished / 1000) % 60
-                tvTimer.text = String.format(Locale.getDefault(), "%02d:%02d", minutes, seconds)
-            }
-
-            override fun onFinish() {
-                tvTimer.text = "00:00"
-                Toast.makeText(this@MulaiKuisPelajarActivity, "Waktu habis! Kuis disubmit otomatis.", Toast.LENGTH_LONG).show()
-                submitKuis()
-            }
-        }.start()
-    }
-
-    private fun submitKuis() {
-        countDownTimer?.cancel()
-
-        if (currentPelajarId.isBlank()) {
-            Toast.makeText(this@MulaiKuisPelajarActivity, "Pelajar tidak teridentifikasi", Toast.LENGTH_SHORT).show()
-            return
-        }
-
-        lifecycleScope.launch {
-            val soalList = viewModel.soalList
-            var benarCount = 0
-            for ((index, soal) in soalList.withIndex()) {
-                val selected = viewModel.jawabanMap[index]
-                if (selected != null && selected.equals(soal.kunciJawaban, ignoreCase = true)) {
-                    benarCount++
+            else -> {
+                val total = s.soalList.size
+                val index = s.currentIndex
+                tvProgressSoal.text = getString(R.string.kuis_progres_soal, index + 1, total)
+                progressBar.progress = ((index + 1) * 100) / total
+                tvTimer.text = formatWaktu(s.waktuTersisaDetik)
+                val soal = s.soalList[index]
+                tvPertanyaan.text = getString(R.string.kuis_pertanyaan_format, index + 1, soal.pertanyaan)
+                val isIsian = soal.tipe == "isian"
+                etIsian.visibility = if (isIsian) View.VISIBLE else View.GONE
+                rvOpsi.visibility = if (isIsian) View.GONE else View.VISIBLE
+                if (isIsian) {
+                    val j = s.jawabanList[index]
+                    etIsian.setText(j.kodeDipilih)
+                    etIsian.setSelection(j.kodeDipilih.length)
+                    rvOpsi.adapter = null
+                } else {
+                    etIsian.setText("")
+                    val j = s.jawabanList[index]
+                    rvOpsi.adapter = OpsiAdapter(soal.opsi, j.kodeDipilih) { kode -> viewModel.pilihJawaban(kode) }
                 }
-            }
-
-            val total = if (soalList.isNotEmpty()) soalList.size else 5
-            val nilai = (benarCount * 100) / total
-            val lulus = nilai >= 70
-
-            val hasil = HasilKuis(
-                kuisId = kuisId,
-                pelajarId = currentPelajarId,
-                namaPelajar = currentNamaPelajar,
-                waktuMulai = viewModel.startTime,
-                waktuSelesai = System.currentTimeMillis(),
-                nilai = nilai,
-                status = "selesai",
-                lulus = lulus
-            )
-
-            val result = hasilRepo.simpanHasilKuis(hasil)
-            if (result.isSuccess) {
-                val role = intent.getStringExtra(PilihPeranActivity.EXTRA_ROLE) ?: PilihPeranActivity.ROLE_PELAJAR
-                val mode = intent.getStringExtra(ModePembelajaranActivity.EXTRA_MODE_PEMBELAJARAN) ?: ModePembelajaranActivity.MODE_INSTITUSI
-                val intent = UiKit.withProfile(Intent(this@MulaiKuisPelajarActivity, HasilKuisPelajarActivity::class.java), role, mode).apply {
-                    putExtra(HasilKuisPelajarActivity.EXTRA_QUIZ_TITLE, quizTitle)
-                    putExtra(HasilKuisPelajarActivity.EXTRA_NILAI, nilai)
-                    putExtra(HasilKuisPelajarActivity.EXTRA_BENAR, benarCount)
-                    putExtra(HasilKuisPelajarActivity.EXTRA_TOTAL, total)
-                    putExtra(HasilKuisPelajarActivity.EXTRA_LULUS, lulus)
-                }
-                startActivity(intent)
-                finish()
-            } else {
-                Toast.makeText(this@MulaiKuisPelajarActivity, "Gagal menyimpan hasil kuis", Toast.LENGTH_SHORT).show()
+                btnSebelumnya.visibility = if (index > 0) View.VISIBLE else View.INVISIBLE
+                btnSelanjutnya.text = if (index == total - 1) getString(R.string.kuis_kumpulkan) else getString(R.string.kuis_selanjutnya)
             }
         }
     }
 
-    override fun onDestroy() {
-        super.onDestroy()
-        countDownTimer?.cancel()
+    private fun commitIsianToVm() {
+        val s = viewModel.state.value
+        if (s.soalList.isEmpty() || s.isFinished) return
+        val soal = s.soalList[s.currentIndex]
+        if (soal.tipe == "isian") {
+            val teks = etIsian.text.toString().trim()
+            if (teks != s.jawabanList[s.currentIndex].kodeDipilih) viewModel.pilihJawaban(teks)
+        }
+    }
+
+    private fun requestKumpulkan() {
+        val s = viewModel.state.value
+        if (s.isFinished) return
+        if (s.belumDijawab > 0) {
+            AlertDialog.Builder(this)
+                .setTitle(R.string.kuis_dialog_soal_kosong_judul)
+                .setMessage(getString(R.string.kuis_dialog_soal_kosong_pesan, s.belumDijawab))
+                .setPositiveButton(R.string.kuis_dialog_kumpulkan) { _, _ -> viewModel.submit() }
+                .setNegativeButton(R.string.batal, null)
+                .show()
+        } else {
+            viewModel.submit()
+        }
+    }
+
+    private fun onBackPress() {
+        val s = viewModel.state.value
+        if (s.isFinished || s.error != null) { finish(); return }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.kuis_dialog_keluar_judul)
+            .setMessage(R.string.kuis_dialog_keluar_pesan)
+            .setPositiveButton(R.string.kuis_kembali) { _, _ -> viewModel.simpanProgres(); finish() }
+            .setNegativeButton(R.string.batal, null)
+            .show()
+    }
+
+    private fun openHasil(hasilId: String) {
+        val role = intent.getStringExtra(PilihPeranActivity.EXTRA_ROLE) ?: PilihPeranActivity.ROLE_PELAJAR
+        val mode = intent.getStringExtra(ModePembelajaranActivity.EXTRA_MODE_PEMBELAJARAN) ?: ModePembelajaranActivity.MODE_INSTITUSI
+        val quizTitle = intent.getStringExtra(EXTRA_QUIZ_TITLE) ?: ""
+        val i = UiKit.withProfile(Intent(this, HasilKuisPelajarActivity::class.java), role, mode)
+        i.putExtra(HasilKuisPelajarActivity.EXTRA_HASIL_ID, hasilId)
+        i.putExtra(HasilKuisPelajarActivity.EXTRA_QUIZ_TITLE, quizTitle)
+        i.putExtra(HasilKuisPelajarActivity.EXTRA_KUIS_ID, kuisId)
+        startActivity(i)
+        finish()
+    }
+
+    private fun formatWaktu(detik: Int): String {
+        return String.format(Locale.getDefault(), "%02d:%02d", detik / 60, detik % 60)
+    }
+
+    private class OpsiAdapter(
+        private val opsiList: List<OpsiSoal>,
+        private val selectedKode: String,
+        private val onPilih: (String) -> Unit
+    ) : RecyclerView.Adapter<OpsiAdapter.VH>() {
+
+        class VH(v: View) : RecyclerView.ViewHolder(v) {
+            val tvKode: TextView = v.findViewById(R.id.tvKodeOpsi)
+            val tvTeks: TextView = v.findViewById(R.id.tvTeksOpsi)
+        }
+
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
+            val v = android.view.LayoutInflater.from(parent.context).inflate(R.layout.item_opsi_jawaban_pelajar, parent, false)
+            return VH(v)
+        }
+
+        override fun getItemCount(): Int = opsiList.size
+
+        override fun onBindViewHolder(holder: VH, position: Int) {
+            val o = opsiList[position]
+            holder.tvKode.text = o.kode
+            holder.tvTeks.text = o.teks
+            val selected = o.kode == selectedKode
+            val ctx = holder.itemView.context
+            holder.tvKode.setTextColor(if (selected) Color.WHITE else ctx.getColor(R.color.inst_primary))
+            holder.tvKode.setBackgroundResource(if (selected) R.drawable.inst_bg_chip_soft else R.drawable.inst_bg_chip_info)
+            holder.itemView.setBackgroundColor(if (selected) ctx.getColor(R.color.inst_soft) else ctx.getColor(R.color.inst_white))
+            holder.itemView.setOnClickListener { onPilih(o.kode) }
+        }
     }
 }

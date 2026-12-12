@@ -43,12 +43,11 @@ class DetailKuisPelajarInstitusiActivity : AppCompatActivity() {
 
     private fun bindViews() {
         findViewById<ImageView>(R.id.btnBack).setOnClickListener { finish() }
-        findViewById<ImageView>(R.id.btnMenu).setOnClickListener {}
 
-        findViewById<TextView>(R.id.tvQuizTitle).text = quizTitle
-        findViewById<TextView>(R.id.tvMeeting).text = meetingText
+        findViewById<TextView>(R.id.tvTopTitle).text = quizTitle
+        findViewById<TextView>(R.id.tvTopSubTitle).text = meetingText
         findViewById<TextView>(R.id.tvDurasi).text = "20 menit"
-        findViewById<TextView>(R.id.tvNilaiMinimal).text = "Nilai Min: 70"
+        findViewById<TextView>(R.id.tvJumlahSoal).text = "5 soal"
         findViewById<TextView>(R.id.tvInstruksi).text = "1. Kerjakan soal pilihan ganda berikut dengan teliti.\n2. Waktu pengerjaan adalah 20 menit.\n3. Nilai minimal kelulusan adalah 70."
     }
 

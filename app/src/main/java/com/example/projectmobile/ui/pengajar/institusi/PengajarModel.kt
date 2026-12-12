@@ -100,7 +100,7 @@ data class Kuis(
     val judul: String = "",
     val instruksi: String = "",
     val durasiMenit: Int = 20,
-    val nilaiMinimal: Int = 70,
+    val nilaiMinimal: Int = 0,
     val jumlahSoal: Int = 5,
     val namaFileSoal: String = "",
     val tipeFileSoal: String = "",
@@ -109,7 +109,10 @@ data class Kuis(
     val status: String = "dipublikasikan", // "draf" atau "dipublikasikan"
     val createdAt: Long = 0L,
     val publishedAt: Long = 0L,
-    val tenggat: Long = 0L
+    val tenggat: Long = 0L,
+    val jadwalMulai: Long = 0L,
+    val jadwalSelesai: Long = 0L,
+    val soal: List<Soal> = emptyList()
 )
 
 data class OpsiSoal(
@@ -123,7 +126,9 @@ data class Soal(
     val nomor: Int = 1,
     val pertanyaan: String = "",
     val opsi: List<OpsiSoal> = emptyList(),
-    val kunciJawaban: String = "A"
+    val kunciJawaban: String = "A",
+    val tipe: String = "pg", // "pg" pilihan ganda, "isian" isian singkat
+    val jawabanIsian: String = ""
 )
 
 data class JawabanSoal(
@@ -131,6 +136,17 @@ data class JawabanSoal(
     val kodeDipilih: String = "",
     val benar: Boolean = false
 )
+
+enum class StatusPengerjaanKuis {
+    BELUM_DIKERJAKAN, SEDANG_DIKERJAKAN, SUDAH_DIKERJAKAN
+}
+
+fun statusPengerjaanKuis(jawabanSelesai: Boolean, progresJawaban: List<JawabanSoal>): StatusPengerjaanKuis =
+    when {
+        jawabanSelesai -> StatusPengerjaanKuis.SUDAH_DIKERJAKAN
+        progresJawaban.any { it.kodeDipilih.isNotBlank() } -> StatusPengerjaanKuis.SEDANG_DIKERJAKAN
+        else -> StatusPengerjaanKuis.BELUM_DIKERJAKAN
+    }
 
 data class HasilKuis(
     val id: String = "",
@@ -210,10 +226,13 @@ data class InputKuis(
     val judul: String = "",
     val instruksi: String = "",
     val durasiMenit: Int = 20,
-    val nilaiMinimal: Int = 70,
-    val jumlahSoal: Int = 10,
+    val nilaiMinimal: Int = 0,
+    val jumlahSoal: Int = 0,
     val fileSoal: FileLampiranInput? = null,
-    val status: String = "dipublikasikan"
+    val status: String = "dipublikasikan",
+    val jadwalMulai: Long = 0L,
+    val jadwalSelesai: Long = 0L,
+    val soal: List<Soal> = emptyList()
 )
 
 data class PesanDiskusi(

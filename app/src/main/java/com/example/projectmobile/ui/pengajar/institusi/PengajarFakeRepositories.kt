@@ -433,22 +433,50 @@ class FakePengajarNotifikasiRepository : PengajarNotifikasiRepository {
 class FakeKuisRepository(
     private val kelasRepo: KelasRepository = FakePengajarKelasRepository()
 ) : KuisRepository {
-    private val currentTime = System.currentTimeMillis()
-    private val kuisList = mutableListOf(
-        Kuis(
-            id = "k1",
-            kelasId = "1",
-            pertemuanKe = 2,
-            judul = "Sistem Cerdas",
-            instruksi = "Kerjakan soal pilihan ganda berikut dengan teliti.",
-            durasiMenit = 20,
-            nilaiMinimal = 70,
-            jumlahSoal = 10,
-            status = "dipublikasikan",
-            createdAt = currentTime - 86400000L * 2,
-            tenggat = currentTime + 86400000L * 3
+    companion object {
+        val kuisList = mutableListOf(
+            Kuis(
+                id = "k1",
+                kelasId = "1",
+                pertemuanKe = 2,
+                judul = "Sistem Cerdas",
+                instruksi = "Kerjakan soal pilihan ganda berikut dengan teliti.",
+                durasiMenit = 20,
+                nilaiMinimal = 70,
+                jumlahSoal = 10,
+                status = "dipublikasikan",
+                createdAt = System.currentTimeMillis() - 86400000L * 2,
+                tenggat = System.currentTimeMillis() + 86400000L * 3,
+                soal = listOf(
+                    Soal("s1", "k1", 1, "Manakah yang merupakan Layout dasar di Android?", listOf(OpsiSoal("A", "LinearLayout"), OpsiSoal("B", "CardView"), OpsiSoal("C", "TextView"), OpsiSoal("D", "ImageView")), "A"),
+                    Soal("s2", "k1", 2, "Komponen utama untuk menampilkan list reaktif adalah?", listOf(OpsiSoal("A", "ListView"), OpsiSoal("B", "RecyclerView"), OpsiSoal("C", "ScrollView"), OpsiSoal("D", "GridView")), "B"),
+                    Soal("s3", "k1", 3, "Arsitektur yang direkomendasikan Google untuk aplikasi Android adalah?", listOf(OpsiSoal("A", "MVC"), OpsiSoal("B", "MVP"), OpsiSoal("C", "MVVM"), OpsiSoal("D", "MVI")), "C"),
+                    Soal("s4", "k1", 4, "Bahasa pemrograman utama yang didukung Google untuk Android adalah?", listOf(OpsiSoal("A", "Java"), OpsiSoal("B", "Kotlin"), OpsiSoal("C", "Python"), OpsiSoal("D", "C++")), "B"),
+                    Soal("s5", "k1", 5, "Fungsi untuk memulai Activity baru di Android adalah?", listOf(OpsiSoal("A", "startService"), OpsiSoal("B", "startActivity"), OpsiSoal("C", "runActivity"), OpsiSoal("D", "initActivity")), "B")
+                )
+            ),
+            Kuis(
+                id = "k2",
+                kelasId = "1",
+                pertemuanKe = 3,
+                judul = "Layout & View Android",
+                instruksi = "Kerjakan soal pilihan ganda berikut dengan teliti.",
+                durasiMenit = 20,
+                nilaiMinimal = 70,
+                jumlahSoal = 3,
+                status = "dipublikasikan",
+                createdAt = System.currentTimeMillis() - 86400000L,
+                jadwalMulai = System.currentTimeMillis() - 86400000L,
+                jadwalSelesai = System.currentTimeMillis() + 86400000L * 5,
+                tenggat = System.currentTimeMillis() + 86400000L * 5,
+                soal = listOf(
+                    Soal("ks1", "k2", 1, "Widget untuk menampung data dalam daftar yang dapat di-scroll adalah?", listOf(OpsiSoal("A", "TextView"), OpsiSoal("B", "RecyclerView"), OpsiSoal("C", "Button"), OpsiSoal("D", "ImageView")), "B"),
+                    Soal("ks2", "k2", 2, "Atribut untuk mengatur jarak antar komponen dalam LinearLayout vertikal adalah?", listOf(OpsiSoal("A", "layout_weight"), OpsiSoal("B", "gravity"), OpsiSoal("C", "padding"), OpsiSoal("D", "marginTop")), "D"),
+                    Soal("ks3", "k2", 3, "File layout XML sebaiknya dipisahkan dari logika Kotlin agar?", listOf(OpsiSoal("A", "Lebih mudah dirawat"), OpsiSoal("B", "Aplikasi lebih lambat"), OpsiSoal("C", "Tidak bisa di-preview"), OpsiSoal("D", "Memori lebih boros")), "A")
+                )
+            )
         )
-    )
+    }
 
     override fun kuisPerKelas(kelasId: String): Flow<List<Kuis>> = flowOf(kuisList.filter { it.kelasId == kelasId || kelasId == "1" })
     override fun kuisById(id: String): Flow<Kuis?> = flowOf(kuisList.find { it.id == id })
@@ -477,9 +505,15 @@ class FakeKuisRepository(
                 instruksi = input.instruksi,
                 durasiMenit = input.durasiMenit,
                 nilaiMinimal = input.nilaiMinimal,
-                jumlahSoal = input.jumlahSoal,
+                jumlahSoal = input.soal.size.coerceAtLeast(input.jumlahSoal),
                 status = status,
-                createdAt = System.currentTimeMillis()
+                createdAt = System.currentTimeMillis(),
+                jadwalMulai = input.jadwalMulai,
+                jadwalSelesai = input.jadwalSelesai,
+                tenggat = input.jadwalSelesai,
+                soal = input.soal.mapIndexed { idx, s ->
+                    s.copy(id = "soal_${System.currentTimeMillis()}_$idx", kuisId = id, nomor = idx + 1)
+                }
             )
         )
         return Result.success(id)
@@ -487,21 +521,16 @@ class FakeKuisRepository(
 }
 
 class FakeHasilKuisRepository : HasilKuisRepository {
-    private val hasilList = mutableListOf<HasilKuis>()
-    private val soalMap = mutableMapOf<String, List<Soal>>(
-        "k1" to listOf(
-            Soal("s1", "k1", 1, "Manakah yang merupakan Layout dasar di Android?", listOf(OpsiSoal("A", "LinearLayout"), OpsiSoal("B", "CardView"), OpsiSoal("C", "TextView"), OpsiSoal("D", "ImageView")), "A"),
-            Soal("s2", "k1", 2, "Komponen utama untuk menampilkan list reaktif adalah?", listOf(OpsiSoal("A", "ListView"), OpsiSoal("B", "RecyclerView"), OpsiSoal("C", "ScrollView"), OpsiSoal("D", "GridView")), "B"),
-            Soal("s3", "k1", 3, "Arsitektur yang direkomendasikan Google untuk aplikasi Android adalah?", listOf(OpsiSoal("A", "MVC"), OpsiSoal("B", "MVP"), OpsiSoal("C", "MVVM"), OpsiSoal("D", "MVI")), "C"),
-            Soal("s4", "k1", 4, "Bahasa pemrograman utama yang didukung Google untuk Android adalah?", listOf(OpsiSoal("A", "Java"), OpsiSoal("B", "Kotlin"), OpsiSoal("C", "Python"), OpsiSoal("D", "C++")), "B"),
-            Soal("s5", "k1", 5, "Fungsi untuk memulai Activity baru di Android adalah?", listOf(OpsiSoal("A", "startService"), OpsiSoal("B", "startActivity"), OpsiSoal("C", "runActivity"), OpsiSoal("D", "initActivity")), "B")
-        )
-    )
+    companion object {
+        val hasilFinalList = mutableListOf<HasilKuis>()
+        val progresList = mutableListOf<HasilKuis>()
+    }
 
-    override fun hasilPerKuis(kuisId: String, query: String): Flow<List<HasilKuis>> = flowOf(hasilList.filter { it.kuisId == kuisId })
-    override fun hasilById(id: String): Flow<HasilKuis?> = flowOf(hasilList.find { it.id == id })
+    override fun hasilPerKuis(kuisId: String, query: String): Flow<List<HasilKuis>> = flowOf(hasilFinalList.filter { it.kuisId == kuisId })
+    override fun hasilById(id: String): Flow<HasilKuis?> = flowOf(hasilFinalList.find { it.id == id })
     override fun soalPerKuis(kuisId: String): Flow<List<Soal>> {
-        val list = soalMap[kuisId] ?: soalMap.values.firstOrNull() ?: emptyList()
+        val kuis = FakeKuisRepository.kuisList.find { it.id == kuisId }
+        val list = kuis?.soal ?: emptyList()
         return flowOf(list.sortedBy { it.nomor })
     }
 
@@ -511,8 +540,24 @@ class FakeHasilKuisRepository : HasilKuisRepository {
         }
         val id = "hasil_${System.currentTimeMillis()}"
         val finalHasil = hasil.copy(id = id)
-        hasilList.add(finalHasil)
+        hasilFinalList.add(finalHasil)
+        progresList.removeAll { it.kuisId == finalHasil.kuisId && it.pelajarId == finalHasil.pelajarId }
         return Result.success(id)
+    }
+
+    override fun hasilUntukPelajar(kuisId: String, pelajarId: String): Flow<HasilKuis?> =
+        flowOf(hasilFinalList.firstOrNull { it.kuisId == kuisId && (pelajarId.isBlank() || it.pelajarId == pelajarId) })
+
+    override fun progresUntukPelajar(kuisId: String, pelajarId: String): Flow<List<JawabanSoal>> =
+        flowOf(progresList.firstOrNull { it.kuisId == kuisId && (pelajarId.isBlank() || it.pelajarId == pelajarId) }?.jawaban ?: emptyList())
+
+    override suspend fun simpanProgresKuis(hasil: HasilKuis): Result<String> {
+        if (hasil.pelajarId.isBlank()) {
+            return Result.failure(Exception("Pelajar tidak teridentifikasi"))
+        }
+        val idx = progresList.indexOfFirst { it.kuisId == hasil.kuisId && it.pelajarId == hasil.pelajarId }
+        if (idx >= 0) progresList[idx] = hasil else progresList.add(hasil)
+        return Result.success("progres_${hasil.kuisId}_${hasil.pelajarId}")
     }
 }
 

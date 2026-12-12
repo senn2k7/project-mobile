@@ -107,11 +107,8 @@ class AktivitasPelajarInstitusiActivity : AppCompatActivity() {
                     val isSelesai = item.statusItem == StatusAktivitas.SELESAI || item.statusItem == StatusAktivitas.SUDAH_DIPELAJARI
                     if (isSelesai) {
                         val intent = Intent(this, HasilKuisPelajarActivity::class.java).apply {
+                            putExtra(HasilKuisPelajarActivity.EXTRA_HASIL_ID, item.sumberId)
                             putExtra(HasilKuisPelajarActivity.EXTRA_QUIZ_TITLE, item.judul)
-                            putExtra(HasilKuisPelajarActivity.EXTRA_NILAI, item.nilai ?: 0)
-                            putExtra(HasilKuisPelajarActivity.EXTRA_BENAR, item.benar)
-                            putExtra(HasilKuisPelajarActivity.EXTRA_TOTAL, item.total)
-                            putExtra(HasilKuisPelajarActivity.EXTRA_LULUS, item.lulus)
                             putExtra(PilihPeranActivity.EXTRA_ROLE, role)
                             putExtra(ModePembelajaranActivity.EXTRA_MODE_PEMBELAJARAN, mode)
                         }
