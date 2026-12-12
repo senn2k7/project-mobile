@@ -72,4 +72,12 @@
     <string name="notifikasi_detail_title">Detail Notifikasi</string>
     <string name="notifikasi_tandai_dibaca">Tandai sudah dibaca</string>
     <string name="notifikasi_meta_format">%1$s · %2$s</string>
+    <string name="diskusi_judul">Diskusi Kelas</string>
+    <string name="diskusi_belum_ada_judul">Belum Ada Diskusi</string>
+    <string name="diskusi_belum_ada_subjudul">Mulai diskusi kelas dengan menulis pesan di kolom bawah.</string>
+    <string name="diskusi_hint">Tulis pesan...</string>
+    <string name="diskusi_pesan_kosong">Pesan tidak boleh kosong</string>
+    <string name="diskusi_gagal_kirim">Gagal mengirim pesan</string>
+    <string name="diskusi_kirim">Kirim</string>
+    <string name="kembali">Kembali</string>
 </resources>

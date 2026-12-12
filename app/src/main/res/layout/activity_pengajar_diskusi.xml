@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/inst_bg"
+    android:orientation="vertical">
+
+    <!-- Top Bar: sama dengan topBar DiskusiKelasActivity mandiri -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="20dp"
+        android:paddingTop="16dp"
+        android:paddingEnd="20dp"
+        android:paddingBottom="8dp">
+
+        <ImageView
+            android:id="@+id/btnBack"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/kembali"
+            android:src="@drawable/ic_back"
+            app:tint="@color/inst_navy" />
+
+        <TextView
+            android:id="@+id/tvJudulDiskusi"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_weight="1"
+            android:maxLines="1"
+            android:textColor="@color/inst_navy"
+            android:textSize="20sp"
+            android:textStyle="bold"
+            android:ellipsize="end"
+            tools:text="Diskusi Kelas" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/tvSubjudulDiskusi"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingStart="20dp"
+        android:paddingEnd="20dp"
+        android:paddingBottom="8dp"
+        android:textColor="@color/inst_muted"
+        android:textSize="13sp"
+        tools:text="Pemrograman Mobile" />
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rvDiskusi"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:padding="20dp"
+            tools:itemCount="4"
+            tools:listitem="@layout/item_pesan_diskusi_pengajar_orang_lain" />
+
+        <LinearLayout
+            android:id="@+id/emptyDiskusi"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top"
+            android:layout_margin="20dp"
+            android:background="@drawable/inst_bg_card_empty"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:padding="20dp"
+            android:visibility="gone">
+
+            <FrameLayout
+                android:layout_width="64dp"
+                android:layout_height="64dp"
+                android:background="@drawable/inst_bg_avatar_soft">
+
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:layout_gravity="center"
+                    android:src="@drawable/ic_forum"
+                    app:tint="@color/inst_primary" />
+            </FrameLayout>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:gravity="center"
+                android:text="@string/diskusi_belum_ada_judul"
+                android:textColor="@color/inst_navy"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:gravity="center"
+                android:text="@string/diskusi_belum_ada_subjudul"
+                android:textColor="@color/inst_muted"
+                android:textSize="13sp" />
+        </LinearLayout>
+    </FrameLayout>
+
+    <!-- Input Bar: sama dengan DiskusiKelasActivity mandiri -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/inst_white"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:paddingTop="10dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="10dp">
+
+        <EditText
+            android:id="@+id/etPesan"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:background="@drawable/inst_bg_chat_input"
+            android:hint="@string/diskusi_hint"
+            android:inputType="textShortMessage|textAutoCorrect"
+            android:maxLines="4"
+            android:paddingHorizontal="16dp"
+            android:paddingVertical="10dp"
+            android:textColor="@color/inst_navy"
+            android:textColorHint="@color/inst_hint_input"
+            android:textSize="15sp" />
+
+        <ImageView
+            android:id="@+id/btnKirim"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="12dp"
+            android:background="@drawable/inst_bg_send_oval"
+            android:contentDescription="@string/diskusi_kirim"
+            android:padding="14dp"
+            android:src="@drawable/ic_send"
+            app:tint="@color/inst_white" />
+    </LinearLayout>
+
+</LinearLayout>

@@ -16,6 +16,8 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.example.projectmobile.ModePembelajaranActivity
+import com.example.projectmobile.PilihPeranActivity
 import com.example.projectmobile.R
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -156,8 +158,13 @@ class PengajarDetailKelasActivity : AppCompatActivity() {
             startActivity(intent)
         }
         tabDiskusi.setOnClickListener {
-            viewModel.setSelectedTab(4)
-            Toast.makeText(this, "Diskusi (Placeholder)", Toast.LENGTH_SHORT).show()
+            startActivity(Intent(this, PengajarDiskusiActivity::class.java).apply {
+                putExtra(PengajarDiskusiActivity.EXTRA_KELAS_ID, currentKelasId)
+                putExtra(PengajarDiskusiActivity.EXTRA_NAMA_KELAS, tvNamaKuliah.text.toString())
+                putExtra(PengajarDiskusiActivity.EXTRA_NAMA_PENGAJAR, tvNamaPengajar.text.toString())
+                putExtra(PilihPeranActivity.EXTRA_ROLE, PilihPeranActivity.ROLE_PENGAJAR)
+                putExtra(ModePembelajaranActivity.EXTRA_MODE_PEMBELAJARAN, ModePembelajaranActivity.MODE_INSTITUSI)
+            })
         }
 
         findViewById<TextView>(R.id.btnPresensiManual).setOnClickListener {
