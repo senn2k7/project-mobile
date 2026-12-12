@@ -116,6 +116,7 @@ class AktivitasPelajarInstitusiActivity : AppCompatActivity() {
                     } else {
                         val intent = Intent(this, DetailKuisPelajarInstitusiActivity::class.java).apply {
                             putExtra(DetailKuisPelajarInstitusiActivity.EXTRA_KUIS_ID, item.sumberId)
+                            putExtra(DetailKuisPelajarInstitusiActivity.EXTRA_KELAS_ID, item.kelasId)
                             putExtra(DetailKuisPelajarInstitusiActivity.EXTRA_QUIZ_TITLE, item.judul)
                             putExtra(DetailKuisPelajarInstitusiActivity.EXTRA_MEETING, "Pertemuan ${item.pertemuanKe}")
                             putExtra(PilihPeranActivity.EXTRA_ROLE, role)

@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.cardview.widget.CardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="12dp"
+    app:cardBackgroundColor="@color/inst_white"
+    app:cardCornerRadius="@dimen/inst_radius_card_large"
+    app:cardElevation="0dp"
+    app:strokeColor="@color/inst_border"
+    app:strokeWidth="@dimen/inst_stroke">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:padding="16dp">
+
+        <!-- Ikon kiri: lingkaran/rounded biru dengan centang putih -->
+        <ImageView
+            android:id="@+id/ivKuisIcon"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="@drawable/inst_bg_icon_kuis"
+            android:contentDescription="@string/app_name"
+            android:padding="12dp"
+            android:src="@drawable/ic_assignment_check"
+            app:tint="@color/inst_white" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvItemKuisJudul"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="@color/inst_navy"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                tools:text="Kuis Pengenalan Android" />
+
+            <TextView
+                android:id="@+id/tvItemKuisMeta"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:textColor="@color/inst_muted"
+                android:textSize="13sp"
+                tools:text="10 soal • 20 menit" />
+
+            <TextView
+                android:id="@+id/tvItemKuisJadwal"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:textColor="@color/inst_muted"
+                android:textSize="12sp"
+                tools:text="Mulai: 12 Des, 15:44 • Selesai: 12 Des, 16:44" />
+        </LinearLayout>
+
+        <!-- Badge kanan: pil, biru muda, teks biru -->
+        <TextView
+            android:id="@+id/tvItemKuisStatus"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_vertical"
+            android:background="@drawable/inst_bg_chip_soft"
+            android:paddingHorizontal="10dp"
+            android:paddingVertical="4dp"
+            android:text="@string/kuis_belum_dikerjakan"
+            android:textColor="@color/inst_primary"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+</androidx.cardview.widget.CardView>

@@ -38,7 +38,7 @@
                 android:id="@+id/tvTopTitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Detail Kuis"
+                android:text="@string/kuis_detail_judul"
                 android:textColor="@color/inst_navy"
                 android:textSize="20sp"
                 android:textStyle="bold"
@@ -55,35 +55,9 @@
         </LinearLayout>
     </LinearLayout>
 
-    <!-- Bottom Bar -->
-    <LinearLayout
-        android:id="@+id/bottomBar"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_alignParentBottom="true"
-        android:background="@color/inst_bg"
-        android:orientation="vertical"
-        android:paddingStart="20dp"
-        android:paddingTop="8dp"
-        android:paddingEnd="20dp"
-        android:paddingBottom="16dp">
-
-        <TextView
-            android:id="@+id/btnMulaiKuis"
-            android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:background="@drawable/inst_bg_button_primary"
-            android:gravity="center"
-            android:text="Mulai Kuis"
-            android:textColor="@color/inst_white"
-            android:textSize="16sp"
-            android:textStyle="bold" />
-    </LinearLayout>
-
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_above="@id/bottomBar"
         android:layout_below="@id/topBar"
         android:clipToPadding="false"
         android:paddingBottom="24dp">
@@ -95,263 +69,23 @@
             android:paddingHorizontal="20dp"
             android:paddingTop="8dp">
 
-            <!-- Meta Card -->
-            <androidx.cardview.widget.CardView
+            <TextView
+                android:id="@+id/tvTitleEmpty"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:cardBackgroundColor="@color/inst_white"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="0dp"
-                app:strokeColor="@color/inst_border"
-                app:strokeWidth="1dp">
+                android:layout_marginTop="20dp"
+                android:text="@string/msg_belum_ada_kuis"
+                android:textColor="@color/inst_navy"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
 
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:orientation="vertical"
-                    android:padding="16dp">
-
-                <TextView
-                    android:id="@+id/tvTitleEmpty"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/msg_belum_ada_kuis"
-                    android:textColor="@color/inst_navy"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
-
-                <androidx.recyclerview.widget.RecyclerView
-                    android:id="@+id/rvDaftarKuis"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:nestedScrollingEnabled="false"
-                    android:visibility="gone" />
-
-                </LinearLayout>
-
-                    <ImageView
-                        android:layout_width="22dp"
-                        android:layout_height="22dp"
-                        android:src="@drawable/ic_clock"
-                        app:tint="@color/inst_primary" />
-
-                    <TextView
-                        android:id="@+id/tvDurasi"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
-                        android:textColor="@color/inst_navy"
-                        android:textSize="15sp"
-                        android:textStyle="bold"
-                        tools:text="20 menit" />
-
-                    <View
-                        android:layout_width="1dp"
-                        android:layout_height="16dp"
-                        android:layout_marginHorizontal="12dp"
-                        android:background="@color/inst_border" />
-
-                    <TextView
-                        android:id="@+id/tvJumlahSoal"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:textColor="@color/inst_muted"
-                        android:textSize="13sp"
-                        tools:text="5 soal" />
-                </LinearLayout>
-            </androidx.cardview.widget.CardView>
-
-            <!-- Instruksi Card -->
-            <androidx.cardview.widget.CardView
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvDaftarKuis"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                app:cardBackgroundColor="@color/inst_white"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="0dp"
-                app:strokeColor="@color/inst_border"
-                app:strokeWidth="1dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="16dp">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Instruksi"
-                        android:textColor="@color/inst_navy"
-                        android:textSize="16sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/tvInstruksi"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:lineSpacingExtra="2dp"
-                        android:textColor="@color/inst_navy"
-                        android:textSize="13.5sp"
-                        tools:text="1. Kerjakan soal pilihan ganda berikut dengan teliti.\n2. Waktu pengerjaan adalah 20 menit." />
-                </LinearLayout>
-            </androidx.cardview.widget.CardView>
-
-            <!-- Jadwal Card -->
-            <androidx.cardview.widget.CardView
-                android:id="@+id/cardJadwal"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:visibility="gone"
-                app:cardBackgroundColor="@color/inst_white"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="0dp"
-                app:strokeColor="@color/inst_border"
-                app:strokeWidth="1dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="16dp">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <TextView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="Jadwal Kuis"
-                            android:textColor="@color/inst_muted"
-                            android:textSize="13sp" />
-
-                        <TextView
-                            android:id="@+id/tvStatusJadwal"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:background="@drawable/inst_bg_chip_status_done"
-                            android:paddingHorizontal="10dp"
-                            android:paddingVertical="2dp"
-                            android:textColor="@color/inst_success"
-                            android:textSize="11.5sp"
-                            android:textStyle="bold"
-                            tools:text="Terbuka" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:orientation="horizontal">
-
-                        <TextView
-                            android:layout_width="64dp"
-                            android:layout_height="wrap_content"
-                            android:text="Mulai"
-                            android:textColor="@color/inst_muted"
-                            android:textSize="12.5sp" />
-
-                        <TextView
-                            android:id="@+id/tvJadwalMulai"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:textColor="@color/inst_navy"
-                            android:textSize="13sp"
-                            android:textStyle="bold"
-                            tools:text="12 Des 2026, 10:00" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:orientation="horizontal">
-
-                        <TextView
-                            android:layout_width="64dp"
-                            android:layout_height="wrap_content"
-                            android:text="Selesai"
-                            android:textColor="@color/inst_muted"
-                            android:textSize="12.5sp" />
-
-                        <TextView
-                            android:id="@+id/tvJadwalSelesai"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:textColor="@color/inst_navy"
-                            android:textSize="13sp"
-                            android:textStyle="bold"
-                            tools:text="15 Des 2026, 23:59" />
-                    </LinearLayout>
-                </LinearLayout>
-            </androidx.cardview.widget.CardView>
-
-            <!-- Status Pengerjaan Card -->
-            <androidx.cardview.widget.CardView
-                android:id="@+id/cardStatus"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                app:cardBackgroundColor="@color/inst_white"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="0dp"
-                app:strokeColor="@color/inst_border"
-                app:strokeWidth="1dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="16dp">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <TextView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="Status pengerjaan"
-                            android:textColor="@color/inst_muted"
-                            android:textSize="13sp" />
-
-                        <TextView
-                            android:id="@+id/tvStatusPengerjaan"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:background="@drawable/inst_bg_chip_status_done"
-                            android:paddingHorizontal="10dp"
-                            android:paddingVertical="2dp"
-                            android:textColor="@color/inst_success"
-                            android:textSize="11.5sp"
-                            android:textStyle="bold"
-                            tools:text="Belum dikerjakan" />
-                    </LinearLayout>
-
-                    <TextView
-                        android:id="@+id/tvStatusPengerjaanDetail"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:textColor="@color/inst_navy"
-                        android:textSize="13sp"
-                        android:textStyle="bold"
-                        tools:text="Kamu belum mengerjakan kuis ini." />
-                </LinearLayout>
-            </androidx.cardview.widget.CardView>
-
+                android:layout_marginTop="12dp"
+                android:visibility="gone" />
         </LinearLayout>
     </ScrollView>
-
 </RelativeLayout>

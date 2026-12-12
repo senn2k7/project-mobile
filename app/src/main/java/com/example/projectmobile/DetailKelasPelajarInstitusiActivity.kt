@@ -147,7 +147,7 @@ class DetailKelasPelajarInstitusiActivity : AppCompatActivity() {
             val role = intent.getStringExtra(PilihPeranActivity.EXTRA_ROLE) ?: PilihPeranActivity.ROLE_PELAJAR
             val mode = intent.getStringExtra(ModePembelajaranActivity.EXTRA_MODE_PEMBELAJARAN) ?: ModePembelajaranActivity.MODE_INSTITUSI
             val intent = UiKit.withProfile(Intent(this, DetailKuisPelajarInstitusiActivity::class.java), role, mode).apply {
-                putExtra(DetailKuisPelajarInstitusiActivity.EXTRA_KUIS_ID, currentKelasId)
+                putExtra(DetailKuisPelajarInstitusiActivity.EXTRA_KELAS_ID, currentKelasId)
                 putExtra(DetailKuisPelajarInstitusiActivity.EXTRA_QUIZ_TITLE, "Kuis $currentClassName")
                 putExtra(DetailKuisPelajarInstitusiActivity.EXTRA_MEETING, "Pertemuan 1")
             }

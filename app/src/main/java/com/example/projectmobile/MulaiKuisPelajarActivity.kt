@@ -15,6 +15,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
+import android.graphics.drawable.GradientDrawable
 import androidx.recyclerview.widget.RecyclerView
 import com.example.projectmobile.ui.pengajar.institusi.OpsiSoal
 import com.example.projectmobile.ui.pengajar.institusi.PengajarRepositoryProvider
@@ -30,7 +31,7 @@ class MulaiKuisPelajarActivity : AppCompatActivity() {
         const val EXTRA_QUIZ_TITLE = "extra_quiz_title"
     }
 
-    private val kuisId: String = "k1"
+    private val kuisId: String = ""
     private val viewModel: KuisPengerjaanViewModel by viewModels {
         KuisPengerjaanViewModelFactory(intent.getStringExtra(EXTRA_KUIS_ID) ?: kuisId)
     }
@@ -201,9 +202,27 @@ class MulaiKuisPelajarActivity : AppCompatActivity() {
             holder.tvTeks.text = o.teks
             val selected = o.kode == selectedKode
             val ctx = holder.itemView.context
+
+            val cardDrawable = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = (12 * ctx.resources.displayMetrics.density).toFloat()
+                if (selected) {
+                    setColor(ctx.getColor(R.color.inst_soft))
+                    setStroke((2 * ctx.resources.displayMetrics.density).toInt(), ctx.getColor(R.color.inst_primary))
+                } else {
+                    setColor(ctx.getColor(R.color.inst_white))
+                    setStroke((1 * ctx.resources.displayMetrics.density).toInt(), ctx.getColor(R.color.inst_border))
+                }
+            }
+            holder.itemView.background = cardDrawable
+
+            val badgeDrawable = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = (8 * ctx.resources.displayMetrics.density).toFloat()
+                setColor(if (selected) ctx.getColor(R.color.inst_primary) else ctx.getColor(R.color.inst_soft))
+            }
+            holder.tvKode.background = badgeDrawable
             holder.tvKode.setTextColor(if (selected) Color.WHITE else ctx.getColor(R.color.inst_primary))
-            holder.tvKode.setBackgroundResource(if (selected) R.drawable.inst_bg_chip_soft else R.drawable.inst_bg_chip_info)
-            holder.itemView.setBackgroundColor(if (selected) ctx.getColor(R.color.inst_soft) else ctx.getColor(R.color.inst_white))
             holder.itemView.setOnClickListener { onPilih(o.kode) }
         }
     }

@@ -99,6 +99,8 @@
     <string name="kuis_jadwal_belum_mulai">Belum Dibuka</string>
     <string name="kuis_jadwal_berakhir">Berakhir</string>
     <string name="kuis_belum_dikerjakan">Belum dikerjakan</string>
+    <string name="kuis_jadwal_mulai">Mulai: %s</string>
+    <string name="kuis_jadwal_selesai">Selesai: %s</string>
     <string name="kuis_sudah_dikerjakan">Sudah dikerjakan</string>
     <string name="kuis_sedang_dikerjakan">Sedang dikerjakan</string>
     <string name="kuis_durasi">%1$d menit</string>

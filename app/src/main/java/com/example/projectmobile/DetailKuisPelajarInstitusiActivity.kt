@@ -1,12 +1,20 @@
 package com.example.projectmobile
 
 import android.content.Intent
-import android.graphics.Color
 import android.os.Bundle
 import android.widget.ImageView
 import android.widget.TextView
-import android.widget.Toast
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.ViewModelProvider
+import com.example.projectmobile.ui.pengajar.institusi.DaftarKuisPelajarViewModel
+import com.example.projectmobile.ui.pengajar.institusi.PengajarRepositoryProvider
+import com.example.projectmobile.ui.pengajar.institusi.PengajarUiState
+import com.example.projectmobile.ui.pengajar.institusi.Kuis
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
 
 class DetailKuisPelajarInstitusiActivity : AppCompatActivity() {
 
@@ -14,31 +22,23 @@ class DetailKuisPelajarInstitusiActivity : AppCompatActivity() {
         const val EXTRA_KUIS_ID = "extra_kuis_id"
         const val EXTRA_QUIZ_TITLE = "extra_quiz_title"
         const val EXTRA_MEETING = "extra_meeting"
+        const val EXTRA_KELAS_ID = "extra_kelas_id"
     }
 
-    private var kuisId: String = ""
     private var quizTitle: String = ""
     private var meetingText: String = ""
+    private var kelasId: String = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = Color.rgb(245, 250, 255)
-        window.navigationBarColor = Color.rgb(245, 250, 255)
 
-        kuisId = intent.getStringExtra(EXTRA_KUIS_ID) ?: "k1"
-        quizTitle = intent.getStringExtra(EXTRA_QUIZ_TITLE) ?: "Kuis Sistem Cerdas"
-        meetingText = intent.getStringExtra(EXTRA_MEETING) ?: "Pertemuan 2"
-
-        if (kuisId.isBlank()) {
-            Toast.makeText(this, "Kuis tidak ditemukan", Toast.LENGTH_SHORT).show()
-            finish()
-            return
-        }
+        quizTitle = intent.getStringExtra(EXTRA_QUIZ_TITLE) ?: getString(R.string.kuis_detail_judul)
+        meetingText = intent.getStringExtra(EXTRA_MEETING) ?: getString(R.string.pertemuan_format, 1)
+        kelasId = intent.getStringExtra(EXTRA_KELAS_ID) ?: ""
 
         setContentView(R.layout.activity_detail_kuis_pelajar_institusi)
 
         bindViews()
-        setupListeners()
     }
 
     private fun bindViews() {
@@ -46,21 +46,40 @@ class DetailKuisPelajarInstitusiActivity : AppCompatActivity() {
 
         findViewById<TextView>(R.id.tvTopTitle).text = quizTitle
         findViewById<TextView>(R.id.tvTopSubTitle).text = meetingText
-        findViewById<TextView>(R.id.tvDurasi).text = "20 menit"
-        findViewById<TextView>(R.id.tvJumlahSoal).text = "5 soal"
-        findViewById<TextView>(R.id.tvInstruksi).text = "1. Kerjakan soal pilihan ganda berikut dengan teliti.\n2. Waktu pengerjaan adalah 20 menit.\n3. Nilai minimal kelulusan adalah 70."
-    }
 
-    private fun setupListeners() {
-        findViewById<TextView>(R.id.btnMulaiKuis).setOnClickListener {
-            val role = intent.getStringExtra(PilihPeranActivity.EXTRA_ROLE) ?: PilihPeranActivity.ROLE_PELAJAR
-            val mode = intent.getStringExtra(ModePembelajaranActivity.EXTRA_MODE_PEMBELAJARAN) ?: ModePembelajaranActivity.MODE_INSTITUSI
-            val intent = UiKit.withProfile(Intent(this, MulaiKuisPelajarActivity::class.java), role, mode).apply {
-                putExtra(MulaiKuisPelajarActivity.EXTRA_KUIS_ID, kuisId)
-                putExtra(MulaiKuisPelajarActivity.EXTRA_QUIZ_TITLE, quizTitle)
+        val tvTitleEmpty = findViewById<TextView>(R.id.tvTitleEmpty)
+        val rvDaftarKuis = findViewById<RecyclerView>(R.id.rvDaftarKuis)
+        val adapter = PelajarDaftarKuisAdapter { kuis ->
+            startActivity(Intent(this, MulaiKuisPelajarActivity::class.java).apply {
+                putExtra(MulaiKuisPelajarActivity.EXTRA_KUIS_ID, kuis.id)
+                putExtra(MulaiKuisPelajarActivity.EXTRA_QUIZ_TITLE, kuis.judul)
+            })
+        }
+        rvDaftarKuis.layoutManager = LinearLayoutManager(this)
+        rvDaftarKuis.adapter = adapter
+
+        val viewModel = ViewModelProvider(this).get(DaftarKuisPelajarViewModel::class.java)
+        if (kelasId.isNotBlank()) {
+            viewModel.load(kelasId)
+            lifecycleScope.launch {
+                viewModel.state.collectLatest { state ->
+                    if (state is PengajarUiState.Success<*>) {
+                        val list = state.data as List<Kuis>
+                        adapter.submitList(list)
+                        tvTitleEmpty.visibility = TextView.GONE
+                        rvDaftarKuis.visibility = RecyclerView.VISIBLE
+                    } else if (state is PengajarUiState.Empty) {
+                        tvTitleEmpty.visibility = TextView.VISIBLE
+                        rvDaftarKuis.visibility = RecyclerView.GONE
+                    } else {
+                        tvTitleEmpty.visibility = TextView.GONE
+                        rvDaftarKuis.visibility = RecyclerView.GONE
+                    }
+                }
             }
-            startActivity(intent)
-            finish()
+        } else {
+            tvTitleEmpty.visibility = TextView.VISIBLE
+            rvDaftarKuis.visibility = RecyclerView.GONE
         }
     }
 }
