@@ -1,0 +1,32 @@
+// Aturan Firestore TemanStudi
+// Dasar: semua data aplikasi hanya boleh diakses akun yang sudah login.
+// Izin baca untuk pengajar (daftar pelajar join kelas + nama profil) otomatis berlaku
+// dari aturan umum di bawah.
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // Data yang dibaca fitur presensi pengajar:
+    // - pelajar_mandiri/{uid}/kelas_diikuti/{classCode}  -> daftar pelajar yang join kelas
+    // - pelajar_mandiri/{uid}                            -> nama lengkap pelajar
+    // Keduanya hanya boleh dibaca oleh akun yang sudah login.
+    match /pelajar_mandiri/{uid}/kelas_diikuti/{classCode} {
+      allow read: if signedIn();
+    }
+
+    match /pelajar_mandiri/{uid} {
+      allow read: if signedIn();
+    }
+
+    // Sisanya (materi, tugas, kuis, diskusi, kelas, pengajar, dsb):
+    // akun yang sudah login boleh baca dan tulis.
+    match /{document=**} {
+      allow read, write: if signedIn();
+    }
+  }
+}

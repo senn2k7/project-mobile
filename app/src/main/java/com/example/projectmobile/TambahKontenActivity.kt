@@ -43,6 +43,8 @@ class TambahKontenActivity : AppCompatActivity() {
     private var isUploading = false
     private var deadline = 0L
     private var materialJadwal = 0L
+    private var materialJadwalSelesai = 0L
+    private var tvJadwalSelesai: TextView? = null
     private var editingMaterial: TeacherMaterial? = null
     private var meeting = 0
 
@@ -103,6 +105,7 @@ class TambahKontenActivity : AppCompatActivity() {
             meeting = found.meeting
             fileName = found.fileName
             materialJadwal = found.jadwalKelas
+        materialJadwalSelesai = found.jadwalSelesai
         }
         resetDeadline()
         val old = editing
@@ -238,20 +241,30 @@ class TambahKontenActivity : AppCompatActivity() {
             card.addView(UiKit.fieldLabel(this, "Jadwal Pertemuan (opsional)"))
             val (jadwalBox, jTv) = pickerBox(R.drawable.ic_calendar, "Pilih jadwal...") { pickJadwal() }
             tvJadwal = jTv
+            if (editingMaterial != null && editingMaterial!!.jadwalKelas > 0) {
+                jTv.text = TeacherClassStore.formatJadwal(editingMaterial!!.jadwalKelas)
+            }
             card.addView(jadwalBox, LinearLayout.LayoutParams(UiKit.MATCH, px(52)))
+            card.addView(UiKit.fieldLabel(this, "Waktu Selesai Pelajaran (opsional)"))
+            val (selesaiBox, sTv) = pickerBox(R.drawable.ic_calendar_clock, "Pilih waktu selesai...") { pickJadwalSelesai() }
+            tvJadwalSelesai = sTv
+            if (editingMaterial != null && editingMaterial!!.jadwalSelesai > 0) {
+                sTv.text = TeacherClassStore.formatJadwal(editingMaterial!!.jadwalSelesai)
+            }
+            card.addView(selesaiBox, LinearLayout.LayoutParams(UiKit.MATCH, px(52)))
         }
 
         card.addView(UiKit.fieldLabel(this, if (isTask) "Judul Tugas" else "Judul Materi", true))
         etTitle = UiKit.input(
-            this, if (isTask) "Contoh: Membuat UI Login Android" else "Contoh: Pengenalan Android Studio", editing?.title ?: "",
-            InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES, R.drawable.ic_description
-        )
-        card.addView(etTitle)
+        			this, if (isTask) "Contoh: Membuat UI Login Android" else "Contoh: Pengenalan Android Studio", editing?.title ?: editingMaterial?.title ?: "",
+        			InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES, R.drawable.ic_description
+        		)
+        		card.addView(etTitle)
 
         card.addView(UiKit.fieldLabel(this, if (isTask) "Instruksi Tugas" else "Deskripsi Materi"))
-        etBody = EditText(this).apply {
-            hint = if (isTask) "Tuliskan instruksi pengerjaan (satu langkah per baris)" else "Tuliskan ringkasan materi"
-            setText(editing?.instructions ?: "")
+        		etBody = EditText(this).apply {
+        			hint = if (isTask) "Tuliskan instruksi pengerjaan (satu langkah per baris)" else "Tuliskan ringkasan materi"
+        			setText(editing?.instructions ?: editingMaterial?.description ?: "")
             textSize = 15f
             setTextColor(UiKit.NAVY)
             setHintTextColor(Color.parseColor("#9AABC4"))
@@ -359,7 +372,7 @@ class TambahKontenActivity : AppCompatActivity() {
     /** Pemilih jadwal pertemuan: tanggal (hari, tanggal, bulan, tahun) lalu jam. */
     private fun pickJadwal() {
         val cal = Calendar.getInstance().apply { timeInMillis = materialJadwal }
-        DatePickerDialog(
+        val dialog = DatePickerDialog(
             this,
             { _, y, mo, d ->
                 val picked = Calendar.getInstance()
@@ -370,7 +383,9 @@ class TambahKontenActivity : AppCompatActivity() {
                 pickJadwalTime()
             },
             cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH)
-        ).show()
+        )
+        dialog.datePicker.minDate = System.currentTimeMillis()
+        dialog.show()
     }
 
     private fun pickJadwalTime() {
@@ -384,8 +399,53 @@ class TambahKontenActivity : AppCompatActivity() {
                 picked.set(Calendar.MINUTE, min)
                 picked.set(Calendar.SECOND, 0)
                 picked.set(Calendar.MILLISECOND, 0)
+                if (picked.timeInMillis <= System.currentTimeMillis()) {
+                    UiKit.toast(this, "Jam pelajaran harus di masa depan")
+                    return@TimePickerDialog
+                }
                 materialJadwal = picked.timeInMillis
                 tvJadwal?.text = formatJadwal(materialJadwal)
+            },
+            cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE), true
+        ).show()
+    }
+
+    private fun pickJadwalSelesai() {
+        val cal = Calendar.getInstance().apply { timeInMillis = materialJadwalSelesai }
+        val dialog = DatePickerDialog(
+            this,
+            { _, y, mo, d ->
+                val picked = Calendar.getInstance()
+                picked.timeInMillis = materialJadwalSelesai
+                picked.set(y, mo, d, 0, 0, 0)
+                picked.set(Calendar.MILLISECOND, 0)
+                materialJadwalSelesai = picked.timeInMillis
+                pickJadwalSelesaiTime()
+            },
+            cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH)
+        )
+        dialog.datePicker.minDate = System.currentTimeMillis()
+        dialog.show()
+    }
+
+    private fun pickJadwalSelesaiTime() {
+        val cal = Calendar.getInstance().apply { timeInMillis = materialJadwalSelesai }
+        TimePickerDialog(
+            this,
+            { _, h, min ->
+                val picked = Calendar.getInstance()
+                picked.timeInMillis = materialJadwalSelesai
+                picked.set(Calendar.HOUR_OF_DAY, h)
+                picked.set(Calendar.MINUTE, min)
+                picked.set(Calendar.SECOND, 0)
+                picked.set(Calendar.MILLISECOND, 0)
+                val batas = if (materialJadwal > 0L) materialJadwal else System.currentTimeMillis()
+                if (picked.timeInMillis <= batas) {
+                    UiKit.toast(this, "Waktu selesai harus setelah jadwal pertemuan")
+                    return@TimePickerDialog
+                }
+                materialJadwalSelesai = picked.timeInMillis
+                tvJadwalSelesai?.text = TeacherClassStore.formatJadwal(materialJadwalSelesai)
             },
             cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE), true
         ).show()
@@ -479,6 +539,16 @@ class TambahKontenActivity : AppCompatActivity() {
         val mimeType = selectedMimeType
         val name = fileName
         val jadwal = materialJadwal
+        val selesai = materialJadwalSelesai
+        val now = System.currentTimeMillis()
+        if (jadwal > 0L && jadwal <= now && jadwal != (editingMaterial?.jadwalKelas ?: 0L)) {
+            UiKit.toast(this, "Jadwal pertemuan harus di masa depan")
+            return
+        }
+        if (jadwal > 0L && selesai > 0L && selesai <= jadwal) {
+            UiKit.toast(this, "Waktu selesai pelajaran harus setelah jadwal pertemuan")
+            return
+        }
 
         isUploading = true
         UiKit.toast(this, "Menyimpan materi...")
@@ -499,59 +569,53 @@ class TambahKontenActivity : AppCompatActivity() {
                         } else {
                             MateriStorageApi.UploadResult("", "", "", 0)
                         }
-                        val saved = if (editingMaterial != null) {
-                            MateriStorageApi.saveMaterial(
+                        val existing = editingMaterial
+                        val material = TeacherMaterial(
+                            id = existing?.id ?: MateriStorageApi.saveMaterial(
                                 token,
                                 code,
                                 number,
                                 title,
                                 description,
                                 uploaded,
-                                jadwal
-                            )
-                        } else {
-                             MateriStorageApi.saveMaterial(
-                                token,
-                                code,
-                                number,
-                                title,
-                                description,
-                                uploaded,
-                                jadwal
-                            )
-                        }
-                        runOnUiThread {
-                            if (editingMaterial != null) {
-                                TeacherClassStore.updateMaterial(
-                                    this,
-                                    editingMaterial!!.copy(
-                                        title = title,
-                                        description = description,
-                                        fileName = uploaded.fileName.ifBlank { editingMaterial!!.fileName },
-                                        filePath = uploaded.filePath.ifBlank { editingMaterial!!.filePath },
-                                        mimeType = uploaded.mimeType.ifBlank { editingMaterial!!.mimeType },
-                                        fileSize = if(uploaded.fileSize > 0) uploaded.fileSize else editingMaterial!!.fileSize,
-                                        jadwalKelas = jadwal
-                                    )
-                                )
-                            } else {
-                                TeacherClassStore.addMaterial(
-                                    this,
-                                    code,
-                                    title,
-                                    description,
-                                    uploaded.fileName,
-                                    meeting = number,
-                                    filePath = uploaded.filePath,
-                                    mimeType = uploaded.mimeType,
-                                    fileSize = uploaded.fileSize,
-                                    id = saved.materialId,
-                                    jadwalKelas = jadwal
-                                )
+                                jadwal,
+                                selesai
+                            ).materialId,
+                            classCode = code,
+                            title = title,
+                            description = description,
+                            fileName = uploaded.fileName.ifBlank { existing?.fileName.orEmpty() },
+                            createdAt = existing?.createdAt ?: System.currentTimeMillis(),
+                            meeting = existing?.meeting ?: number,
+                            filePath = uploaded.filePath.ifBlank { existing?.filePath.orEmpty() },
+                            mimeType = uploaded.mimeType.ifBlank { existing?.mimeType.orEmpty() },
+                            fileSize = if (uploaded.fileSize > 0L) uploaded.fileSize else existing?.fileSize ?: 0L,
+                            jadwalKelas = jadwal,
+                            jadwalSelesai = selesai
+                        )
+
+                        // Tulis ulang ke Firestore: id dokumen sama (tanpa duplikat),
+                        // createdAt asli dipertahankan, jadwal ikut tersimpan.
+                        FirebaseManager.saveTeacherMaterial(
+                            material = material,
+                            onSuccess = {
+                                runOnUiThread {
+                                    if (existing != null) {
+                                        TeacherClassStore.updateMaterial(this, material)
+                                    } else {
+                                        TeacherClassStore.addMaterial(this, material)
+                                    }
+                                    isUploading = false
+                                    showMaterialSuccess(cls, number, title)
+                                }
+                            },
+                            onFailure = { message ->
+                                runOnUiThread {
+                                    isUploading = false
+                                    UiKit.toast(this, message)
+                                }
                             }
-                            isUploading = false
-                            showMaterialSuccess(cls, number, title)
-                        }
+                        )
                     } catch (error: Exception) {
                         runOnUiThread {
                             isUploading = false

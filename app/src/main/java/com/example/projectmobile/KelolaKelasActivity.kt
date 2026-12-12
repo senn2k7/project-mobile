@@ -14,6 +14,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import com.google.firebase.firestore.ListenerRegistration
 
 /** Pengajar mengelola materi dan tugas untuk satu kelas mandiri. */
 class KelolaKelasActivity : AppCompatActivity() {
@@ -22,6 +23,7 @@ class KelolaKelasActivity : AppCompatActivity() {
     private lateinit var mode: String
     private var code = ""
     private var tab = TAB_MATERI
+    private var materialsListener: ListenerRegistration? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -43,12 +45,37 @@ class KelolaKelasActivity : AppCompatActivity() {
         loadCloudData()
     }
 
+    override fun onStop() {
+        super.onStop()
+        materialsListener?.remove()
+        materialsListener = null
+    }
+
+    /** Memantau perubahan materi di Firestore agar daftar pertemuan terupdate real-time. */
+    private fun startMaterialsListener() {
+        if (materialsListener != null) return
+        materialsListener = FirebaseManager.listenTeacherMaterials(
+            classCode = code,
+            onUpdate = { materials ->
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    TeacherClassStore.replaceMaterialsWithCloud(this, code, materials)
+                    render()
+                }
+            },
+            onFailure = {}
+        )
+    }
+
     private fun loadCloudData() {
         val requestId = ++cloudLoadRequest
         val cachedClass = TeacherClassStore.byCode(this, code)
 
         // Tampilkan cache lebih dahulu agar halaman tidak terasa kosong.
         if (cachedClass != null) render()
+
+        // Pantau Firestore supaya perubahan materi tampil real-time.
+        startMaterialsListener()
 
         FirebaseManager.getTeacherClasses(
             onSuccess = { classes ->
@@ -681,10 +708,14 @@ class KelolaKelasActivity : AppCompatActivity() {
             )
         }
         val file = if (m.fileName.isNotBlank()) "Lampiran: ${m.fileName}" else "Tanpa lampiran"
-        card.addView(
-            UiKit.tv(this, "$file  •  ${TeacherClassStore.formatDate(m.createdAt)}", 11.5f, UiKit.MUTED),
-            UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 8)
-        )
+        val jadwalText = if (m.jadwalKelas > 0) TeacherClassStore.formatJadwalRentang(m.jadwalKelas, m.jadwalSelesai) else null
+        val infoLines = listOfNotNull(jadwalText, "$file  •  ${TeacherClassStore.formatDate(m.createdAt)}")
+        for ((idx, line) in infoLines.withIndex()) {
+            card.addView(
+                UiKit.tv(this, line, 11.5f, UiKit.MUTED),
+                UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = if (idx == 0) 8 else 4)
+            )
+        }
         val counts = AttendanceStore.manualCounts(this, code, m.id)
         val total = counts.values.sum()
         val presensiLabel = if (total > 0) "Presensi manual • $total tercatat" else "Presensi: Belum dicatat" 

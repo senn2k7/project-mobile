@@ -25,7 +25,8 @@ data class TeacherMaterial(
     val mimeType: String = "",
     val fileSize: Long = 0L,
     /** Jadwal pertemuan dalam milidetik epoch; 0 = belum diatur. */
-    val jadwalKelas: Long = 0L
+    val jadwalKelas: Long = 0L,
+    val jadwalSelesai: Long = 0L
 )
 
 data class TeacherTask(
@@ -255,6 +256,15 @@ object TeacherClassStore {
         return "$day, $date, $time"
     }
 
+    fun formatJadwalRentang(mulai: Long, selesai: Long): String {
+        if (mulai <= 0L) return ""
+        val day = SimpleDateFormat("EEEE", Locale("id", "ID")).format(Date(mulai))
+        val date = formatDate(mulai)
+        val timeMulai = SimpleDateFormat("HH:mm", Locale("id", "ID")).format(Date(mulai))
+        val timeSelesai = if (selesai > mulai) SimpleDateFormat("HH:mm", Locale("id", "ID")).format(Date(selesai)) else ""
+        return if (timeSelesai.isNotBlank()) "$day, $date, $timeMulai - $timeSelesai" else "$day, $date, $timeMulai"
+    }
+
     fun copyCode(ctx: Context, c: TeacherClass) {
         val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         cm.setPrimaryClip(ClipData.newPlainText("Kode kelas", c.code))
@@ -418,7 +428,8 @@ object TeacherClassStore {
         mimeType: String = "",
         fileSize: Long = 0L,
         id: String? = null,
-        jadwalKelas: Long = 0L
+        jadwalKelas: Long = 0L,
+        jadwalSelesai: Long = 0L
     ): TeacherMaterial {
         val list = readMaterials(ctx)
         val now = System.currentTimeMillis()
@@ -433,10 +444,19 @@ object TeacherClassStore {
             filePath = filePath,
             mimeType = mimeType,
             fileSize = fileSize,
-            jadwalKelas = jadwalKelas
+            jadwalKelas = jadwalKelas,
+            jadwalSelesai = jadwalSelesai
         )
         list.add(material)
         writeMaterials(ctx, list)
+        return material
+    }
+
+    /** Menambah materi dari objek lengkap (dipakai saat sinkronisasi dengan Firestore). */
+    fun addMaterial(ctx: Context, material: TeacherMaterial): TeacherMaterial {
+        val cleaned = readMaterials(ctx).filterNot { it.id == material.id }.toMutableList()
+        cleaned.add(material)
+        writeMaterials(ctx, cleaned)
         return material
     }
 

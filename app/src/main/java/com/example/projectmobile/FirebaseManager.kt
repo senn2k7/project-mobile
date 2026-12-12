@@ -1398,7 +1398,8 @@ object FirebaseManager {
                         filePath = document.getString("filePath").orEmpty(),
                         mimeType = document.getString("mimeType").orEmpty(),
                         fileSize = document.getLong("fileSize") ?: 0L,
-                        jadwalKelas = document.getLong("jadwalKelas") ?: 0L
+                        jadwalKelas = document.getLong("jadwalKelas") ?: 0L,
+                        jadwalSelesai = document.getLong("jadwalSelesai") ?: 0L
                     )
                 }.sortedBy { it.meeting }
 
@@ -1690,6 +1691,63 @@ object FirebaseManager {
             }
     }
 
+    /** Memantau materi kelas mandiri secara real-time. Pemanggil bertanggung jawab untuk berhenti memantau saat halaman ditutup. */
+    fun listenTeacherMaterials(
+        classCode: String,
+        onUpdate: (List<TeacherMaterial>) -> Unit,
+        onFailure: (String) -> Unit
+    ): com.google.firebase.firestore.ListenerRegistration? {
+        val uid = FirebaseAuthManager.currentUser?.uid
+        if (uid.isNullOrBlank()) {
+            onFailure("Silakan login kembali.")
+            return null
+        }
+
+        val code = classCode.trim().uppercase()
+        if (code.isBlank()) {
+            onFailure("Kode kelas tidak valid.")
+            return null
+        }
+
+        return db.collection("kelas_mandiri").document(code).collection("materi")
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    onFailure(error.message ?: "Gagal memantau materi.")
+                    return@addSnapshotListener
+                }
+                if (snapshot == null) {
+                    onFailure("Data materi tidak dapat dimuat.")
+                    return@addSnapshotListener
+                }
+
+                val materials = snapshot.documents.mapNotNull { document ->
+                    val title = document.getString("title").orEmpty()
+                    val meeting = document.getLong("meeting")?.toInt() ?: 0
+                    if (title.isBlank() || meeting <= 0) return@mapNotNull null
+
+                    val ts = document.getTimestamp("createdAt")
+                    val createdAt = ts?.toDate()?.time ?: document.getLong("createdAt") ?: 0L
+
+                    TeacherMaterial(
+                        id = document.getString("id") ?: document.id,
+                        classCode = code,
+                        title = title,
+                        description = document.getString("description").orEmpty(),
+                        fileName = document.getString("fileName").orEmpty(),
+                        createdAt = createdAt,
+                        meeting = meeting,
+                        filePath = document.getString("filePath").orEmpty(),
+                        mimeType = document.getString("mimeType").orEmpty(),
+                        fileSize = document.getLong("fileSize") ?: 0L,
+                        jadwalKelas = document.getLong("jadwalKelas") ?: 0L,
+                        jadwalSelesai = document.getLong("jadwalSelesai") ?: 0L
+                    )
+                }.sortedBy { it.meeting }
+
+                onUpdate(materials)
+            }
+    }
+
     /** Menyimpan atau memperbarui materi kelas mandiri milik pengajar. */
     fun saveTeacherMaterial(
         material: TeacherMaterial,
@@ -1736,6 +1794,7 @@ object FirebaseManager {
                             "fileSize" to material.fileSize,
                             "meeting" to material.meeting,
                             "jadwalKelas" to material.jadwalKelas,
+                            "jadwalSelesai" to material.jadwalSelesai,
                             "ownerUid" to uid
                         )
 
