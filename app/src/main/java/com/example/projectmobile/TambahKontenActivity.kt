@@ -105,7 +105,9 @@ class TambahKontenActivity : AppCompatActivity() {
             meeting = found.meeting
             fileName = found.fileName
             materialJadwal = found.jadwalKelas
-        materialJadwalSelesai = found.jadwalSelesai
+        // Data lama bisa punya selesai == mulai; buang supaya tidak ikut tersimpan lagi.
+        materialJadwalSelesai =
+            if (found.jadwalSelesai > 0L && found.jadwalSelesai > found.jadwalKelas) found.jadwalSelesai else 0L
         }
         resetDeadline()
         val old = editing
