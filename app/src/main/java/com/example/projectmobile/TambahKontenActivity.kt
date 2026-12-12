@@ -220,6 +220,7 @@ class TambahKontenActivity : AppCompatActivity() {
     private fun build(): View {
         val materials = TeacherClassStore.materials(this, code)
         val screenTitle = when {
+            editingMaterial != null -> "Edit Materi"
             editing != null -> "Edit Tugas"
             isTask -> "Tambah Tugas"
             else -> "Tambah Materi"
@@ -233,7 +234,7 @@ class TambahKontenActivity : AppCompatActivity() {
 
         if (!isTask) {
             card.addView(UiKit.fieldLabel(this, "Pertemuan ke-"))
-            card.addView(UiKit.readOnlyBox(this, "Pertemuan ${materials.size + 1}", R.drawable.ic_book))
+            card.addView(UiKit.readOnlyBox(this, "Pertemuan ${editingMaterial?.meeting ?: (materials.size + 1)}", R.drawable.ic_book))
             card.addView(
                 UiKit.tv(this, "Nomor pertemuan mengikuti urutan materi di kelas.", 11.5f, UiKit.MUTED),
                 UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 6)
@@ -405,6 +406,11 @@ class TambahKontenActivity : AppCompatActivity() {
                 }
                 materialJadwal = picked.timeInMillis
                 tvJadwal?.text = formatJadwal(materialJadwal)
+                // Jam mulai baru: kalau waktu selesai sudah tidak valid, buang supaya tidak ikut tersimpan.
+                if (materialJadwalSelesai > 0L && materialJadwalSelesai <= materialJadwal) {
+                    materialJadwalSelesai = 0L
+                    tvJadwalSelesai?.text = "Belum dipilih"
+                }
             },
             cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE), true
         ).show()
@@ -533,7 +539,8 @@ class TambahKontenActivity : AppCompatActivity() {
 
     private fun uploadMaterial(cls: TeacherClass, title: String, description: String, hasFile: Boolean) {
         if (isUploading) return
-        val number = TeacherClassStore.materials(this, code).size + 1
+        // Saat edit, pertemuan tetap sama (existing.meeting) — jangan dihitung ulang dari size.
+        val number = editingMaterial?.meeting ?: (TeacherClassStore.materials(this, code).size + 1)
         val uri = selectedUri
         val size = selectedFileSize
         val mimeType = selectedMimeType
