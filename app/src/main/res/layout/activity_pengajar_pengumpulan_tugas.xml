@@ -60,13 +60,13 @@
                 <!-- Mengumpulkan Card -->
                 <androidx.cardview.widget.CardView
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
+                    android:layout_height="match_parent"
                     android:layout_marginEnd="6dp"
                     android:layout_weight="1"
-                    app:cardBackgroundColor="#E6F7EF"
+                    app:cardBackgroundColor="@color/inst_success_soft"
                     app:cardCornerRadius="16dp"
                     app:cardElevation="0dp"
-                    app:strokeColor="#C8E6C9"
+                    app:strokeColor="@color/inst_border"
                     app:strokeWidth="1dp">
 
                     <LinearLayout
@@ -87,14 +87,14 @@
                                 android:layout_weight="1"
                                 android:fontFamily="sans-serif-medium"
                                 android:text="Mengumpulkan"
-                                android:textColor="#1FAF6E"
+                                android:textColor="@color/inst_muted"
                                 android:textSize="12sp"
                                 android:textStyle="bold" />
 
                             <FrameLayout
                                 android:layout_width="32dp"
                                 android:layout_height="32dp"
-                                android:background="@drawable/bg_stat_green">
+                                android:background="@drawable/inst_bg_pastel_green">
 
                                 <ImageView
                                     android:layout_width="18dp"
@@ -102,7 +102,7 @@
                                     android:layout_gravity="center"
                                     android:contentDescription="@string/app_name"
                                     android:src="@drawable/ic_assignment_check"
-                                    app:tint="@color/white" />
+                                    app:tint="@color/inst_success" />
                             </FrameLayout>
                         </LinearLayout>
 
@@ -113,7 +113,7 @@
                             android:layout_marginTop="4dp"
                             android:fontFamily="sans-serif-medium"
                             android:text="0"
-                            android:textColor="#1FAF6E"
+                            android:textColor="@color/inst_success"
                             android:textSize="24sp"
                             android:textStyle="bold"
                             tools:text="18" />
@@ -123,13 +123,13 @@
                 <!-- Belum Mengumpulkan Card -->
                 <androidx.cardview.widget.CardView
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
+                    android:layout_height="match_parent"
                     android:layout_marginStart="6dp"
                     android:layout_weight="1"
-                    app:cardBackgroundColor="#FFE9EC"
+                    app:cardBackgroundColor="@color/inst_danger_soft"
                     app:cardCornerRadius="16dp"
                     app:cardElevation="0dp"
-                    app:strokeColor="#FFCDD2"
+                    app:strokeColor="@color/inst_border"
                     app:strokeWidth="1dp">
 
                     <LinearLayout
@@ -150,14 +150,14 @@
                                 android:layout_weight="1"
                                 android:fontFamily="sans-serif-medium"
                                 android:text="Belum Mengumpulkan"
-                                android:textColor="#FF4D6A"
+                                android:textColor="@color/inst_muted"
                                 android:textSize="12sp"
                                 android:textStyle="bold" />
 
                             <FrameLayout
                                 android:layout_width="32dp"
                                 android:layout_height="32dp"
-                                android:background="@drawable/bg_stat_red">
+                                android:background="@drawable/inst_bg_pastel_pink">
 
                                 <ImageView
                                     android:layout_width="18dp"
@@ -165,7 +165,7 @@
                                     android:layout_gravity="center"
                                     android:contentDescription="@string/app_name"
                                     android:src="@drawable/ic_description"
-                                    app:tint="@color/white" />
+                                    app:tint="@color/inst_danger" />
                             </FrameLayout>
                         </LinearLayout>
 
@@ -176,7 +176,7 @@
                             android:layout_marginTop="4dp"
                             android:fontFamily="sans-serif-medium"
                             android:text="0"
-                            android:textColor="#FF4D6A"
+                            android:textColor="@color/inst_danger"
                             android:textSize="24sp"
                             android:textStyle="bold"
                             tools:text="7" />

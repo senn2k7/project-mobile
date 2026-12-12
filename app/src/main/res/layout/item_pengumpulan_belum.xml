@@ -45,12 +45,12 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:background="@drawable/bg_stat_red"
+            android:background="@drawable/inst_bg_chip_status_red"
             android:fontFamily="sans-serif-medium"
             android:paddingHorizontal="8dp"
             android:paddingVertical="4dp"
             android:text="Belum mengumpulkan"
-            android:textColor="#C62828"
+            android:textColor="@color/inst_danger"
             android:textSize="11sp"
             android:textStyle="bold" />
 

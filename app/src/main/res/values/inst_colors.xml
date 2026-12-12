@@ -21,6 +21,7 @@
     <color name="inst_dashed_bg">#F0F6FF</color>
     <color name="inst_green">#16A34A</color>
     <color name="inst_pastel_green">#E8F8EE</color>
+    <color name="inst_pastel_pink">#FFE0E5</color>
     <color name="inst_hint">#96A6BE</color>
     <color name="inst_hint_input">#9AABC4</color>
     <color name="inst_status_red">#E5484D</color>

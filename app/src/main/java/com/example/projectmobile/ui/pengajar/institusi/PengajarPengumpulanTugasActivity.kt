@@ -12,6 +12,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -115,18 +116,25 @@ class PengajarPengumpulanTugasActivity : AppCompatActivity() {
     }
 
     private fun updateChipSelection(filterVal: String) {
-        val activeBg = UiKit.rounded(this, Color.parseColor("#1D5EFF"), 10)
-        val inactiveBg = UiKit.rounded(this, Color.parseColor("#E8F0FF"), 10)
-
         val chips = listOf(Pair(chipSemua, "SEMUA"), Pair(chipSudah, "SUDAH"), Pair(chipBelum, "BELUM"))
         for ((chip, value) in chips) {
             if (value == filterVal) {
-                chip.background = activeBg
-                chip.setTextColor(Color.WHITE)
+                chip.background = UiKit.rounded(
+                    this,
+                    ContextCompat.getColor(this, R.color.inst_primary),
+                    10
+                )
+                chip.setTextColor(ContextCompat.getColor(this, R.color.inst_white))
                 chip.setTypeface(null, Typeface.BOLD)
             } else {
-                chip.background = inactiveBg
-                chip.setTextColor(Color.parseColor("#7186A5"))
+                chip.background = UiKit.rounded(
+                    this,
+                    ContextCompat.getColor(this, R.color.inst_white),
+                    10,
+                    ContextCompat.getColor(this, R.color.inst_border),
+                    1
+                )
+                chip.setTextColor(ContextCompat.getColor(this, R.color.inst_muted))
                 chip.setTypeface(null, Typeface.NORMAL)
             }
         }
