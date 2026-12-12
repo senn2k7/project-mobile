@@ -236,7 +236,13 @@ class TambahKontenActivity : AppCompatActivity() {
 
         if (!isTask) {
             card.addView(UiKit.fieldLabel(this, "Pertemuan ke-"))
-            card.addView(UiKit.readOnlyBox(this, "Pertemuan ${editingMaterial?.meeting ?: (materials.size + 1)}", R.drawable.ic_book))
+            card.addView(
+                UiKit.readOnlyBox(
+                    this,
+                    "Pertemuan ${editingMaterial?.meeting?.takeIf { it > 0 } ?: (materials.size + 1)}",
+                    R.drawable.ic_book
+                )
+            )
             card.addView(
                 UiKit.tv(this, "Nomor pertemuan mengikuti urutan materi di kelas.", 11.5f, UiKit.MUTED),
                 UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 6)
@@ -542,7 +548,8 @@ class TambahKontenActivity : AppCompatActivity() {
     private fun uploadMaterial(cls: TeacherClass, title: String, description: String, hasFile: Boolean) {
         if (isUploading) return
         // Saat edit, pertemuan tetap sama (existing.meeting) — jangan dihitung ulang dari size.
-        val number = editingMaterial?.meeting ?: (TeacherClassStore.materials(this, code).size + 1)
+        val number = editingMaterial?.meeting?.takeIf { it > 0 }
+            ?: (TeacherClassStore.materials(this, code).size + 1)
         val uri = selectedUri
         val size = selectedFileSize
         val mimeType = selectedMimeType
@@ -595,7 +602,7 @@ class TambahKontenActivity : AppCompatActivity() {
                             description = description,
                             fileName = uploaded.fileName.ifBlank { existing?.fileName.orEmpty() },
                             createdAt = existing?.createdAt ?: System.currentTimeMillis(),
-                            meeting = existing?.meeting ?: number,
+                            meeting = existing?.meeting?.takeIf { it > 0 } ?: number,
                             filePath = uploaded.filePath.ifBlank { existing?.filePath.orEmpty() },
                             mimeType = uploaded.mimeType.ifBlank { existing?.mimeType.orEmpty() },
                             fileSize = if (uploaded.fileSize > 0L) uploaded.fileSize else existing?.fileSize ?: 0L,
