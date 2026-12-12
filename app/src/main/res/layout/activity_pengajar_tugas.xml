@@ -30,7 +30,6 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="12dp"
             android:layout_weight="1"
-            android:fontFamily="sans-serif-medium"
             android:text="Tugas"
             android:textColor="#19365F"
             android:textSize="18sp"
@@ -101,8 +100,7 @@
                             android:id="@+id/tvCourseTitle"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:fontFamily="sans-serif-medium"
-                            android:text="Pemrograman Mobile"
+                                        android:text="Pemrograman Mobile"
                             android:textColor="#19365F"
                             android:textSize="16sp"
                             android:textStyle="bold"
@@ -131,49 +129,46 @@
             <!-- Segmented Filter Tabs -->
             <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="48dp"
+                android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                android:background="@drawable/bg_search"
-                android:gravity="center_vertical"
+                android:background="@drawable/bg_tab_container_soft"
                 android:orientation="horizontal"
                 android:padding="4dp">
 
                 <TextView
                     android:id="@+id/tabSemua"
                     android:layout_width="0dp"
-                    android:layout_height="match_parent"
+                    android:layout_height="38dp"
                     android:layout_weight="1"
                     android:background="@drawable/bg_tab_selected"
-                    android:fontFamily="sans-serif-medium"
                     android:gravity="center"
-                    android:text="Semua"
-                    android:textColor="@color/white"
-                    android:textSize="12sp"
+                    android:maxLines="1"
+                    android:text="@string/tab_semua"
+                    android:textColor="@color/inst_white"
+                    android:textSize="13sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/tabBerlangsung"
                     android:layout_width="0dp"
-                    android:layout_height="match_parent"
+                    android:layout_height="38dp"
                     android:layout_weight="1"
-                    android:background="@drawable/bg_tab_unselected"
-                    android:fontFamily="sans-serif-medium"
                     android:gravity="center"
-                    android:text="Tugas Berlangsung"
-                    android:textColor="#7186A5"
-                    android:textSize="12sp" />
+                    android:maxLines="1"
+                    android:text="@string/tugas_tab_berlangsung"
+                    android:textColor="@color/inst_muted"
+                    android:textSize="13sp" />
 
                 <TextView
                     android:id="@+id/tabSelesai"
                     android:layout_width="0dp"
-                    android:layout_height="match_parent"
+                    android:layout_height="38dp"
                     android:layout_weight="1"
-                    android:background="@drawable/bg_tab_unselected"
-                    android:fontFamily="sans-serif-medium"
                     android:gravity="center"
-                    android:text="Tugas Selesai"
-                    android:textColor="#7186A5"
-                    android:textSize="12sp" />
+                    android:maxLines="1"
+                    android:text="@string/tugas_tab_selesai"
+                    android:textColor="@color/inst_muted"
+                    android:textSize="13sp" />
             </LinearLayout>
 
             <!-- RecyclerView Tasks -->

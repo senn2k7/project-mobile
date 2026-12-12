@@ -1,7 +1,6 @@
 package com.example.projectmobile
 
 import android.content.Intent
-import android.graphics.Color
 import android.graphics.Typeface
 import android.os.Bundle
 import android.view.View
@@ -12,6 +11,7 @@ import android.widget.Toast
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.content.res.AppCompatResources
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -49,8 +49,8 @@ class TugasActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = Color.rgb(245, 250, 255)
-        window.navigationBarColor = Color.rgb(245, 250, 255)
+        window.statusBarColor = ContextCompat.getColor(this, R.color.inst_bg)
+        window.navigationBarColor = ContextCompat.getColor(this, R.color.inst_bg)
 
         setContentView(R.layout.activity_pengajar_tugas)
 
@@ -156,19 +156,18 @@ class TugasActivity : AppCompatActivity() {
 
     private fun updateTabStyles(filter: String) {
         val activeBg = AppCompatResources.getDrawable(this, R.drawable.bg_tab_selected)
-        val inactiveBg = AppCompatResources.getDrawable(this, R.drawable.bg_tab_unselected)
-        val activeColor = Color.WHITE
-        val inactiveColor = Color.parseColor("#7186A5")
+        val activeColor = ContextCompat.getColor(this, R.color.inst_white)
+        val inactiveColor = ContextCompat.getColor(this, R.color.inst_muted)
 
-        tabSemua.background = inactiveBg
+        tabSemua.background = null
         tabSemua.setTextColor(inactiveColor)
         tabSemua.setTypeface(null, Typeface.NORMAL)
 
-        tabBerlangsung.background = inactiveBg
+        tabBerlangsung.background = null
         tabBerlangsung.setTextColor(inactiveColor)
         tabBerlangsung.setTypeface(null, Typeface.NORMAL)
 
-        tabSelesai.background = inactiveBg
+        tabSelesai.background = null
         tabSelesai.setTextColor(inactiveColor)
         tabSelesai.setTypeface(null, Typeface.NORMAL)
 
