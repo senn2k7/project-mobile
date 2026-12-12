@@ -170,7 +170,11 @@ class PresensiPengajarActivity : AppCompatActivity() {
         meetingNumber = index + 1
 
         // Pilih pertemuan
-        val chipScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
+        val chipScroll = HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            clipToPadding = false
+            setPadding(0, 0, px(20), 0)
+        }
         val chipRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         materials.forEachIndexed { i, m ->
             val on = m.id == materialId
@@ -263,7 +267,7 @@ class PresensiPengajarActivity : AppCompatActivity() {
                         marksDirty = true
                     }
                 },
-                UiKit.params(this, 0, UiKit.WRAP, end = 0)
+                UiKit.params(this, UiKit.WRAP, UiKit.WRAP)
             )
         }
         content.addView(listHead, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 2))
