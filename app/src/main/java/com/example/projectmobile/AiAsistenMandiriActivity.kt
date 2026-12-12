@@ -207,21 +207,19 @@ class AiAsistenMandiriActivity : AppCompatActivity() {
             gravity = Gravity.CENTER_VERTICAL
         }
         chipsScroll.addView(chipsRow)
-        root.addView(chipsScroll)
 
         attachmentMenu = lampiran.buildPopover { attachmentMenu.visibility = View.GONE }
         root.addView(attachmentMenu, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, start = 16, end = 16, bottom = 8))
+        root.addView(chipsScroll)
         attachmentPreview = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             visibility = View.GONE
         }
         root.addView(attachmentPreview, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, start = 16, end = 16, bottom = 8))
 
-        val bar = LinearLayout(this).apply {
+        val inputRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            background = UiKit.rounded(this@AiAsistenMandiriActivity, white, 18, border)
-            setPadding(px(10), px(6), px(10), px(6))
         }
         val attachButton = FrameLayout(this).apply {
             isClickable = true
@@ -235,7 +233,15 @@ class AiAsistenMandiriActivity : AppCompatActivity() {
                 FrameLayout.LayoutParams(px(24), px(24), Gravity.CENTER)
             )
         }
-        bar.addView(attachButton, LinearLayout.LayoutParams(px(40), px(44)))
+        inputRow.addView(attachButton, LinearLayout.LayoutParams(px(40), px(44)))
+
+        val bar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = UiKit.rounded(this@AiAsistenMandiriActivity, white, 18, border)
+            setPadding(px(10), px(6), px(10), px(6))
+        }
+        inputRow.addView(bar, UiKit.params(this, 0, UiKit.WRAP, weight = 1f, start = 8))
         etMessage = EditText(this).apply {
             hint = "Tanyakan sesuatu..."
             textSize = 14f
@@ -264,13 +270,14 @@ class AiAsistenMandiriActivity : AppCompatActivity() {
             setBackgroundColor(white)
             setPadding(px(16), px(8), px(16), px(12))
         }
-        wrap.addView(bar, LinearLayout.LayoutParams(UiKit.MATCH, UiKit.WRAP))
+        wrap.addView(inputRow, LinearLayout.LayoutParams(UiKit.MATCH, UiKit.WRAP))
         wrap.addView(
             UiKit.tv(this, "Periksa kembali jawaban AI untuk memastikan keakuratannya.", 10f, muted)
                 .apply { gravity = Gravity.CENTER },
             UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 8)
         )
         root.addView(wrap, LinearLayout.LayoutParams(UiKit.MATCH, UiKit.WRAP))
+        root.addView(UiKit.bottomNav(this, "AI", role, UiKit.modeOf(intent)))
         return root
     }
 

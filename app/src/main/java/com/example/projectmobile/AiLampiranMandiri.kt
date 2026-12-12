@@ -64,11 +64,6 @@ class AiLampiranMandiri(
         launchSafely { pickMedia.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
     }
 
-    fun pickVideo() {
-        pendingKind = "video"
-        launchSafely { pickMedia.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)) }
-    }
-
     fun pickDocument() {
         pendingKind = "dokumen"
         val types = arrayOf(
@@ -174,7 +169,6 @@ class AiLampiranMandiri(
             gravity = Gravity.CENTER_VERTICAL
         }
         row.addView(option("Foto", R.drawable.ic_image, R.color.inst_primary, R.color.inst_pastel_blue) { onChoose(); pickPhoto() }, UiKit.params(ctx, 0, UiKit.WRAP, weight = 1f))
-        row.addView(option("Video", R.drawable.ic_video, R.color.inst_purple, R.color.inst_pastel_purple) { onChoose(); pickVideo() }, UiKit.params(ctx, 0, UiKit.WRAP, weight = 1f))
         row.addView(option("Dokumen", R.drawable.ic_description, R.color.inst_success, R.color.inst_pastel_green) { onChoose(); pickDocument() }, UiKit.params(ctx, 0, UiKit.WRAP, weight = 1f))
         row.addView(option("Ambil Foto", R.drawable.ic_camera, R.color.inst_orange, R.color.inst_pastel_orange) { onChoose(); takePhoto() }, UiKit.params(ctx, 0, UiKit.WRAP, weight = 1f))
         card.addView(row)

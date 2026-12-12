@@ -105,10 +105,6 @@ class KelolaAiAsistenPelajarActivity : AppCompatActivity() {
             cardAttachmentPopup.visibility = View.GONE
             Toast.makeText(this, "Lampirkan Foto (TODO)", Toast.LENGTH_SHORT).show()
         }
-        findViewById<View>(R.id.btnAttachVideo).setOnClickListener {
-            cardAttachmentPopup.visibility = View.GONE
-            Toast.makeText(this, "Lampirkan Video (TODO)", Toast.LENGTH_SHORT).show()
-        }
         findViewById<View>(R.id.btnAttachDokumen).setOnClickListener {
             cardAttachmentPopup.visibility = View.GONE
             Toast.makeText(this, "Lampirkan Dokumen (TODO)", Toast.LENGTH_SHORT).show()

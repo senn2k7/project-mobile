@@ -15,6 +15,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import com.example.projectmobile.ui.pengajar.institusi.PengajarBottomNavHelper
 class AiAssistantActivity : AppCompatActivity() {
 
     private var isAttachmentPopupVisible = false
@@ -270,7 +271,6 @@ class AiAssistantActivity : AppCompatActivity() {
             }
         }
         chipsScroll.addView(chipsRow)
-        rootLayout.addView(chipsScroll)
 
         // 3. Attachment Popup Menu Container (Above input bar)
         attachmentPopupContainer = LinearLayout(this).apply {
@@ -281,14 +281,13 @@ class AiAssistantActivity : AppCompatActivity() {
             visibility = View.GONE
         }
 
-        // Options row (Foto, Video, Dokumen, Ambil Foto)
+        // Options row (Foto, Dokumen, Ambil Foto)
         val popupOptionsRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
 
         popupOptionsRow.addView(createPopupOption("Foto", R.drawable.ic_image, color(R.color.inst_primary), color(R.color.inst_pastel_blue)), createPopupOptionParams())
-        popupOptionsRow.addView(createPopupOption("Video", R.drawable.ic_video, color(R.color.inst_purple), color(R.color.inst_pastel_purple)), createPopupOptionParams())
         popupOptionsRow.addView(createPopupOption("Dokumen", R.drawable.ic_description, color(R.color.inst_success), color(R.color.inst_pastel_green)), createPopupOptionParams())
         popupOptionsRow.addView(createPopupOption("Ambil Foto", R.drawable.ic_camera, color(R.color.inst_orange), color(R.color.inst_pastel_orange)), createPopupOptionParams())
 
@@ -338,6 +337,7 @@ class AiAssistantActivity : AppCompatActivity() {
             bottomMargin = dp(8)
         }
         rootLayout.addView(attachmentPopupContainer, popupWrapperParams)
+        rootLayout.addView(chipsScroll)
 
         // 4. Bottom Message Input Bar & Footer
         val bottomBarContainer = LinearLayout(this).apply {
@@ -347,11 +347,9 @@ class AiAssistantActivity : AppCompatActivity() {
             elevation = dp(0).toFloat()
         }
 
-        val inputBar = LinearLayout(this).apply {
+        val inputRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(10), dp(6), dp(10), dp(6))
-            background = roundedBackground(white, 18, border, 1)
         }
 
         val attachIcon = ImageView(this).apply {
@@ -364,7 +362,18 @@ class AiAssistantActivity : AppCompatActivity() {
                 toggleAttachmentPopup()
             }
         }
-        inputBar.addView(attachIcon, LinearLayout.LayoutParams(dp(28), dp(28)))
+        inputRow.addView(attachIcon, LinearLayout.LayoutParams(dp(28), dp(28)))
+
+        val inputBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(10), dp(6), dp(10), dp(6))
+            background = roundedBackground(white, 18, border, 1)
+        }
+        val inputBarParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+            marginStart = dp(8)
+        }
+        inputRow.addView(inputBar, inputBarParams)
 
         val etMessage = EditText(this).apply {
             hint = "Tanyakan sesuatu..."
@@ -397,7 +406,7 @@ class AiAssistantActivity : AppCompatActivity() {
         sendButton.addView(sendIcon, FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER))
         inputBar.addView(sendButton, LinearLayout.LayoutParams(dp(40), dp(40)))
 
-        bottomBarContainer.addView(inputBar)
+        bottomBarContainer.addView(inputRow)
 
         val footerTv = TextView(this).apply {
             text = "Periksa kembali jawaban AI untuk memastikan keakuratannya."
@@ -411,6 +420,9 @@ class AiAssistantActivity : AppCompatActivity() {
         bottomBarContainer.addView(footerTv, fParams)
 
         rootLayout.addView(bottomBarContainer)
+
+        // Bottom navbar (Pengajar Institusi) — samakan dengan halaman lain
+        rootLayout.addView(PengajarBottomNavHelper.create(this, "AI"))
 
         return rootLayout
     }
