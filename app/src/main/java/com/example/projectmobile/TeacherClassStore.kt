@@ -23,7 +23,9 @@ data class TeacherMaterial(
     val meeting: Int = 0,
     val filePath: String = "",
     val mimeType: String = "",
-    val fileSize: Long = 0L
+    val fileSize: Long = 0L,
+    /** Jadwal pertemuan dalam milidetik epoch; 0 = belum diatur. */
+    val jadwalKelas: Long = 0L
 )
 
 data class TeacherTask(
@@ -244,6 +246,15 @@ object TeacherClassStore {
     fun formatDate(millis: Long): String =
         SimpleDateFormat("d MMM yyyy", Locale("id", "ID")).format(Date(millis))
 
+    /** Format jadwal pertemuan: hari, tanggal, bulan, tahun, dan jam. */
+    fun formatJadwal(millis: Long): String {
+        if (millis <= 0L) return ""
+        val day = SimpleDateFormat("EEEE", Locale("id", "ID")).format(Date(millis))
+        val date = formatDate(millis)
+        val time = SimpleDateFormat("HH:mm", Locale("id", "ID")).format(Date(millis))
+        return "$day, $date, $time"
+    }
+
     fun copyCode(ctx: Context, c: TeacherClass) {
         val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         cm.setPrimaryClip(ClipData.newPlainText("Kode kelas", c.code))
@@ -297,7 +308,8 @@ object TeacherClassStore {
                         meeting = o.optInt("meeting", 0),
                         filePath = o.optString("filePath"),
                         mimeType = o.optString("mimeType"),
-                        fileSize = o.optLong("fileSize", 0L)
+                        fileSize = o.optLong("fileSize", 0L),
+                        jadwalKelas = o.optLong("jadwalKelas", 0L)
                     )
                 )
             }
@@ -322,6 +334,7 @@ object TeacherClassStore {
                     put("filePath", m.filePath)
                     put("mimeType", m.mimeType)
                     put("fileSize", m.fileSize)
+                    put("jadwalKelas", m.jadwalKelas)
                 }
             )
         }
@@ -404,7 +417,8 @@ object TeacherClassStore {
         filePath: String = "",
         mimeType: String = "",
         fileSize: Long = 0L,
-        id: String? = null
+        id: String? = null,
+        jadwalKelas: Long = 0L
     ): TeacherMaterial {
         val list = readMaterials(ctx)
         val now = System.currentTimeMillis()
@@ -418,7 +432,8 @@ object TeacherClassStore {
             meeting = meeting,
             filePath = filePath,
             mimeType = mimeType,
-            fileSize = fileSize
+            fileSize = fileSize,
+            jadwalKelas = jadwalKelas
         )
         list.add(material)
         writeMaterials(ctx, list)
@@ -470,6 +485,13 @@ object TeacherClassStore {
 
     fun updateTask(ctx: Context, updated: TeacherTask) {
         writeTasks(ctx, readTasks(ctx).map { if (it.id == updated.id) updated else it })
+    }
+
+    fun updateMaterial(ctx: Context, updated: TeacherMaterial) {
+        writeMaterials(
+            ctx,
+            readMaterials(ctx).map { if (it.id == updated.id) updated else it }
+        )
     }
 
     fun deleteTask(ctx: Context, id: String) {

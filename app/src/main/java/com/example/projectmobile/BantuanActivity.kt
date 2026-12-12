@@ -75,7 +75,7 @@ class BantuanActivity : AppCompatActivity() {
             .setMessage(
                 "• Bergabung ke kelas: buka tab Kelas lalu pilih Gabung Kelas.\n\n" +
                 "• Mengumpulkan tugas: buka Tugas, pilih tugas, lalu unggah dokumen.\n\n" +
-                "• Presensi: pindai kode QR yang ditampilkan pengajar.\n\n" +
+                "• Presensi: catat kehadiran secara manual di kelas bersama pengajar.\n\n" +
                 "• Lupa kata sandi: gunakan menu Lupa Password di halaman masuk."
             )
             .setPositiveButton("Tutup", null)

@@ -390,18 +390,54 @@ class DetailKelasPelajarActivity : AppCompatActivity() {
         content.addView(codeCard, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 12))
 
         // ---------------- Progres belajar ----------------
-        val completedMeetings = meetingList.count {
-            ClassStore.isDone(this, c.code, it.number)
-        }
-        val progress = if (meetingList.isEmpty()) 0
-            else completedMeetings * 100 / meetingList.size
         val progCard = UiKit.card(this).apply { setPadding(px(16), px(14), px(16), px(16)) }
         val progRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         progRow.addView(UiKit.tv(this, "Progres Belajar", 14f, UiKit.NAVY, true), UiKit.params(this, 0, UiKit.WRAP, weight = 1f))
-        progRow.addView(UiKit.tv(this, "$progress%", 13f, UiKit.MUTED))
+        
+        val progValueTv = UiKit.tv(this, "0%", 13f, UiKit.MUTED)
+        progRow.addView(progValueTv)
         progCard.addView(progRow)
-        progCard.addView(ClassUi.progressBar(this, progress), UiKit.params(this, UiKit.MATCH, px(8), top = 10))
+        
+        val progressBarView = ClassUi.progressBar(this, 0)
+        progCard.addView(progressBarView, UiKit.params(this, UiKit.MATCH, px(8), top = 10))
+        
+        progCard.setOnClickListener {
+            showRincianPresensiDialog(c, meetingList, emptyMap())
+        }
+        ClassCards.ripple(this, progCard, 16)
         content.addView(progCard, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 12))
+
+        val currentUserUid = FirebaseAuthManager.currentUser?.uid
+        if (currentUserUid != null && meetingList.isNotEmpty()) {
+            FirebaseManager.loadAllPresence(
+                classCode = c.code,
+                studentUid = currentUserUid,
+                onSuccess = { list ->
+                    if (isFinishing || isDestroyed) return@loadAllPresence
+                    val presenceMap = list.associate { 
+                        (it["materialId"] as? String).orEmpty() to (it["status"] as? String).orEmpty() 
+                    }
+                    val total = meetingList.size
+                    val hadirCount = meetingList.count { m ->
+                        val st = presenceMap[m.materialId].orEmpty()
+                        st.equals("H", true) || st.equals("Hadir", true)
+                    }
+                    val pct = if (total == 0) 0 else (hadirCount * 100 / total)
+                    progValueTv.text = "$pct%"
+                    progCard.removeAllViews()
+                    
+                    val newRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                    newRow.addView(UiKit.tv(this, "Progres Belajar", 14f, UiKit.NAVY, true), UiKit.params(this, 0, UiKit.WRAP, weight = 1f))
+                    newRow.addView(UiKit.tv(this, "$pct%", 13f, UiKit.MUTED))
+                    progCard.addView(newRow)
+                    progCard.addView(ClassUi.progressBar(this, pct), UiKit.params(this, UiKit.MATCH, px(8), top = 10))
+                    progCard.setOnClickListener {
+                        showRincianPresensiDialog(c, meetingList, presenceMap)
+                    }
+                },
+                onFailure = {}
+            )
+        }
 
         // ---------------- Tab segmen ----------------
         val tabs = LinearLayout(this).apply {
@@ -546,6 +582,56 @@ class DetailKelasPelajarActivity : AppCompatActivity() {
         card.addView(col, UiKit.params(this, 0, UiKit.WRAP, start = 14, weight = 1f))
         card.addView(ClassUi.statusChip(this, status))
         return card
+    }
+
+    private fun showRincianPresensiDialog(c: ClassInfo, meetingList: List<Meeting>, presenceMap: Map<String, String>) {
+        val builder = AlertDialog.Builder(this)
+        builder.setTitle("Rincian Presensi & Progres")
+        
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(px(20), px(16), px(20), px(16))
+        }
+        
+        val total = meetingList.size
+        val hadirCount = meetingList.count { m ->
+            val st = presenceMap[m.materialId].orEmpty()
+            st.equals("H", true) || st.equals("Hadir", true)
+        }
+        val pct = if (total == 0) 0 else (hadirCount * 100 / total)
+        
+        container.addView(UiKit.tv(this, "Total Hadir: $hadirCount dari $total pertemuan ($pct%)", 14f, UiKit.NAVY, true))
+        container.addView(UiKit.tv(this, "Berikut adalah status presensi per pertemuan:", 12.5f, UiKit.MUTED), UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 4, bottom = 12))
+        
+        for (m in meetingList) {
+            val card = UiKit.card(this).apply { setPadding(px(14), px(12), px(14), px(12)) }
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+            
+            val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            col.addView(UiKit.tv(this, "Pertemuan ${m.number}: ${m.title}", 14f, UiKit.NAVY, true))
+            
+            val st = presenceMap[m.materialId].orEmpty()
+            val statusText = when {
+                st.equals("H", true) || st.equals("Hadir", true) -> "Hadir"
+                st.equals("I", true) || st.equals("Izin", true) -> "Izin"
+                st.equals("S", true) || st.equals("Sakit", true) -> "Sakit"
+                st.equals("A", true) || st.equals("Alpha", true) -> "Alpha"
+                else -> "Belum Presensi"
+            }
+            val statusColor = if (statusText == "Hadir") UiKit.SUCCESS else UiKit.MUTED
+            
+            col.addView(UiKit.tv(this, "Status: $statusText", 12.5f, statusColor, true), UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 4))
+            row.addView(col, UiKit.params(this, 0, UiKit.WRAP, weight = 1f))
+            card.addView(row)
+            container.addView(card, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, bottom = 8))
+        }
+        
+        val scroll = android.widget.ScrollView(this).apply {
+            addView(container)
+        }
+        builder.setView(scroll)
+        builder.setPositiveButton("Tutup", null)
+        builder.show()
     }
 
     private fun openMeeting(c: ClassInfo, m: Meeting) {
