@@ -152,7 +152,7 @@ class KuisPelajarMandiriActivity : AppCompatActivity() {
     private fun quizCard(q: Quiz, attempt: QuizAttempt?): View {
         val card = UiKit.card(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
+            gravity = Gravity.TOP
             setPadding(px(14), px(14), px(14), px(14))
             isClickable = true
             isFocusable = true
@@ -171,7 +171,7 @@ class KuisPelajarMandiriActivity : AppCompatActivity() {
         card.addView(UiKit.badge(this, R.drawable.ic_assignment_check, Color.WHITE, UiKit.PRIMARY, 48, 12, 24))
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         col.addView(UiKit.tv(this, q.title, 15f, UiKit.NAVY, true))
-        val subText = buildString {
+        val subTextRaw = buildString {
             append("${q.questions.size} soal  •  ${q.durationMin} menit")
             if (q.scheduleStart > 0 || q.scheduleEnd > 0) {
                 val sdf = SimpleDateFormat("dd MMM, HH:mm", Locale("id", "ID"))
@@ -179,6 +179,7 @@ class KuisPelajarMandiriActivity : AppCompatActivity() {
                 if (q.scheduleEnd > 0) append("  •  Selesai: ${sdf.format(java.util.Date(q.scheduleEnd))}")
             }
         }
+        val subText = subTextRaw.replace("  \u2022  Mulai", "\nMulai")
         col.addView(
             UiKit.tv(this, subText, 12f, UiKit.MUTED),
             UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 4)
@@ -189,7 +190,7 @@ class KuisPelajarMandiriActivity : AppCompatActivity() {
             attempt.isFinished -> "Sudah dikerjakan"
             else -> "Sedang dikerjakan"
         }
-        card.addView(ClassUi.chip(this, status))
+        card.addView(ClassUi.chip(this, status), UiKit.params(this, UiKit.WRAP, UiKit.WRAP, start = 8))
         return card
     }
 

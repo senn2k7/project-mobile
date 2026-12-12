@@ -566,7 +566,7 @@ class KelolaKelasActivity : AppCompatActivity() {
         LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            background = UiKit.rounded(this@KelolaKelasActivity, Color.WHITE, 14, UiKit.BORDER)
+            background = UiKit.rounded(this@KelolaKelasActivity, Color.WHITE, 12, UiKit.BORDER)
             isClickable = true
             isFocusable = true
             setOnClickListener { onClick() }

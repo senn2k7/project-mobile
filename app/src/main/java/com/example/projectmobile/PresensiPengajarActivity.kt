@@ -177,8 +177,8 @@ class PresensiPengajarActivity : AppCompatActivity() {
             val chip = UiKit.tv(this, "Pertemuan ${i + 1}", 13f, if (on) Color.WHITE else UiKit.MUTED, on).apply {
                 gravity = Gravity.CENTER
                 setPadding(px(16), 0, px(16), 0)
-                background = if (on) UiKit.rounded(this@PresensiPengajarActivity, UiKit.PRIMARY, 19)
-                else UiKit.rounded(this@PresensiPengajarActivity, Color.WHITE, 19, UiKit.BORDER)
+                background = if (on) UiKit.rounded(this@PresensiPengajarActivity, UiKit.PRIMARY, 18)
+                else UiKit.rounded(this@PresensiPengajarActivity, Color.WHITE, 18, UiKit.BORDER)
                 isClickable = true
                 isFocusable = true
                 setOnClickListener {
@@ -188,7 +188,7 @@ class PresensiPengajarActivity : AppCompatActivity() {
                     }
                 }
             }
-            chipRow.addView(chip, UiKit.params(this, UiKit.WRAP, px(38), end = 8))
+            chipRow.addView(chip, UiKit.params(this, UiKit.WRAP, px(36), end = 8))
         }
         chipScroll.addView(chipRow)
         content.addView(chipScroll, UiKit.params(this, UiKit.MATCH, UiKit.WRAP))
@@ -227,13 +227,13 @@ class PresensiPengajarActivity : AppCompatActivity() {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
                 background = UiKit.rounded(this@PresensiPengajarActivity, Color.WHITE, 12, UiKit.BORDER)
-                setPadding(px(4), px(6), px(4), px(6))
+                setPadding(px(4), px(10), px(4), px(10))
             }
             val num = UiKit.tv(this, "0", 18f, color, true)
             summaryNumbers[key] = num
             tile.addView(num)
             tile.addView(UiKit.tv(this, label, 11f, UiKit.MUTED))
-            sum.addView(tile, UiKit.params(this, 0, UiKit.WRAP, start = if (i == 0) 0 else 4, weight = 1f))
+            sum.addView(tile, UiKit.params(this, 0, UiKit.WRAP, start = if (i == 0) 0 else 8, weight = 1f))
         }
         refreshSummary(m.id)
         content.addView(sum, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 0))
@@ -250,7 +250,7 @@ class PresensiPengajarActivity : AppCompatActivity() {
         if (students.isNotEmpty()) {
             listHead.addView(
                 UiKit.tv(this, "Semua Hadir", 12f, UiKit.PRIMARY, true).apply {
-                    setPadding(px(4), px(0), px(0), px(0))
+                    setPadding(px(12), px(10), px(0), px(10))
                     isClickable = true
                     isFocusable = true
                     setOnClickListener {
@@ -289,7 +289,7 @@ class PresensiPengajarActivity : AppCompatActivity() {
             )
         } else {
             for (st in students) {
-                content.addView(studentCard(st, m), UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 4))
+                content.addView(studentCard(st, m), UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 8))
             }
             content.addView(
                 UiKit.tv(this, "Ketuk opsi absensi untuk menandai; ketuk lagi untuk membatalkan.", 11f, UiKit.MUTED),
@@ -330,7 +330,7 @@ class PresensiPengajarActivity : AppCompatActivity() {
             for ((key, b) in buttons) {
                 val on = key == current
                 b.setTextColor(if (on) Color.WHITE else UiKit.NAVY)
-                b.background = if (on) UiKit.rounded(this, statusColor(key), 8) else UiKit.rounded(this, Color.rgb(240, 244, 255), 8, UiKit.BORDER)
+                b.background = if (on) UiKit.rounded(this, statusColor(key), 10) else UiKit.rounded(this, Color.rgb(240, 244, 255), 10, UiKit.BORDER)
             }
         }
         for (key in listOf(AttendanceStore.HADIR, AttendanceStore.IZIN, AttendanceStore.SAKIT, AttendanceStore.ALPHA)) {
@@ -350,7 +350,7 @@ class PresensiPengajarActivity : AppCompatActivity() {
                 }
             }
             buttons[key] = b
-            row.addView(b, UiKit.params(this, 0, px(36), weight = 1f, start = if (row.childCount > 0) 4 else 0, end = 0))
+            row.addView(b, UiKit.params(this, 0, px(36), weight = 1f, start = if (row.childCount > 0) 6 else 0, end = 0))
         }
         refresh()
         card.addView(row, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 8))

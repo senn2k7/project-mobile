@@ -115,7 +115,7 @@ class PresensiPelajarActivity : AppCompatActivity() {
             UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 2)
         )
         head.addView(col, UiKit.params(this, 0, UiKit.WRAP, start = 12, weight = 1f))
-        content.addView(head, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 6, bottom = 14))
+        content.addView(head, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 8, bottom = 16))
 
         // Status kehadiran (presensi dicatat manual oleh pengajar)
         val statusText = if (attendStatus.isNotEmpty()) "Sudah Presensi" else "Belum Presensi"
@@ -142,12 +142,12 @@ class PresensiPelajarActivity : AppCompatActivity() {
                     "Presensi tercatat",
                     "${statusLabel(attendStatus)} • ${AttendanceStore.formatTime(markedAt)}"
                 ),
-                UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 14)
+                UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 16)
             )
         } else {
             content.addView(
                 infoCard("Presensi manual", "Pengajar mencatat kehadiran secara manual di kelas. Status ini diperbarui setelah pengajar selesai mencatat."),
-                UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 14)
+                UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 16)
             )
         }
         bottom = UiKit.outlineButton(this, "Muat Ulang") { render() }

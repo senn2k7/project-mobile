@@ -286,7 +286,7 @@ class HasilKuisMandiriActivity : AppCompatActivity() {
             val wrongPick = pickedByStudent && !isCorrect
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
+                gravity = Gravity.TOP
                 background = when {
                     isCorrect -> UiKit.rounded(this@HasilKuisMandiriActivity, UiKit.SUCCESS_SOFT, 10, UiKit.SUCCESS)
                     wrongPick -> UiKit.rounded(this@HasilKuisMandiriActivity, UiKit.DANGER_SOFT, 10, UiKit.DANGER)
@@ -294,7 +294,7 @@ class HasilKuisMandiriActivity : AppCompatActivity() {
                 }
                 setPadding(px(12), px(10), px(12), px(10))
             }
-            row.addView(UiKit.tv(this, "ABCD"[k].toString(), 13f, UiKit.MUTED, true), LinearLayout.LayoutParams(px(24), UiKit.WRAP))
+            row.addView(UiKit.tv(this, "ABCD"[k].toString(), 13f, UiKit.MUTED, true), UiKit.params(this, px(24), UiKit.WRAP, end = 8))
             row.addView(UiKit.tv(this, text, 13.5f, UiKit.NAVY), UiKit.params(this, 0, UiKit.WRAP, weight = 1f))
             if (isCorrect) {
                 row.addView(UiKit.tv(this, "Benar", 11.5f, UiKit.SUCCESS, true), UiKit.params(this, UiKit.WRAP, UiKit.WRAP, start = 8))

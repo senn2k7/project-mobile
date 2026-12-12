@@ -87,10 +87,13 @@ class HasilKuisPengajarActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
         }
-        col.addView(UiKit.tv(this, value, 22f, UiKit.NAVY, true))
         col.addView(
-            UiKit.tv(this, label, 12f, UiKit.MUTED),
-            UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 4)
+            UiKit.tv(this, value, 22f, UiKit.NAVY, true).apply { gravity = Gravity.CENTER },
+            UiKit.params(this, UiKit.MATCH, UiKit.WRAP)
+        )
+        col.addView(
+            UiKit.tv(this, label, 12f, UiKit.MUTED).apply { gravity = Gravity.CENTER },
+            UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 4)
         )
         return col
     }
@@ -133,7 +136,7 @@ class HasilKuisPengajarActivity : AppCompatActivity() {
             editIntent.putExtra(BuatKuisMandiriActivity.EXTRA_CODE, q.classCode)
             startActivity(editIntent)
         }
-        summary.addView(editBtn, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 8, bottom = 8))
+        summary.addView(editBtn, UiKit.params(this, UiKit.MATCH, px(48), top = 4, bottom = 12))
 
         val stats = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         stats.addView(statColumn("Mengerjakan", "$inProgress"), UiKit.params(this, 0, UiKit.WRAP, weight = 1f))

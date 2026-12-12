@@ -230,7 +230,8 @@ class MulaiKuisMandiriActivity : AppCompatActivity() {
                 isClickable = true
                 isFocusable = true
                 setOnClickListener { confirmExit() }
-            }
+            },
+            LinearLayout.LayoutParams(px(32), px(32))
         )
         top.addView(
             UiKit.tv(this, "Soal ${index + 1} dari $total", 15f, UiKit.PRIMARY, true),
@@ -323,7 +324,7 @@ class MulaiKuisMandiriActivity : AppCompatActivity() {
     private fun optionCard(i: Int, text: String, selected: Boolean, qi: Int, orig: Int): View {
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
+            gravity = Gravity.TOP
             background = if (selected) UiKit.rounded(this@MulaiKuisMandiriActivity, UiKit.SOFT, 14, UiKit.PRIMARY)
             else UiKit.rounded(this@MulaiKuisMandiriActivity, Color.WHITE, 14, UiKit.BORDER)
             setPadding(px(14), px(14), px(14), px(14))
@@ -342,7 +343,7 @@ class MulaiKuisMandiriActivity : AppCompatActivity() {
         card.addView(letter, LinearLayout.LayoutParams(px(36), px(36)))
         card.addView(
             UiKit.tv(this, text, 15f, UiKit.NAVY),
-            UiKit.params(this, 0, UiKit.WRAP, start = 12, weight = 1f)
+            UiKit.params(this, 0, UiKit.WRAP, start = 12, top = 8, weight = 1f)
         )
         return card
     }

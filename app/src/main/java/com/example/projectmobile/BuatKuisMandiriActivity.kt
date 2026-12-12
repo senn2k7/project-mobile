@@ -324,11 +324,11 @@ class BuatKuisMandiriActivity : AppCompatActivity() {
         val rowButtons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         rowButtons.addView(
             UiKit.outlineButton(this, "+ Pilihan Ganda") { addBlock(QuizStore.TYPE_PG) },
-            UiKit.params(this, 0, px(50), weight = 1f)
+            UiKit.params(this, 0, px(52), weight = 1f)
         )
         rowButtons.addView(
             UiKit.outlineButton(this, "+ Isian Singkat") { addBlock(QuizStore.TYPE_ISIAN) },
-            UiKit.params(this, 0, px(50), start = 10, weight = 1f)
+            UiKit.params(this, 0, px(52), start = 10, weight = 1f)
         )
         settings.addView(rowButtons, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 16))
         content.addView(settings, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 14))
@@ -384,7 +384,7 @@ class BuatKuisMandiriActivity : AppCompatActivity() {
             for (i in 0 until 4) {
                 val row = LinearLayout(this).apply {
                     orientation = LinearLayout.HORIZONTAL
-                    gravity = Gravity.CENTER_VERTICAL
+                    gravity = Gravity.TOP
                 }
                 val letter = UiKit.tv(this, "ABCD"[i].toString(), 14f, UiKit.MUTED, true).apply {
                     gravity = Gravity.CENTER
@@ -412,7 +412,7 @@ class BuatKuisMandiriActivity : AppCompatActivity() {
         if (type != QuizStore.TYPE_ISIAN) refreshLetters(block)
 
         val remove = UiKit.tv(this, "Hapus soal", 12f, UiKit.DANGER, true).apply {
-            setPadding(0, px(8), px(4), px(4))
+            setPadding(0, px(10), px(12), px(10))
             isClickable = true
             isFocusable = true
             setOnClickListener {

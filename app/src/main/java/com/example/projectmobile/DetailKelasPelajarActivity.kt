@@ -498,7 +498,7 @@ class DetailKelasPelajarActivity : AppCompatActivity() {
         for (m in meetingList) {
             content.addView(
                 meetingCardMandiri(c, m, meetingList),
-                UiKit.params(this, UiKit.MATCH, UiKit.WRAP, bottom = 10)
+                UiKit.params(this, UiKit.MATCH, UiKit.WRAP, bottom = 12)
             )
         }
 

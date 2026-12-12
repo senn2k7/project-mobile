@@ -211,16 +211,25 @@ class DetailKuisMandiriActivity : AppCompatActivity() {
             if (isianCount > 0) "$isianCount isian singkat" else null
         ).joinToString(" dan ")
         val instructions = mutableListOf(
-            "1. Kuis terdiri dari ${q.questions.size} soal ($kinds).",
-            "2. Pilih atau ketik jawaban yang paling tepat, lalu tekan Selanjutnya.",
-            "3. Kuis otomatis dikirim saat waktu habis atau setelah kamu menekan Selesai."
+            "Kuis terdiri dari ${q.questions.size} soal ($kinds).",
+            "Pilih atau ketik jawaban yang paling tepat, lalu tekan Selanjutnya.",
+            "Kuis otomatis dikirim saat waktu habis atau setelah kamu menekan Selesai."
         )
-        if (q.shuffle) instructions.add("4. Urutan soal dan pilihan jawaban diacak.")
-        instructions.forEach { line ->
-            ins.addView(
-                UiKit.tv(this, line, 13.5f, UiKit.MUTED),
-                UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 8)
+        if (q.shuffle) instructions.add("Urutan soal dan pilihan jawaban diacak.")
+        instructions.forEachIndexed { i, line ->
+            val itemRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.TOP
+            }
+            itemRow.addView(
+                UiKit.tv(this, "${i + 1}.", 13.5f, UiKit.MUTED),
+                LinearLayout.LayoutParams(px(22), UiKit.WRAP)
             )
+            itemRow.addView(
+                UiKit.tv(this, line, 13.5f, UiKit.MUTED),
+                UiKit.params(this, 0, UiKit.WRAP, weight = 1f)
+            )
+            ins.addView(itemRow, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 8))
         }
         content.addView(ins, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 14))
 
@@ -415,7 +424,7 @@ class DetailKuisMandiriActivity : AppCompatActivity() {
     private fun infoRow(label: String, value: String): LinearLayout {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
+            gravity = Gravity.TOP
         }
         row.addView(UiKit.tv(this, label, 12.5f, UiKit.MUTED), LinearLayout.LayoutParams(px(64), UiKit.WRAP))
         row.addView(UiKit.tv(this, value, 13f, UiKit.NAVY, true), UiKit.params(this, 0, UiKit.WRAP, weight = 1f))

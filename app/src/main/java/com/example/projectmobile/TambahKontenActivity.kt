@@ -265,15 +265,18 @@ class TambahKontenActivity : AppCompatActivity() {
 
         card.addView(UiKit.fieldLabel(this, if (isTask) "Judul Tugas" else "Judul Materi", true))
         etTitle = UiKit.input(
-        			this, if (isTask) "Contoh: Membuat UI Login Android" else "Contoh: Pengenalan Android Studio", editing?.title ?: editingMaterial?.title ?: "",
-        			InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES, R.drawable.ic_description
-        		)
-        		card.addView(etTitle)
+            this,
+            if (isTask) "Contoh: Membuat UI Login Android" else "Contoh: Pengenalan Android Studio",
+            editing?.title ?: editingMaterial?.title ?: "",
+            InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES,
+            R.drawable.ic_description
+        )
+        card.addView(etTitle)
 
         card.addView(UiKit.fieldLabel(this, if (isTask) "Instruksi Tugas" else "Deskripsi Materi"))
-        		etBody = EditText(this).apply {
-        			hint = if (isTask) "Tuliskan instruksi pengerjaan (satu langkah per baris)" else "Tuliskan ringkasan materi"
-        			setText(editing?.instructions ?: editingMaterial?.description ?: "")
+        etBody = EditText(this).apply {
+            hint = if (isTask) "Tuliskan instruksi pengerjaan (satu langkah per baris)" else "Tuliskan ringkasan materi"
+            setText(editing?.instructions ?: editingMaterial?.description ?: "")
             textSize = 15f
             setTextColor(UiKit.NAVY)
             setHintTextColor(Color.parseColor("#9AABC4"))
