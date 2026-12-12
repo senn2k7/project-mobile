@@ -136,7 +136,8 @@ object MateriStorageApi {
         meeting: Int,
         title: String,
         description: String,
-        upload: UploadResult
+        upload: UploadResult,
+        jadwalKelas: Long = 0L
     ): SaveResult {
         val conn = connection(token)
         conn.setRequestProperty("Content-Type", "application/json; charset=utf-8")
@@ -151,6 +152,7 @@ object MateriStorageApi {
             put("filePath", upload.filePath)
             put("mimeType", upload.mimeType)
             put("fileSize", upload.fileSize)
+            put("jadwalKelas", jadwalKelas)
         }
 
         try {

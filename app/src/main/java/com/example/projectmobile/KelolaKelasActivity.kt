@@ -420,17 +420,11 @@ class KelolaKelasActivity : AppCompatActivity() {
         }
         content.addView(tabs, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 16))
 
-        // ---------------- Presensi: manual dan QR code ----------------
-        val presensiRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        presensiRow.addView(
-            presensiButton(R.drawable.ic_people, "Presensi Manual") { openPresensi(c, PresensiPengajarActivity.MODE_MANUAL) },
-            UiKit.params(this, 0, px(46), weight = 1f)
+        // ---------------- Presensi manual ----------------
+        content.addView(
+            presensiButton(R.drawable.ic_people, "Presensi Manual") { openPresensi(c) },
+            UiKit.params(this, UiKit.MATCH, px(54), top = 12)
         )
-        presensiRow.addView(
-            presensiButton(R.drawable.ic_qr_code, "Presensi QR Code") { openPresensi(c, PresensiPengajarActivity.MODE_QR) },
-            UiKit.params(this, 0, px(46), start = 10, weight = 1f)
-        )
-        content.addView(presensiRow, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 12))
 
         // Judul daftar + jumlah
         val listHeader = LinearLayout(this).apply {
@@ -550,17 +544,17 @@ class KelolaKelasActivity : AppCompatActivity() {
             isFocusable = true
             setOnClickListener { onClick() }
             addView(
-                UiKit.icon(this@KelolaKelasActivity, iconRes, 18, UiKit.PRIMARY),
-                LinearLayout.LayoutParams(px(18), px(18))
+                UiKit.icon(this@KelolaKelasActivity, iconRes, 22, UiKit.PRIMARY),
+                LinearLayout.LayoutParams(px(22), px(22))
             )
             addView(
-                UiKit.tv(this@KelolaKelasActivity, label, 13f, UiKit.PRIMARY, true),
-                UiKit.params(this@KelolaKelasActivity, UiKit.WRAP, UiKit.WRAP, start = 8)
+                UiKit.tv(this@KelolaKelasActivity, label, 15f, UiKit.PRIMARY, true),
+                UiKit.params(this@KelolaKelasActivity, UiKit.WRAP, UiKit.WRAP, start = 10)
             )
         }
 
     /** Membuka presensi untuk pertemuan terbaru; pertemuan lain dipilih di layar presensi. */
-    private fun openPresensi(c: TeacherClass, presensiMode: String) {
+    private fun openPresensi(c: TeacherClass) {
         val latest = TeacherClassStore.materials(this, c.code).lastOrNull()
         if (latest == null) {
             UiKit.toast(this, "Tambahkan materi (pertemuan) dulu sebelum presensi")
@@ -569,7 +563,6 @@ class KelolaKelasActivity : AppCompatActivity() {
         val next = UiKit.withProfile(Intent(this, PresensiPengajarActivity::class.java), role, mode)
         next.putExtra(PresensiPengajarActivity.EXTRA_CLASS_CODE, c.code)
         next.putExtra(PresensiPengajarActivity.EXTRA_MATERIAL_ID, latest.id)
-        next.putExtra(PresensiPengajarActivity.EXTRA_MODE_PRESENSI, presensiMode)
         startActivity(next)
     }
 
@@ -633,7 +626,50 @@ class KelolaKelasActivity : AppCompatActivity() {
         col.addView(UiKit.tv(this, "Pertemuan $number", 12f, UiKit.MUTED))
         col.addView(UiKit.tv(this, m.title, 15f, UiKit.NAVY, true), UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 2))
         head.addView(col, UiKit.params(this, 0, UiKit.WRAP, start = 12, weight = 1f))
-        head.addView(moreMenu("materi", m.title) { TeacherClassStore.deleteMaterial(this, m.id) })
+        head.addView(ImageView(this).apply {
+            setImageResource(R.drawable.ic_more_vert)
+            setColorFilter(UiKit.MUTED)
+            setPadding(px(8), px(8), px(8), px(8))
+            contentDescription = "Menu materi"
+            isClickable = true
+            isFocusable = true
+            setOnClickListener {
+                ClassActionSheet.show(
+                    this@KelolaKelasActivity,
+                    m.title,
+                    listOf(
+                        ClassActionSheet.Row(
+                            R.drawable.ic_pencil,
+                            "Edit Pertemuan"
+                        ) {
+                            val next =
+                                UiKit.withProfile(
+                                    Intent(this@KelolaKelasActivity, TambahKontenActivity::class.java),
+                                    role,
+                                    mode
+                                )
+                            next.putExtra(TambahKontenActivity.EXTRA_CODE, code)
+                            next.putExtra(
+                                TambahKontenActivity.EXTRA_TYPE,
+                                TambahKontenActivity.TYPE_MATERI
+                            )
+                            next.putExtra(TambahKontenActivity.EXTRA_MATERIAL_ID, m.id)
+                            startActivity(next)
+                        },
+                        ClassActionSheet.Row(
+                            R.drawable.ic_delete,
+                            "Hapus Pertemuan",
+                            danger = true
+                        ) {
+                            confirmDelete("materi", m.title, true) {
+                                TeacherClassStore.deleteMaterial(this@KelolaKelasActivity, m.id)
+                            }
+                        }
+                    )
+                )
+            }
+            layoutParams = LinearLayout.LayoutParams(px(36), px(36))
+        })
         card.addView(head)
         if (m.description.isNotBlank()) {
             card.addView(
@@ -649,13 +685,9 @@ class KelolaKelasActivity : AppCompatActivity() {
             UiKit.tv(this, "$file  •  ${TeacherClassStore.formatDate(m.createdAt)}", 11.5f, UiKit.MUTED),
             UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 8)
         )
-        val session = AttendanceStore.session(this, code, m.id)
-        val presensiLabel = when {
-            session == null -> "Presensi: Belum dibuka"
-            AttendanceStore.isActive(session) -> "Presensi: Dibuka"
-            session.open -> "Presensi: Kedaluwarsa"
-            else -> "Presensi: Ditutup"
-        }
+        val counts = AttendanceStore.manualCounts(this, code, m.id)
+        val total = counts.values.sum()
+        val presensiLabel = if (total > 0) "Presensi manual • $total tercatat" else "Presensi: Belum dicatat" 
         card.addView(
             pill(presensiLabel) {
                 val next = UiKit.withProfile(Intent(this, PresensiPengajarActivity::class.java), role, mode)

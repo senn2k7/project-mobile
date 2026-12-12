@@ -1,31 +1,34 @@
 package com.example.projectmobile
 
-import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
-import android.text.InputFilter
-import android.text.InputType
 import android.view.Gravity
 import android.view.View
-import android.widget.EditText
 import android.widget.LinearLayout
 import androidx.appcompat.app.AppCompatActivity
 
-/** Pelajar mengisi kode presensi untuk satu pertemuan. */
+/** Pelajar melihat status presensi manual untuk satu pertemuan. */
 class PresensiPelajarActivity : AppCompatActivity() {
 
-    private lateinit var role: String
-    private lateinit var mode: String
     private var classCode = ""
     private var number = 0
-    private var etCode: EditText? = null
+
+    private var presence: String? = null
+    private var presenceAt = 0L
+    private var presenceLoaded = false
+    private var backgrounded = false
+    private var currentNumber = 0
+    private var currentMaterialId = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        role = PilihPeranActivity.ROLE_PELAJAR
-        mode = ModePembelajaranActivity.MODE_MANDIRI
         classCode = intent.getStringExtra(EXTRA_CODE) ?: ""
         number = intent.getIntExtra(EXTRA_NUMBER, 0)
+    }
+
+    override fun onPause() {
+        backgrounded = true
+        super.onPause()
     }
 
     override fun onResume() {
@@ -39,15 +42,40 @@ class PresensiPelajarActivity : AppCompatActivity() {
             finish()
             return
         }
+        if (presenceLoaded && !backgrounded) {
+            setContentView(build(info))
+            return
+        }
+        presenceLoaded = false
+        backgrounded = false
         setContentView(build(info))
+        val materialId = currentMaterialId
+        if (materialId.isBlank()) return
+        val uid = FirebaseAuthManager.currentUser?.uid
+        if (uid.isNullOrBlank()) return
+        FirebaseManager.loadManualPresence(
+            classCode,
+            materialId,
+            onSuccess = { e ->
+                presence = e?.status
+                presenceAt = e?.markedAt ?: 0L
+                presenceLoaded = true
+                render()
+            },
+            onFailure = {
+                presence = null
+                presenceAt = 0L
+                presenceLoaded = true
+                render()
+            }
+        )
     }
 
-    /** Pertemuan yang dipilih, atau bila tidak ditentukan: pertemuan yang presensinya sedang dibuka. */
+    /** Pertemuan yang dipilih, atau bila tidak ditentukan: pertemuan terakhir. */
     private fun resolve(materials: List<TeacherMaterial>): Pair<Int, TeacherMaterial>? {
         if (materials.isEmpty()) return null
         if (number in 1..materials.size) return Pair(number, materials[number - 1])
-        val openIdx = materials.indexOfFirst { AttendanceStore.session(this, classCode, it.id)?.open == true }
-        val idx = if (openIdx >= 0) openIdx else materials.size - 1
+        val idx = materials.size - 1
         return Pair(idx + 1, materials[idx])
     }
 
@@ -63,9 +91,16 @@ class PresensiPelajarActivity : AppCompatActivity() {
             return root
         }
         val (num, material) = picked
-        val session = AttendanceStore.session(this, classCode, material.id)
+        currentNumber = num
+        currentMaterialId = material.id
         val record = AttendanceStore.record(this, classCode, material.id)
-        val isOpen = session?.open == true
+        val serverStatus = presence.orEmpty()
+        val attendStatus = when {
+            serverStatus.isNotEmpty() -> serverStatus
+            record != null -> AttendanceStore.HADIR
+            else -> ""
+        }
+        val markedAt = if (serverStatus.isNotEmpty()) presenceAt else record?.at ?: 0L
 
         // Kelas & pertemuan
         val head = LinearLayout(this).apply {
@@ -82,18 +117,9 @@ class PresensiPelajarActivity : AppCompatActivity() {
         head.addView(col, UiKit.params(this, 0, UiKit.WRAP, start = 12, weight = 1f))
         content.addView(head, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 6, bottom = 14))
 
-        // Status kehadiran
-        val orange = Color.parseColor("#FFA62B")
-        val statusText = when {
-            record != null -> "Sudah Presensi"
-            isOpen -> "Belum Presensi"
-            else -> "Presensi Belum Dibuka"
-        }
-        val statusColor = when {
-            record != null -> UiKit.SUCCESS
-            isOpen -> orange
-            else -> UiKit.MUTED
-        }
+        // Status kehadiran (presensi dicatat manual oleh pengajar)
+        val statusText = if (attendStatus.isNotEmpty()) "Sudah Presensi" else "Belum Presensi"
+        val statusColor = if (attendStatus.isNotEmpty()) UiKit.SUCCESS else UiKit.MUTED
         val status = UiKit.card(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -110,35 +136,21 @@ class PresensiPelajarActivity : AppCompatActivity() {
         content.addView(status)
 
         val bottom: View
-        if (record != null) {
+        if (attendStatus.isNotEmpty()) {
             content.addView(
-                infoCard("Presensi tercatat", "Kamu hadir pada pukul ${AttendanceStore.formatTime(record.at)}."),
+                infoCard(
+                    "Presensi tercatat",
+                    "${statusLabel(attendStatus)} • ${AttendanceStore.formatTime(markedAt)}"
+                ),
                 UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 14)
             )
-            bottom = UiKit.outlineButton(this, "Lihat Bukti Presensi") { openBerhasil(material.id, num) }
-        } else if (isOpen) {
-            val card = UiKit.card(this).apply { setPadding(px(16), px(4), px(16), px(16)) }
-            card.addView(UiKit.fieldLabel(this, "Kode Presensi"))
-            val et = UiKit.input(
-                this, "Masukkan ${AttendanceStore.CODE_LENGTH} karakter kode", "",
-                InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS, R.drawable.ic_lock
-            )
-            et.filters = arrayOf(InputFilter.LengthFilter(AttendanceStore.CODE_LENGTH), InputFilter.AllCaps())
-            etCode = et
-            card.addView(et)
-            card.addView(
-                UiKit.tv(this, "Kode diberikan oleh pengajar di kelas.", 12f, UiKit.MUTED),
-                UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 10)
-            )
-            content.addView(card, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 14))
-            bottom = UiKit.primaryButton(this, "Kirim Presensi") { submit(material.id, num) }
         } else {
             content.addView(
-                infoCard("Presensi belum dibuka", "Tunggu pengajar membuka presensi, lalu muat ulang halaman ini."),
+                infoCard("Presensi manual", "Pengajar mencatat kehadiran secara manual di kelas. Status ini diperbarui setelah pengajar selesai mencatat."),
                 UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 14)
             )
-            bottom = UiKit.outlineButton(this, "Muat Ulang") { render() }
         }
+        bottom = UiKit.outlineButton(this, "Muat Ulang") { render() }
 
         root.addView(scroll, UiKit.scrollParams())
         root.addView(UiKit.bottomBar(this, bottom))
@@ -155,30 +167,11 @@ class PresensiPelajarActivity : AppCompatActivity() {
         return card
     }
 
-    private fun submit(materialId: String, num: Int) {
-        val input = etCode?.text?.toString()?.trim() ?: ""
-        if (input.length != AttendanceStore.CODE_LENGTH) {
-            etCode?.error = "Kode terdiri dari ${AttendanceStore.CODE_LENGTH} karakter"
-            etCode?.requestFocus()
-            return
-        }
-        val error = AttendanceStore.submit(this, classCode, materialId, input)
-        if (error != null) {
-            etCode?.error = error
-            etCode?.requestFocus()
-            render()
-            return
-        }
-        openBerhasil(materialId, num)
-        finish()
-    }
-
-    private fun openBerhasil(materialId: String, num: Int) {
-        val next = UiKit.withProfile(Intent(this, PresensiBerhasilActivity::class.java), role, mode)
-        next.putExtra(PresensiBerhasilActivity.EXTRA_CODE, classCode)
-        next.putExtra(PresensiBerhasilActivity.EXTRA_MATERIAL_ID, materialId)
-        next.putExtra(PresensiBerhasilActivity.EXTRA_NUMBER, num)
-        startActivity(next)
+    private fun statusLabel(status: String): String = when (status) {
+        AttendanceStore.HADIR -> "Hadir"
+        AttendanceStore.IZIN -> "Izin"
+        AttendanceStore.SAKIT -> "Sakit"
+        else -> "Alpha"
     }
 
     companion object {

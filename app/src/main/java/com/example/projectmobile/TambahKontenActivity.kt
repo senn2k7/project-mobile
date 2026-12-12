@@ -35,12 +35,15 @@ class TambahKontenActivity : AppCompatActivity() {
     private var tvFile: TextView? = null
     private var tvDate: TextView? = null
     private var tvTime: TextView? = null
+    private var tvJadwal: TextView? = null // Field jadwal
     private var fileName = ""
     private var selectedUri: Uri? = null
     private var selectedFileSize = 0L
     private var selectedMimeType = ""
     private var isUploading = false
     private var deadline = 0L
+    private var materialJadwal = 0L
+    private var editingMaterial: TeacherMaterial? = null
     private var meeting = 0
 
     private val picker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -88,6 +91,18 @@ class TambahKontenActivity : AppCompatActivity() {
             }
             editing = found
             isTask = true
+        }
+        val materialId = intent.getStringExtra(EXTRA_MATERIAL_ID)
+        if (materialId != null && !isTask) {
+            val found = TeacherClassStore.materials(this, code).firstOrNull { it.id == materialId }
+            if (found == null) {
+                finish()
+                return
+            }
+            editingMaterial = found
+            meeting = found.meeting
+            fileName = found.fileName
+            materialJadwal = found.jadwalKelas
         }
         resetDeadline()
         val old = editing
@@ -148,6 +163,12 @@ class TambahKontenActivity : AppCompatActivity() {
 
     private fun formatTimeOnly(millis: Long): String =
         SimpleDateFormat("HH:mm", Locale("id", "ID")).format(Date(millis))
+
+    private fun formatJadwal(millis: Long): String {
+        if (millis <= 0L) return ""
+        val day = SimpleDateFormat("EEEE", Locale("id", "ID")).format(Date(millis))
+        return "$day, ${formatDateOnly(millis)}, ${formatTimeOnly(millis)}"
+    }
 
     private fun pickerBox(iconRes: Int, text: String, onClick: () -> Unit): Pair<LinearLayout, TextView> {
         val box = LinearLayout(this).apply {
@@ -214,6 +235,10 @@ class TambahKontenActivity : AppCompatActivity() {
                 UiKit.tv(this, "Nomor pertemuan mengikuti urutan materi di kelas.", 11.5f, UiKit.MUTED),
                 UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 6)
             )
+            card.addView(UiKit.fieldLabel(this, "Jadwal Pertemuan (opsional)"))
+            val (jadwalBox, jTv) = pickerBox(R.drawable.ic_calendar, "Pilih jadwal...") { pickJadwal() }
+            tvJadwal = jTv
+            card.addView(jadwalBox, LinearLayout.LayoutParams(UiKit.MATCH, px(52)))
         }
 
         card.addView(UiKit.fieldLabel(this, if (isTask) "Judul Tugas" else "Judul Materi", true))
@@ -331,6 +356,41 @@ class TambahKontenActivity : AppCompatActivity() {
         ).show()
     }
 
+    /** Pemilih jadwal pertemuan: tanggal (hari, tanggal, bulan, tahun) lalu jam. */
+    private fun pickJadwal() {
+        val cal = Calendar.getInstance().apply { timeInMillis = materialJadwal }
+        DatePickerDialog(
+            this,
+            { _, y, mo, d ->
+                val picked = Calendar.getInstance()
+                picked.timeInMillis = materialJadwal
+                picked.set(y, mo, d, 0, 0, 0)
+                picked.set(Calendar.MILLISECOND, 0)
+                materialJadwal = picked.timeInMillis
+                pickJadwalTime()
+            },
+            cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH)
+        ).show()
+    }
+
+    private fun pickJadwalTime() {
+        val cal = Calendar.getInstance().apply { timeInMillis = materialJadwal }
+        TimePickerDialog(
+            this,
+            { _, h, min ->
+                val picked = Calendar.getInstance()
+                picked.timeInMillis = materialJadwal
+                picked.set(Calendar.HOUR_OF_DAY, h)
+                picked.set(Calendar.MINUTE, min)
+                picked.set(Calendar.SECOND, 0)
+                picked.set(Calendar.MILLISECOND, 0)
+                materialJadwal = picked.timeInMillis
+                tvJadwal?.text = formatJadwal(materialJadwal)
+            },
+            cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE), true
+        ).show()
+    }
+
     private fun submit() {
         etTitle.error = null
         val title = etTitle.text.toString().trim()
@@ -418,6 +478,7 @@ class TambahKontenActivity : AppCompatActivity() {
         val size = selectedFileSize
         val mimeType = selectedMimeType
         val name = fileName
+        val jadwal = materialJadwal
 
         isUploading = true
         UiKit.toast(this, "Menyimpan materi...")
@@ -438,27 +499,56 @@ class TambahKontenActivity : AppCompatActivity() {
                         } else {
                             MateriStorageApi.UploadResult("", "", "", 0)
                         }
-                        val saved = MateriStorageApi.saveMaterial(
-                            token,
-                            code,
-                            number,
-                            title,
-                            description,
-                            uploaded
-                        )
-                        runOnUiThread {
-                            TeacherClassStore.addMaterial(
-                                this,
+                        val saved = if (editingMaterial != null) {
+                            MateriStorageApi.saveMaterial(
+                                token,
                                 code,
+                                number,
                                 title,
                                 description,
-                                uploaded.fileName,
-                                meeting = number,
-                                filePath = uploaded.filePath,
-                                mimeType = uploaded.mimeType,
-                                fileSize = uploaded.fileSize,
-                                id = saved.materialId
+                                uploaded,
+                                jadwal
                             )
+                        } else {
+                             MateriStorageApi.saveMaterial(
+                                token,
+                                code,
+                                number,
+                                title,
+                                description,
+                                uploaded,
+                                jadwal
+                            )
+                        }
+                        runOnUiThread {
+                            if (editingMaterial != null) {
+                                TeacherClassStore.updateMaterial(
+                                    this,
+                                    editingMaterial!!.copy(
+                                        title = title,
+                                        description = description,
+                                        fileName = uploaded.fileName.ifBlank { editingMaterial!!.fileName },
+                                        filePath = uploaded.filePath.ifBlank { editingMaterial!!.filePath },
+                                        mimeType = uploaded.mimeType.ifBlank { editingMaterial!!.mimeType },
+                                        fileSize = if(uploaded.fileSize > 0) uploaded.fileSize else editingMaterial!!.fileSize,
+                                        jadwalKelas = jadwal
+                                    )
+                                )
+                            } else {
+                                TeacherClassStore.addMaterial(
+                                    this,
+                                    code,
+                                    title,
+                                    description,
+                                    uploaded.fileName,
+                                    meeting = number,
+                                    filePath = uploaded.filePath,
+                                    mimeType = uploaded.mimeType,
+                                    fileSize = uploaded.fileSize,
+                                    id = saved.materialId,
+                                    jadwalKelas = jadwal
+                                )
+                            }
                             isUploading = false
                             showMaterialSuccess(cls, number, title)
                         }
@@ -538,5 +628,6 @@ class TambahKontenActivity : AppCompatActivity() {
         const val EXTRA_TASK_ID = "extra_tambah_konten_task_id"
         const val TYPE_MATERI = "materi"
         const val TYPE_TUGAS = "tugas"
+        const val EXTRA_MATERIAL_ID = "extra_tambah_konten_material_id"
     }
 }

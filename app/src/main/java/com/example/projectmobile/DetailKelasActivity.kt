@@ -257,23 +257,15 @@ class DetailKelasActivity : AppCompatActivity() {
 
         contentLayout.addView(tabsLayout, tabsParams)
 
-        // 4. Presensi Buttons Row
-        val presensiRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        val presensiParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-            topMargin = dp(12)
-        }
-
+        // 4. Presensi Manual (satu tombol, lebar penuh)
         val btnPresensiManual = TextView(this).apply {
             text = "Presensi Manual"
-            textSize = 13f
+            textSize = 15f
             setTextColor(Color.rgb(33, 96, 245))
             setTypeface(null, Typeface.BOLD)
             gravity = Gravity.CENTER
-            background = roundedBackground(Color.rgb(232, 242, 255), 12)
-            setPadding(dp(16), dp(12), dp(16), dp(12))
+            background = roundedBackground(Color.rgb(232, 242, 255), 14)
+            setPadding(dp(20), dp(16), dp(20), dp(16))
             isClickable = true
             isFocusable = true
             setOnClickListener {
@@ -281,23 +273,10 @@ class DetailKelasActivity : AppCompatActivity() {
                 startActivity(intent)
             }
         }
-        presensiRow.addView(btnPresensiManual, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-
-        val btnPresensiQr = TextView(this).apply {
-            text = "Presensi dengan QR Code"
-            textSize = 13f
-            setTextColor(Color.rgb(33, 96, 245))
-            setTypeface(null, Typeface.BOLD)
-            gravity = Gravity.CENTER
-            background = roundedBackground(Color.rgb(232, 242, 255), 12)
-            setPadding(dp(16), dp(12), dp(16), dp(12))
+        val presensiParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = dp(12)
         }
-        val qrParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-            marginStart = dp(8)
-        }
-        presensiRow.addView(btnPresensiQr, qrParams)
-
-        contentLayout.addView(presensiRow, presensiParams)
+        contentLayout.addView(btnPresensiManual, presensiParams)
 
         // 5. Section: Daftar Materi
         val materiHeader = createSectionHeader("Daftar Materi", showAction = false)

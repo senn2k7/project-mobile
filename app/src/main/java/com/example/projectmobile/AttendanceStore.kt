@@ -275,12 +275,18 @@ object AttendanceStore {
     }
 
     fun manualCounts(ctx: Context, classCode: String, materialId: String): Map<String, Int> {
-        val ids = readRoster(ctx).filter { it.classCode == classCode }.map { it.id }.toSet()
+        // Daftar pelajar kini id-nya UID dari database, jadi tidak difilter roster lokal.
         return readMarks(ctx)
-            .filter { it.classCode == classCode && it.materialId == materialId && it.studentId in ids }
+            .filter { it.classCode == classCode && it.materialId == materialId }
             .groupingBy { it.status }
             .eachCount()
     }
+
+    /** Semua tanda manual untuk pertemuan ini: studentId -> status (H/I/S/A). */
+    fun manualEntries(ctx: Context, classCode: String, materialId: String): List<Pair<String, String>> =
+        readMarks(ctx)
+            .filter { it.classCode == classCode && it.materialId == materialId }
+            .map { it.studentId to it.status }
 
     /** Menghapus daftar pelajar, tanda presensi, dan sesi sebuah kelas (dipakai saat kelas dihapus). */
     fun clearClass(ctx: Context, classCode: String) {

@@ -5,6 +5,8 @@ import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
+import com.google.firebase.firestore.SetOptions
+import com.google.firebase.firestore.WriteBatch
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -17,6 +19,50 @@ object FirebaseManager {
         FirebaseFirestore.getInstance()
     }
 
+
+    data class JoinedStudent(val uid: String, val name: String)
+
+    fun getJoinedStudents(
+        classCode: String,
+        onSuccess: (List<JoinedStudent>) -> Unit,
+        onFailure: (String) -> Unit
+    ) {
+        val normalizedCode = classCode.trim().uppercase()
+        if (normalizedCode.isBlank()) {
+            onFailure("Kode kelas tidak valid.")
+            return
+        }
+        db.collectionGroup("kelas_diikuti")
+            .whereEqualTo("classCode", normalizedCode)
+            .get()
+            .addOnSuccessListener { snap ->
+                val uids = snap.documents.mapNotNull { doc ->
+                    val uid = doc.getString("uid")
+                    if (!uid.isNullOrBlank()) uid else null
+                }.distinct()
+                if (uids.isEmpty()) {
+                    onSuccess(emptyList())
+                    return@addOnSuccessListener
+                }
+                val tasks = uids.map { uid ->
+                    db.collection("pelajar_mandiri").document(uid).get()
+                }
+                Tasks.whenAllSuccess<DocumentSnapshot>(tasks)
+                    .addOnSuccessListener { profiles ->
+                        val students = profiles.mapNotNull { prof ->
+                            val name = prof.getString("nama")?.trim().orEmpty()
+                            if (name.isBlank()) null else JoinedStudent(prof.id, name)
+                        }
+                        onSuccess(students)
+                    }
+                    .addOnFailureListener { error ->
+                        onFailure(error.message ?: "Gagal memuat daftar pelajar.")
+                    }
+            }
+            .addOnFailureListener { error ->
+                onFailure(error.message ?: "Gagal memuat keanggotaan kelas.")
+            }
+    }
 
     fun savePengajarMandiriProfile(
         uid: String,
@@ -1351,7 +1397,8 @@ object FirebaseManager {
                         meeting = meeting,
                         filePath = document.getString("filePath").orEmpty(),
                         mimeType = document.getString("mimeType").orEmpty(),
-                        fileSize = document.getLong("fileSize") ?: 0L
+                        fileSize = document.getLong("fileSize") ?: 0L,
+                        jadwalKelas = document.getLong("jadwalKelas") ?: 0L
                     )
                 }.sortedBy { it.meeting }
 
@@ -1408,7 +1455,8 @@ object FirebaseManager {
                         materialId = document.getString("id") ?: document.id,
                         filePath = document.getString("filePath").orEmpty(),
                         mimeType = document.getString("mimeType").orEmpty(),
-                        fileSize = document.getLong("fileSize") ?: 0L
+                        fileSize = document.getLong("fileSize") ?: 0L,
+                        jadwalKelas = document.getLong("jadwalKelas") ?: 0L
                     )
                 }.sortedBy { it.number }
 
@@ -1419,6 +1467,151 @@ object FirebaseManager {
             }
     }
 
+
+    /** Menyimpan presensi manual pengajar ke database: satu dokumen per pelajar. */
+    data class ManualPresence(val status: String, val markedAt: Long)
+
+    /**
+     * Menyimpan tanda manual per pelajar. Bila [knownStudentUids] diberikan (roster lengkap),
+     * dokumen pelajar yang tidak lagi ditandai dihapus supaya status lama tidak tersisa.
+     */
+    fun saveManualPresence(
+        classCode: String,
+        materialId: String,
+        entries: List<Pair<String, String>>,
+        knownStudentUids: List<String> = emptyList(),
+        onSuccess: () -> Unit,
+        onFailure: (String) -> Unit
+    ) {
+        val uid = FirebaseAuthManager.currentUser?.uid
+        if (uid.isNullOrBlank()) {
+            onFailure("Silakan login kembali.")
+            return
+        }
+        val code = classCode.trim().uppercase()
+        val filtered = entries.filter { it.second.isNotEmpty() && it.first.isNotBlank() }
+        if (filtered.isEmpty() && knownStudentUids.isEmpty()) {
+            onSuccess()
+            return
+        }
+        val presensi = db.collection("kelas_mandiri").document(code)
+            .collection("materi").document(materialId)
+            .collection("presensi")
+
+        fun commit(batch: WriteBatch) {
+            batch.commit()
+                .addOnSuccessListener { onSuccess() }
+                .addOnFailureListener { error ->
+                    onFailure(error.message ?: "Gagal menyimpan presensi ke server.")
+                }
+        }
+
+        val batch = db.batch()
+        filtered.forEach { (studentUid, status) ->
+            batch.set(
+                presensi.document(studentUid),
+                mapOf(
+                    "studentUid" to studentUid,
+                    "status" to status,
+                    "classCode" to code,
+                    "materialId" to materialId,
+                    "markedBy" to uid,
+                    "markedAt" to FieldValue.serverTimestamp()
+                ),
+                SetOptions.merge()
+            )
+        }
+        if (knownStudentUids.isNotEmpty()) {
+            val marked = filtered.map { it.first }.toSet()
+            presensi.get().addOnSuccessListener { existing ->
+                existing.documents.forEach { doc ->
+                    val uidDoc = doc.getString("studentUid") ?: doc.id
+                    if (uidDoc !in marked && uidDoc in knownStudentUids) batch.delete(doc.reference)
+                }
+                commit(batch)
+            }.addOnFailureListener { error ->
+                onFailure(error.message ?: "Gagal menyimpan presensi ke server.")
+            }
+        } else {
+            commit(batch)
+        }
+    }
+
+        /** Pelajar membaca status presensinya sendiri pada satu pertemuan. */
+        fun loadManualPresence(
+        classCode: String,
+        materialId: String,
+        onSuccess: (ManualPresence?) -> Unit,
+        onFailure: (String) -> Unit
+        ) {
+        val uid = FirebaseAuthManager.currentUser?.uid
+        if (uid.isNullOrBlank()) {
+        onFailure("Silakan login kembali.")
+        return
+        }
+        db.collection("kelas_mandiri").document(classCode.trim().uppercase())
+        .collection("materi").document(materialId)
+        .collection("presensi").document(uid)
+        .get()
+        .addOnSuccessListener { doc ->
+        if (doc != null && doc.exists()) {
+        val status = doc.getString("status").orEmpty()
+        val at = doc.getTimestamp("markedAt")?.toDate()?.time
+        ?: doc.getLong("markedAt") ?: 0L
+        onSuccess(ManualPresence(status, at))
+        } else {
+        onSuccess(null)
+        }
+        }
+        .addOnFailureListener { error ->
+        onFailure(error.message ?: "Gagal mengambil presensi dari server.")
+        }
+        }
+
+        /** Mengambil semua data presensi untuk satu pelajar di semua pertemuan kelas. */
+    fun loadAllPresence(
+        classCode: String,
+        studentUid: String,
+        onSuccess: (List<Map<String, Any>>) -> Unit,
+        onFailure: (String) -> Unit
+    ) {
+        db.collection("kelas_mandiri").document(classCode.trim().uppercase())
+            .collection("materi")
+            .get()
+            .addOnSuccessListener { materiSnap ->
+                val docs = materiSnap.documents
+                if (docs.isEmpty()) {
+                    onSuccess(emptyList())
+                    return@addOnSuccessListener
+                }
+                val results = mutableListOf<Map<String, Any>>()
+                var completed = 0
+                docs.forEach { mDoc ->
+                    db.collection("kelas_mandiri").document(classCode.trim().uppercase())
+                        .collection("materi").document(mDoc.id)
+                        .collection("presensi").document(studentUid)
+                        .get()
+                        .addOnSuccessListener { pDoc ->
+                            if (pDoc.exists() && pDoc.data != null) {
+                                val map = pDoc.data!!.toMutableMap()
+                                map["materialId"] = mDoc.id
+                                results.add(map)
+                            }
+                            completed++
+                            if (completed == docs.size) {
+                                onSuccess(results)
+                            }
+                        }
+                        .addOnFailureListener {
+                            completed++
+                            if (completed == docs.size) {
+                                onSuccess(results)
+                            }
+                        }
+                }
+            }
+            .addOnFailureListener { onFailure(it.message ?: "Gagal memuat presensi") }
+    }
 
     /** Menyimpan atau memperbarui tugas kelas mandiri milik pengajar. */
     fun saveTeacherTask(
@@ -1491,6 +1684,81 @@ object FirebaseManager {
                     }
                     .addOnFailureListener { error ->
                         onFailure(error.message ?: "Gagal memeriksa data tugas.")
+                    }
+            }
+            .addOnFailureListener { error ->
+                onFailure(error.message ?: "Gagal memeriksa kepemilikan kelas.")
+            }
+    }
+
+    /** Menyimpan atau memperbarui materi kelas mandiri milik pengajar. */
+    fun saveTeacherMaterial(
+        material: TeacherMaterial,
+        onSuccess: () -> Unit,
+        onFailure: (String) -> Unit
+    ) {
+        val uid = FirebaseAuthManager.currentUser?.uid
+        if (uid.isNullOrBlank()) {
+            onFailure("Silakan login kembali.")
+            return
+        }
+
+        val code = material.classCode.trim().uppercase()
+        if (code.isBlank() || material.id.isBlank() || material.title.isBlank()) {
+            onFailure("Data materi tidak lengkap.")
+            return
+        }
+
+        val classRef = db.collection("kelas_mandiri").document(code)
+        classRef.get()
+            .addOnSuccessListener { classSnapshot ->
+                if (!classSnapshot.exists()) {
+                    onFailure("Kelas tidak ditemukan.")
+                    return@addOnSuccessListener
+                }
+
+                if (classSnapshot.getString("ownerUid") != uid) {
+                    onFailure("Hanya pemilik kelas yang dapat mengelola materi.")
+                    return@addOnSuccessListener
+                }
+
+                val materialRef = classRef.collection("materi").document(material.id)
+
+                materialRef.get()
+                    .addOnSuccessListener { existingMaterial ->
+                        val data = hashMapOf<String, Any>(
+                            "id" to material.id,
+                            "classCode" to code,
+                            "title" to material.title.trim(),
+                            "description" to material.description,
+                            "fileName" to material.fileName,
+                            "filePath" to material.filePath,
+                            "mimeType" to material.mimeType,
+                            "fileSize" to material.fileSize,
+                            "meeting" to material.meeting,
+                            "jadwalKelas" to material.jadwalKelas,
+                            "ownerUid" to uid
+                        )
+
+                        if (existingMaterial.exists()) {
+                            val originalCreatedAt = existingMaterial.get("createdAt")
+                            if (originalCreatedAt == null) {
+                                onFailure("Data waktu pembuatan materi tidak ditemukan.")
+                                return@addOnSuccessListener
+                            }
+                            data["createdAt"] = originalCreatedAt
+                        } else {
+                            data["createdAt"] = FieldValue.serverTimestamp()
+                        }
+
+                        materialRef.set(data)
+                            .addOnSuccessListener { onSuccess() }
+                            .addOnFailureListener { error ->
+                                onFailure(error.message ?: "Gagal menyimpan materi ke server.")
+                            }
+                    }
+                    .addOnFailureListener { error ->
+                        onFailure(error.message ?: "Gagal memeriksa data materi.")
                     }
             }
             .addOnFailureListener { error ->

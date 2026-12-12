@@ -12,7 +12,7 @@ data class AgendaItem(
     val number: Int
 )
 
-/** Agenda mendatang pelajar mandiri: presensi yang dibuka, tugas belum dikumpulkan, kuis belum dikerjakan. */
+/** Agenda mendatang pelajar mandiri: tugas belum dikumpulkan, kuis belum dikerjakan. */
 object AgendaStore {
 
     const val KIND_PRESENSI = "presensi"
@@ -23,21 +23,6 @@ object AgendaStore {
         val now = System.currentTimeMillis()
         val joined = ClassStore.joined(ctx)
         val out = mutableListOf<AgendaItem>()
-
-        // Presensi yang sedang dibuka dan belum diisi
-        for (c in joined) {
-            TeacherClassStore.materials(ctx, c.code).forEachIndexed { i, m ->
-                val s = AttendanceStore.session(ctx, c.code, m.id)
-                if (s != null && s.open && AttendanceStore.record(ctx, c.code, m.id) == null) {
-                    out.add(
-                        AgendaItem(
-                            KIND_PRESENSI, "Presensi: ${m.title}", c.name,
-                            "Dibuka ${AttendanceStore.formatTime(s.openedAt)}", c.code, m.id, i + 1
-                        )
-                    )
-                }
-            }
-        }
 
         // Tugas yang belum dikumpulkan dan belum lewat tenggat
         TaskStore.tasks(ctx)

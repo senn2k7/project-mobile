@@ -163,11 +163,9 @@ object LocalAiEngine : AiEngine {
         val material = if (code != null && c.number > 0) TeacherClassStore.materials(ctx, code).getOrNull(c.number - 1) else null
         if (code == null || material == null) return "Pilih pertemuan pada Konteks Belajar, lalu tanyakan lagi untuk melihat status presensinya."
         val record = AttendanceStore.record(ctx, code, material.id)
-        val session = AttendanceStore.session(ctx, code, material.id)
         return when {
             record != null -> "Kamu sudah presensi untuk pertemuan ${c.number} pukul ${AttendanceStore.formatTime(record.at)}."
-            session?.open == true -> "Presensi pertemuan ${c.number} sedang dibuka. Isi kodenya lewat tab Presensi pada materi."
-            else -> "Presensi pertemuan ${c.number} belum dibuka pengajar."
+            else -> "Presensi pertemuan ${c.number} dicatat manual oleh pengajar. Lihat statusnya di tab Presensi pada materi."
         }
     }
 
