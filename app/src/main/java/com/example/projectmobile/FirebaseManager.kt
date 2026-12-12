@@ -1455,8 +1455,7 @@ object FirebaseManager {
                         materialId = document.getString("id") ?: document.id,
                         filePath = document.getString("filePath").orEmpty(),
                         mimeType = document.getString("mimeType").orEmpty(),
-                        fileSize = document.getLong("fileSize") ?: 0L,
-                        jadwalKelas = document.getLong("jadwalKelas") ?: 0L
+                        fileSize = document.getLong("fileSize") ?: 0L
                     )
                 }.sortedBy { it.number }
 
