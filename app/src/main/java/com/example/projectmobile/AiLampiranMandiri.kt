@@ -64,11 +64,6 @@ class AiLampiranMandiri(
         launchSafely { pickMedia.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
     }
 
-    fun pickVideo() {
-        pendingKind = "video"
-        launchSafely { pickMedia.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)) }
-    }
-
     fun pickDocument() {
         pendingKind = "dokumen"
         val types = arrayOf(
@@ -156,9 +151,14 @@ class AiLampiranMandiri(
     /** Kartu menu lampiran (awalnya GONE). [onChoose] dipanggil saat satu pilihan diketuk, sebelum aksinya dijalankan. */
     fun buildPopover(onChoose: () -> Unit): LinearLayout {
         val ctx = activity
+        val white = ContextCompat.getColor(ctx, R.color.inst_white)
+        val border = ContextCompat.getColor(ctx, R.color.inst_border)
+        val disabled = ContextCompat.getColor(ctx, R.color.inst_disabled)
+        val muted = ContextCompat.getColor(ctx, R.color.inst_muted)
+        val navy = ContextCompat.getColor(ctx, R.color.inst_navy)
         val card = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
-            background = UiKit.rounded(ctx, Color.WHITE, 16, Color.parseColor("#E2E8F0"))
+            background = UiKit.rounded(ctx, white, 16, border)
             elevation = ctx.px(4).toFloat()
             setPadding(ctx.px(16), ctx.px(16), ctx.px(16), ctx.px(8))
             visibility = View.GONE
@@ -168,13 +168,12 @@ class AiLampiranMandiri(
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        row.addView(option("Foto", R.drawable.ic_image, "#2563EB", "#EFF6FF") { onChoose(); pickPhoto() }, UiKit.params(ctx, 0, UiKit.WRAP, weight = 1f))
-        row.addView(option("Video", R.drawable.ic_video, "#9333EA", "#F3E8FF") { onChoose(); pickVideo() }, UiKit.params(ctx, 0, UiKit.WRAP, weight = 1f))
-        row.addView(option("Dokumen", R.drawable.ic_description, "#16A34A", "#DCFCE7") { onChoose(); pickDocument() }, UiKit.params(ctx, 0, UiKit.WRAP, weight = 1f))
-        row.addView(option("Ambil Foto", R.drawable.ic_camera, "#EA580C", "#FFEDD5") { onChoose(); takePhoto() }, UiKit.params(ctx, 0, UiKit.WRAP, weight = 1f))
+        row.addView(option("Foto", R.drawable.ic_image, R.color.inst_primary, R.color.inst_pastel_blue) { onChoose(); pickPhoto() }, UiKit.params(ctx, 0, UiKit.WRAP, weight = 1f))
+        row.addView(option("Dokumen", R.drawable.ic_description, R.color.inst_success, R.color.inst_pastel_green) { onChoose(); pickDocument() }, UiKit.params(ctx, 0, UiKit.WRAP, weight = 1f))
+        row.addView(option("Ambil Foto", R.drawable.ic_camera, R.color.inst_orange, R.color.inst_pastel_orange) { onChoose(); takePhoto() }, UiKit.params(ctx, 0, UiKit.WRAP, weight = 1f))
         card.addView(row)
 
-        val line = View(ctx).apply { setBackgroundColor(Color.parseColor("#F1F5F9")) }
+        val line = View(ctx).apply { setBackgroundColor(disabled) }
         card.addView(line, UiKit.params(ctx, UiKit.MATCH, ctx.px(1), top = 14, bottom = 4))
 
         val device = LinearLayout(ctx).apply {
@@ -185,14 +184,17 @@ class AiLampiranMandiri(
             isFocusable = true
             setOnClickListener { onChoose(); pickAnyFile() }
         }
-        device.addView(UiKit.icon(ctx, R.drawable.ic_folder, 22, UiKit.MUTED), LinearLayout.LayoutParams(ctx.px(22), ctx.px(22)))
-        device.addView(UiKit.tv(ctx, "Pilih dari perangkat", 14f, UiKit.MUTED), UiKit.params(ctx, UiKit.WRAP, UiKit.WRAP, start = 12))
+        device.addView(UiKit.icon(ctx, R.drawable.ic_folder, 22, muted), LinearLayout.LayoutParams(ctx.px(22), ctx.px(22)))
+        device.addView(UiKit.tv(ctx, "Pilih dari perangkat", 14f, muted), UiKit.params(ctx, UiKit.WRAP, UiKit.WRAP, start = 12))
         card.addView(device)
         return card
     }
 
-    private fun option(label: String, iconRes: Int, tintHex: String, bgHex: String, onClick: () -> Unit): LinearLayout {
+    private fun option(label: String, iconRes: Int, tintRes: Int, bgRes: Int, onClick: () -> Unit): LinearLayout {
         val ctx = activity
+        val tint = ContextCompat.getColor(ctx, tintRes)
+        val bg = ContextCompat.getColor(ctx, bgRes)
+        val navy = ContextCompat.getColor(ctx, R.color.inst_navy)
         return LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
@@ -200,8 +202,8 @@ class AiLampiranMandiri(
             isFocusable = true
             contentDescription = label
             setOnClickListener { onClick() }
-            addView(UiKit.circleIcon(ctx, iconRes, Color.parseColor(tintHex), Color.parseColor(bgHex), 56, 24))
-            addView(UiKit.tv(ctx, label, 12f, UiKit.NAVY).apply { gravity = Gravity.CENTER }, UiKit.params(ctx, UiKit.WRAP, UiKit.WRAP, top = 6))
+            addView(UiKit.circleIcon(ctx, iconRes, tint, bg, 56, 24))
+            addView(UiKit.tv(ctx, label, 12f, navy).apply { gravity = Gravity.CENTER }, UiKit.params(ctx, UiKit.WRAP, UiKit.WRAP, top = 6))
         }
     }
 }

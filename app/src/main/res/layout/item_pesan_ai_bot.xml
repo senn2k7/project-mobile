@@ -9,17 +9,17 @@
     android:orientation="horizontal">
 
     <FrameLayout
-        android:layout_width="32dp"
-        android:layout_height="32dp"
-        android:background="@drawable/inst_bg_avatar_soft">
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:background="@drawable/inst_bg_send_oval">
 
         <ImageView
             android:layout_width="20dp"
             android:layout_height="20dp"
             android:layout_gravity="center"
             android:contentDescription="@string/app_name"
-            android:src="@drawable/ic_bot"
-            app:tint="@color/inst_primary" />
+            android:src="@drawable/ic_nav_robot"
+            app:tint="@color/inst_white" />
     </FrameLayout>
 
     <androidx.cardview.widget.CardView

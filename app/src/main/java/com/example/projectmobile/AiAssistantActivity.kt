@@ -1,35 +1,45 @@
 package com.example.projectmobile
 
-import android.content.Intent
-import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
 import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
-
+import androidx.core.content.ContextCompat
+import com.example.projectmobile.ui.pengajar.institusi.PengajarBottomNavHelper
 class AiAssistantActivity : AppCompatActivity() {
 
     private var isAttachmentPopupVisible = false
     private lateinit var attachmentPopupContainer: LinearLayout
+    private lateinit var role: String
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        window.statusBarColor = Color.rgb(245, 250, 255)
-        window.navigationBarColor = Color.rgb(245, 250, 255)
+        val bgColor = ContextCompat.getColor(this, R.color.inst_bg)
+        window.statusBarColor = bgColor
+        window.navigationBarColor = bgColor
+        role = UiKit.roleOf(intent)
 
         setContentView(createScreen())
     }
 
     private fun createScreen(): View {
-        val bgColor = Color.rgb(245, 250, 255)
+        val bgColor = color(R.color.inst_bg)
+        val navy = color(R.color.inst_navy)
+        val muted = color(R.color.inst_muted)
+        val primary = color(R.color.inst_primary)
+        val white = color(R.color.inst_white)
+        val border = color(R.color.inst_border)
 
         val rootLayout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -44,25 +54,25 @@ class AiAssistantActivity : AppCompatActivity() {
         val headerLayout = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(16), dp(16), dp(16), dp(16))
-            background = roundedBackground(bgColor, 0)
+            setPadding(dp(16), dp(14), dp(16), dp(14))
+            setBackgroundColor(bgColor)
             elevation = dp(2).toFloat()
         }
 
-        val backButton = TextView(this).apply {
-            text = "‹"
-            textSize = 36f
-            setTextColor(Color.rgb(25, 54, 95))
-            gravity = Gravity.CENTER
-            includeFontPadding = false
+        val backButton = ImageView(this).apply {
+            setImageResource(R.drawable.ic_back)
+            setColorFilter(navy)
+            contentDescription = null
+            isClickable = true
+            isFocusable = true
             setOnClickListener { finish() }
         }
-        headerLayout.addView(backButton, LinearLayout.LayoutParams(dp(32), dp(44)))
+        headerLayout.addView(backButton, LinearLayout.LayoutParams(dp(28), dp(28)))
 
         val headerTitle = TextView(this).apply {
             text = "Kelola AI Asisten"
-            textSize = 20f
-            setTextColor(Color.rgb(25, 54, 95))
+            textSize = 18f
+            setTextColor(navy)
             setTypeface(null, Typeface.BOLD)
             setPadding(dp(12), 0, 0, 0)
         }
@@ -84,7 +94,7 @@ class AiAssistantActivity : AppCompatActivity() {
 
         val contentLayout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(16), dp(16), dp(24))
+            setPadding(dp(16), dp(16), dp(16), dp(16))
             setBackgroundColor(bgColor)
         }
 
@@ -93,34 +103,37 @@ class AiAssistantActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(16), dp(16), dp(16), dp(16))
-            background = roundedBackground(Color.WHITE, 16, Color.rgb(220, 231, 244), 1)
+            background = roundedBackground(white, 16, border, 1)
             elevation = dp(1).toFloat()
         }
 
-        val botIconBox = TextView(this).apply {
-            text = "🤖"
-            textSize = 24f
-            gravity = Gravity.CENTER
-            background = roundedBackground(Color.rgb(232, 242, 255), 24)
+        val botIconBox = FrameLayout(this).apply {
+            background = roundedBackground(color(R.color.inst_pastel_blue), 14)
         }
-        bannerCard.addView(botIconBox, LinearLayout.LayoutParams(dp(52), dp(52)))
+        val botIcon = ImageView(this).apply {
+            setImageResource(R.drawable.ic_nav_robot)
+            setColorFilter(primary)
+            contentDescription = null
+        }
+        botIconBox.addView(botIcon, FrameLayout.LayoutParams(dp(28), dp(28), Gravity.CENTER))
+        bannerCard.addView(botIconBox, LinearLayout.LayoutParams(dp(48), dp(48)))
 
         val bannerTextCol = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(14), 0, 0, 0)
+            setPadding(dp(12), 0, 0, 0)
         }
         val bannerTitle = TextView(this).apply {
             text = "TemanStudi AI Assistant"
             textSize = 16f
-            setTextColor(Color.rgb(25, 54, 95))
+            setTextColor(navy)
             setTypeface(null, Typeface.BOLD)
         }
         bannerTextCol.addView(bannerTitle)
 
         val bannerSub = TextView(this).apply {
             text = "Asisten belajar pribadi kamu"
-            textSize = 12f
-            setTextColor(Color.rgb(117, 139, 169))
+            textSize = 13f
+            setTextColor(muted)
         }
         val bsParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
             topMargin = dp(2)
@@ -129,13 +142,12 @@ class AiAssistantActivity : AppCompatActivity() {
 
         bannerCard.addView(bannerTextCol, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
 
-        val plusBtn = TextView(this).apply {
-            text = "+"
-            textSize = 20f
-            setTextColor(Color.rgb(117, 139, 169))
-            gravity = Gravity.CENTER
+        val plusBtn = ImageView(this).apply {
+            setImageResource(R.drawable.ic_add)
+            setColorFilter(primary)
+            contentDescription = null
         }
-        bannerCard.addView(plusBtn, LinearLayout.LayoutParams(dp(32), dp(32)))
+        bannerCard.addView(plusBtn, LinearLayout.LayoutParams(dp(28), dp(28)))
 
         contentLayout.addView(bannerCard)
 
@@ -144,36 +156,27 @@ class AiAssistantActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(16), dp(14), dp(16), dp(14))
-            background = roundedBackground(Color.WHITE, 16, Color.rgb(220, 231, 244), 1)
+            background = roundedBackground(white, 16, border, 1)
             elevation = dp(1).toFloat()
         }
         val ccParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
             topMargin = dp(12)
         }
 
-        val docIcon = TextView(this).apply {
-            text = "📄"
-            textSize = 20f
-            gravity = Gravity.CENTER
-            setTextColor(Color.rgb(33, 96, 245))
-        }
-        contextCard.addView(docIcon)
-
         val contextTextCol = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(14), 0, 0, 0)
         }
         val contextLabel = TextView(this).apply {
             text = "Konteks Belajar"
             textSize = 11f
-            setTextColor(Color.rgb(117, 139, 169))
+            setTextColor(muted)
         }
         contextTextCol.addView(contextLabel)
 
         val contextVal = TextView(this).apply {
             text = "Pemrograman Mobile — Pertemuan 1"
             textSize = 14f
-            setTextColor(Color.rgb(25, 54, 95))
+            setTextColor(navy)
             setTypeface(null, Typeface.BOLD)
         }
         val cvParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
@@ -183,13 +186,12 @@ class AiAssistantActivity : AppCompatActivity() {
 
         contextCard.addView(contextTextCol, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
 
-        val arrowDown = TextView(this).apply {
-            text = "▾"
-            textSize = 16f
-            setTextColor(Color.rgb(33, 96, 245))
-            gravity = Gravity.CENTER
+        val arrowDown = ImageView(this).apply {
+            setImageResource(R.drawable.ic_chevron_down)
+            setColorFilter(muted)
+            contentDescription = null
         }
-        contextCard.addView(arrowDown, LinearLayout.LayoutParams(dp(24), dp(24)))
+        contextCard.addView(arrowDown, LinearLayout.LayoutParams(dp(20), dp(20)))
 
         contentLayout.addView(contextCard, ccParams)
 
@@ -202,19 +204,27 @@ class AiAssistantActivity : AppCompatActivity() {
             topMargin = dp(20)
         }
 
-        val botAvatar = TextView(this).apply {
-            text = "🤖"
-            textSize = 18f
-            gravity = Gravity.CENTER
-            background = roundedBackground(Color.rgb(33, 96, 245), 20)
+        val botAvatar = FrameLayout(this).apply {
+            background = roundedBackground(primary, 20)
         }
+        val botAvatarIcon = ImageView(this).apply {
+            setImageResource(R.drawable.ic_nav_robot)
+            setColorFilter(white)
+            contentDescription = null
+        }
+        botAvatar.addView(botAvatarIcon, FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER))
         chatContainer.addView(botAvatar, LinearLayout.LayoutParams(dp(40), dp(40)))
 
+        val greeting = if (role == PilihPeranActivity.ROLE_PENGAJAR) {
+            "Halo! Aku TemanStudi. Ada yang bisa kubantu untuk kelasmu hari ini?"
+        } else {
+            "Halo! Aku TemanStudi. Materi apa yang ingin kamu pelajari hari ini?"
+        }
         val bubble = TextView(this).apply {
-            text = "Halo! Aku TemanStudi. Materi apa yang ingin kamu pelajari hari ini?"
+            text = greeting
             textSize = 14f
-            setTextColor(Color.rgb(25, 54, 95))
-            background = roundedBackground(Color.WHITE, 16, Color.rgb(220, 231, 244), 1)
+            setTextColor(navy)
+            background = roundedBackground(white, 16, border, 1)
             setPadding(dp(16), dp(14), dp(16), dp(14))
             setLineSpacing(dp(3).toFloat(), 1f)
         }
@@ -225,51 +235,71 @@ class AiAssistantActivity : AppCompatActivity() {
 
         contentLayout.addView(chatContainer, chatParams)
 
-        // Suggestion Chips Container
-        val chipsContainer = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(52), dp(12), 0, 0) // indented to align with message bubble
-        }
-
-        chipsContainer.addView(createSuggestionChip("Jelaskan materi dengan sederhana"))
-        chipsContainer.addView(createSuggestionChip("Buatkan rangkuman"))
-        chipsContainer.addView(createSuggestionChip("Berikan contoh soal"))
-        chipsContainer.addView(createSuggestionChip("Bantu aku memahami kode program"))
-
-        contentLayout.addView(chipsContainer)
-
         scrollView.addView(contentLayout)
         rootLayout.addView(scrollView)
+
+        // Suggestion Chips (horizontal, above input)
+        val chipsScroll = HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            setPadding(dp(16), dp(4), dp(16), dp(8))
+            setBackgroundColor(bgColor)
+        }
+        val chipsRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val suggestions = if (role == PilihPeranActivity.ROLE_PENGAJAR) {
+            listOf(
+                "Ringkas perkembangan kelas",
+                "Buatkan ide aktivitas belajar",
+                "Bantu susun materi pengajaran",
+                "Buatkan pertanyaan diskusi"
+            )
+        } else {
+            listOf(
+                "Jelaskan materi dengan sederhana",
+                "Buatkan rangkuman",
+                "Berikan contoh soal",
+                "Bantu aku memahami kode program"
+            )
+        }
+        suggestions.forEachIndexed { index, text ->
+            chipsRow.addView(createSuggestionChip(text, primary, white))
+            if (index < suggestions.lastIndex) {
+                val spacer = View(this)
+                chipsRow.addView(spacer, LinearLayout.LayoutParams(dp(8), dp(1)))
+            }
+        }
+        chipsScroll.addView(chipsRow)
 
         // 3. Attachment Popup Menu Container (Above input bar)
         attachmentPopupContainer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(16), dp(16), dp(16))
-            background = roundedBackground(Color.WHITE, 20, Color.rgb(220, 231, 244), 1)
-            elevation = dp(6).toFloat()
+            setPadding(dp(16), dp(16), dp(16), dp(8))
+            background = roundedBackground(white, 16, border, 1)
+            elevation = dp(4).toFloat()
             visibility = View.GONE
         }
 
-        // Options row (Foto, Video, Dokumen, Ambil Foto)
+        // Options row (Foto, Dokumen, Ambil Foto)
         val popupOptionsRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
 
-        popupOptionsRow.addView(createPopupOption("Foto", "🖼️", Color.rgb(232, 242, 255), Color.rgb(33, 96, 245)), createPopupOptionParams())
-        popupOptionsRow.addView(createPopupOption("Video", "📹", Color.rgb(243, 229, 245), Color.rgb(156, 39, 176)), createPopupOptionParams())
-        popupOptionsRow.addView(createPopupOption("Dokumen", "📄", Color.rgb(232, 245, 233), Color.rgb(46, 125, 50)), createPopupOptionParams())
-        popupOptionsRow.addView(createPopupOption("Ambil Foto", "📷", Color.rgb(255, 243, 224), Color.rgb(255, 152, 0)), createPopupOptionParams())
+        popupOptionsRow.addView(createPopupOption("Foto", R.drawable.ic_image, color(R.color.inst_primary), color(R.color.inst_pastel_blue)), createPopupOptionParams())
+        popupOptionsRow.addView(createPopupOption("Dokumen", R.drawable.ic_description, color(R.color.inst_success), color(R.color.inst_pastel_green)), createPopupOptionParams())
+        popupOptionsRow.addView(createPopupOption("Ambil Foto", R.drawable.ic_camera, color(R.color.inst_orange), color(R.color.inst_pastel_orange)), createPopupOptionParams())
 
         attachmentPopupContainer.addView(popupOptionsRow)
 
         // Divider
         val div = View(this).apply {
-            background = roundedBackground(Color.rgb(230, 238, 248), 1)
+            setBackgroundColor(color(R.color.inst_disabled))
         }
         val divParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(1)).apply {
             topMargin = dp(14)
-            bottomMargin = dp(10)
+            bottomMargin = dp(4)
         }
         attachmentPopupContainer.addView(div, divParams)
 
@@ -277,7 +307,7 @@ class AiAssistantActivity : AppCompatActivity() {
         val deviceRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(8), dp(8), dp(8), dp(8))
+            setPadding(dp(4), dp(10), dp(4), dp(10))
             isClickable = true
             isFocusable = true
             setOnClickListener {
@@ -285,16 +315,17 @@ class AiAssistantActivity : AppCompatActivity() {
                 toggleAttachmentPopup()
             }
         }
-        val folderIcon = TextView(this).apply {
-            text = "📁"
-            textSize = 20f
+        val folderIcon = ImageView(this).apply {
+            setImageResource(R.drawable.ic_folder)
+            setColorFilter(muted)
+            contentDescription = null
         }
-        deviceRow.addView(folderIcon)
+        deviceRow.addView(folderIcon, LinearLayout.LayoutParams(dp(22), dp(22)))
 
         val deviceText = TextView(this).apply {
             text = "Pilih dari perangkat"
             textSize = 14f
-            setTextColor(Color.rgb(117, 139, 169))
+            setTextColor(muted)
             setPadding(dp(12), 0, 0, 0)
         }
         deviceRow.addView(deviceText)
@@ -306,42 +337,52 @@ class AiAssistantActivity : AppCompatActivity() {
             bottomMargin = dp(8)
         }
         rootLayout.addView(attachmentPopupContainer, popupWrapperParams)
+        rootLayout.addView(chipsScroll)
 
         // 4. Bottom Message Input Bar & Footer
         val bottomBarContainer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(8), dp(16), dp(12))
-            background = roundedBackground(Color.WHITE, 0)
-            elevation = dp(8).toFloat()
+            setBackgroundColor(white)
+            elevation = dp(0).toFloat()
         }
 
-        val inputBar = LinearLayout(this).apply {
+        val inputRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(12), dp(8), dp(12), dp(8))
-            background = roundedBackground(Color.WHITE, 24, Color.rgb(220, 231, 244), 1)
         }
 
-        val attachIcon = TextView(this).apply {
-            text = "📎"
-            textSize = 20f
-            gravity = Gravity.CENTER
+        val attachIcon = ImageView(this).apply {
+            setImageResource(R.drawable.ic_attach)
+            setColorFilter(muted)
+            contentDescription = null
             isClickable = true
             isFocusable = true
             setOnClickListener {
                 toggleAttachmentPopup()
             }
         }
-        inputBar.addView(attachIcon, LinearLayout.LayoutParams(dp(40), dp(40)))
+        inputRow.addView(attachIcon, LinearLayout.LayoutParams(dp(28), dp(28)))
+
+        val inputBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(10), dp(6), dp(10), dp(6))
+            background = roundedBackground(white, 18, border, 1)
+        }
+        val inputBarParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+            marginStart = dp(8)
+        }
+        inputRow.addView(inputBar, inputBarParams)
 
         val etMessage = EditText(this).apply {
             hint = "Tanyakan sesuatu..."
             textSize = 14f
-            setTextColor(Color.rgb(25, 54, 95))
-            setHintTextColor(Color.rgb(117, 139, 169))
+            setTextColor(navy)
+            setHintTextColor(color(R.color.inst_hint_input))
             background = null
-            setPadding(dp(8), 0, dp(8), 0)
-            maxLines = 3
+            setPadding(dp(14), dp(10), dp(14), dp(10))
+            maxLines = 4
         }
         val etParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
             marginStart = dp(8)
@@ -349,26 +390,28 @@ class AiAssistantActivity : AppCompatActivity() {
         }
         inputBar.addView(etMessage, etParams)
 
-        val sendButton = TextView(this).apply {
-            text = "↗"
-            textSize = 20f
-            gravity = Gravity.CENTER
-            setTextColor(Color.WHITE)
-            background = roundedBackground(Color.rgb(29, 94, 255), 22)
+        val sendButton = FrameLayout(this).apply {
+            background = roundedBackground(primary, 20)
             isClickable = true
             isFocusable = true
             setOnClickListener {
                 Toast.makeText(this@AiAssistantActivity, "Mengirim pesan ke AI...", Toast.LENGTH_SHORT).show()
             }
         }
+        val sendIcon = ImageView(this).apply {
+            setImageResource(R.drawable.ic_send)
+            setColorFilter(white)
+            contentDescription = null
+        }
+        sendButton.addView(sendIcon, FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER))
         inputBar.addView(sendButton, LinearLayout.LayoutParams(dp(40), dp(40)))
 
-        bottomBarContainer.addView(inputBar)
+        bottomBarContainer.addView(inputRow)
 
         val footerTv = TextView(this).apply {
             text = "Periksa kembali jawaban AI untuk memastikan keakuratannya."
-            textSize = 11f
-            setTextColor(Color.rgb(117, 139, 169))
+            textSize = 10f
+            setTextColor(muted)
             gravity = Gravity.CENTER
         }
         val fParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
@@ -378,6 +421,9 @@ class AiAssistantActivity : AppCompatActivity() {
 
         rootLayout.addView(bottomBarContainer)
 
+        // Bottom navbar (Pengajar Institusi) — samakan dengan halaman lain
+        rootLayout.addView(PengajarBottomNavHelper.create(this, "AI"))
+
         return rootLayout
     }
 
@@ -386,26 +432,23 @@ class AiAssistantActivity : AppCompatActivity() {
         attachmentPopupContainer.visibility = if (isAttachmentPopupVisible) View.VISIBLE else View.GONE
     }
 
-    private fun createSuggestionChip(chipText: String): View {
-        val chip = TextView(this).apply {
+    private fun createSuggestionChip(chipText: String, primary: Int, white: Int): View {
+        return TextView(this).apply {
             text = chipText
-            textSize = 13f
-            setTextColor(Color.rgb(33, 96, 245))
-            background = roundedBackground(Color.WHITE, 18, Color.rgb(179, 211, 255), 1)
-            setPadding(dp(16), dp(10), dp(16), dp(10))
+            textSize = 12f
+            setTextColor(primary)
+            background = roundedBackground(white, 18, primary, 1)
+            setPadding(dp(14), dp(8), dp(14), dp(8))
+            maxLines = 1
             isClickable = true
             isFocusable = true
             setOnClickListener {
                 Toast.makeText(this@AiAssistantActivity, "Memilih: $chipText", Toast.LENGTH_SHORT).show()
             }
         }
-        val params = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-            topMargin = dp(8)
-        }
-        return chip.apply { layoutParams = params }
     }
 
-    private fun createPopupOption(label: String, emoji: String, bgColor: Int, textColor: Int): View {
+    private fun createPopupOption(label: String, iconRes: Int, iconTint: Int, bgColor: Int): View {
         val col = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
@@ -417,18 +460,21 @@ class AiAssistantActivity : AppCompatActivity() {
             }
         }
 
-        val circle = TextView(this).apply {
-            text = emoji
-            textSize = 22f
-            gravity = Gravity.CENTER
+        val circle = FrameLayout(this).apply {
             background = roundedBackground(bgColor, 28)
         }
+        val icon = ImageView(this).apply {
+            setImageResource(iconRes)
+            setColorFilter(iconTint)
+            contentDescription = label
+        }
+        circle.addView(icon, FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER))
         col.addView(circle, LinearLayout.LayoutParams(dp(56), dp(56)))
 
         val tv = TextView(this).apply {
             text = label
             textSize = 12f
-            setTextColor(Color.rgb(25, 54, 95))
+            setTextColor(color(R.color.inst_navy))
             gravity = Gravity.CENTER
         }
         val tParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
@@ -452,6 +498,8 @@ class AiAssistantActivity : AppCompatActivity() {
             }
         }
     }
+
+    private fun color(resId: Int): Int = ContextCompat.getColor(this, resId)
 
     private fun dp(value: Int): Int =
         (value * resources.displayMetrics.density).toInt()

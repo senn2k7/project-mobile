@@ -135,14 +135,6 @@
                     android:orientation="horizontal"
                     android:padding="16dp">
 
-                    <ImageView
-                        android:layout_width="24dp"
-                        android:layout_height="24dp"
-                        android:contentDescription="@string/app_name"
-                        android:src="@drawable/ic_description"
-                        android:visibility="gone"
-                        app:tint="@color/inst_primary" />
-
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
@@ -228,17 +220,17 @@
                     android:padding="8dp">
 
                     <FrameLayout
-                        android:layout_width="48dp"
-                        android:layout_height="48dp"
-                        android:background="@drawable/bg_stat_blue">
+                        android:layout_width="52dp"
+                        android:layout_height="52dp"
+                        android:background="@drawable/inst_bg_pastel_blue">
 
                         <ImageView
                             android:layout_width="24dp"
                             android:layout_height="24dp"
                             android:layout_gravity="center"
                             android:contentDescription="@string/app_name"
-                            android:src="@drawable/ic_camera"
-                            app:tint="@color/inst_white" />
+                            android:src="@drawable/ic_image"
+                            app:tint="@color/inst_primary" />
                     </FrameLayout>
 
                     <TextView
@@ -251,6 +243,7 @@
                         android:textStyle="bold" />
                 </LinearLayout>
 
+
                 <LinearLayout
                     android:id="@+id/btnAttachDokumen"
                     android:layout_width="0dp"
@@ -262,9 +255,9 @@
                     android:padding="8dp">
 
                     <FrameLayout
-                        android:layout_width="48dp"
-                        android:layout_height="48dp"
-                        android:background="@drawable/bg_stat_blue">
+                        android:layout_width="52dp"
+                        android:layout_height="52dp"
+                        android:background="@drawable/inst_bg_pastel_green">
 
                         <ImageView
                             android:layout_width="24dp"
@@ -272,7 +265,7 @@
                             android:layout_gravity="center"
                             android:contentDescription="@string/app_name"
                             android:src="@drawable/ic_description"
-                            app:tint="@color/inst_white" />
+                            app:tint="@color/inst_success" />
                     </FrameLayout>
 
                     <TextView
@@ -296,9 +289,9 @@
                     android:padding="8dp">
 
                     <FrameLayout
-                        android:layout_width="48dp"
-                        android:layout_height="48dp"
-                        android:background="@drawable/bg_stat_green">
+                        android:layout_width="52dp"
+                        android:layout_height="52dp"
+                        android:background="@drawable/inst_bg_pastel_orange">
 
                         <ImageView
                             android:layout_width="24dp"
@@ -306,7 +299,7 @@
                             android:layout_gravity="center"
                             android:contentDescription="@string/app_name"
                             android:src="@drawable/ic_camera"
-                            app:tint="@color/inst_white" />
+                            app:tint="@color/inst_orange" />
                     </FrameLayout>
 
                     <TextView
@@ -325,8 +318,9 @@
             <View
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
-                android:layout_marginVertical="12dp"
-                android:background="@color/inst_border" />
+                android:layout_marginTop="14dp"
+                android:layout_marginBottom="4dp"
+                android:background="@color/inst_disabled" />
 
             <!-- Pilih dari perangkat row -->
             <LinearLayout
@@ -336,23 +330,23 @@
                 android:background="?attr/selectableItemBackground"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingVertical="8dp">
+                android:paddingHorizontal="4dp"
+                android:paddingVertical="10dp">
 
                 <ImageView
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
                     android:contentDescription="@string/app_name"
                     android:src="@drawable/ic_folder"
-                    app:tint="@color/inst_primary" />
+                    app:tint="@color/inst_muted" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="12dp"
                     android:text="Pilih dari perangkat"
-                    android:textColor="@color/inst_navy"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
+                    android:textColor="@color/inst_muted"
+                    android:textSize="14sp" />
             </LinearLayout>
 
         </LinearLayout>
