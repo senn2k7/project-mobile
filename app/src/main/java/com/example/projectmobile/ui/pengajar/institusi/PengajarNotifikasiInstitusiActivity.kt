@@ -2,7 +2,9 @@ package com.example.projectmobile.ui.pengajar.institusi
 
 import android.content.Intent
 import android.os.Bundle
+import android.view.View
 import android.widget.ImageView
+import android.widget.TextView
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -16,6 +18,11 @@ import kotlinx.coroutines.launch
 class PengajarNotifikasiInstitusiActivity : AppCompatActivity() {
     private val viewModel: PengajarNotifikasiViewModel by viewModels()
     private lateinit var adapter: PengajarNotifikasiAdapter
+    private lateinit var chipSemua: TextView
+    private lateinit var chipBelumDibaca: TextView
+    private lateinit var chipDibaca: TextView
+    private lateinit var tvBelumDibacaCount: TextView
+    private lateinit var tvEmpty: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -30,6 +37,19 @@ class PengajarNotifikasiInstitusiActivity : AppCompatActivity() {
 
     private fun setupUI() {
         findViewById<ImageView>(R.id.btnBack).setOnClickListener { finish() }
+        chipSemua = findViewById(R.id.chipSemua)
+        chipBelumDibaca = findViewById(R.id.chipBelumDibaca)
+        chipDibaca = findViewById(R.id.chipDibaca)
+        tvBelumDibacaCount = findViewById(R.id.tvBelumDibacaCount)
+        tvEmpty = findViewById(R.id.tvEmpty)
+
+        chipSemua.setOnClickListener { viewModel.setFilter(NotifFilter.SEMUA) }
+        chipBelumDibaca.setOnClickListener { viewModel.setFilter(NotifFilter.BELUM_DIBACA) }
+        chipDibaca.setOnClickListener { viewModel.setFilter(NotifFilter.DIBACA) }
+
+        findViewById<TextView>(R.id.btnTandaiSemuaDibaca).setOnClickListener {
+            viewModel.tandaiSemuaDibaca()
+        }
 
         adapter = PengajarNotifikasiAdapter { notif ->
             if (!notif.sudahDibaca) {
@@ -50,10 +70,33 @@ class PengajarNotifikasiInstitusiActivity : AppCompatActivity() {
         }
     }
 
+    private fun updateChips(activeFilter: NotifFilter) {
+        val activeBg = R.drawable.inst_bg_chip_filter_active
+        val inactiveBg = R.drawable.inst_bg_chip_filter_inactive
+        val activeText = ContextCompat.getColor(this, R.color.inst_white)
+        val inactiveText = ContextCompat.getColor(this, R.color.inst_muted)
+
+        listOf(
+            chipSemua to NotifFilter.SEMUA,
+            chipBelumDibaca to NotifFilter.BELUM_DIBACA,
+            chipDibaca to NotifFilter.DIBACA
+        ).forEach { (chip, filter) ->
+            val isActive = filter == activeFilter
+            chip.setBackgroundResource(if (isActive) activeBg else inactiveBg)
+            chip.setTextColor(if (isActive) activeText else inactiveText)
+        }
+    }
+
     private fun observeData() {
         lifecycleScope.launch {
-            viewModel.notifikasi.collectLatest {
-                adapter.updateData(it)
+            viewModel.uiState.collectLatest { state ->
+                if (state is PengajarUiState.Success<*>) {
+                    val model = state.data as PengajarNotifUiModel
+                    adapter.updateData(model.items)
+                    tvBelumDibacaCount.text = model.unreadCount.toString()
+                    tvEmpty.visibility = if (model.items.isEmpty()) View.VISIBLE else View.GONE
+                    updateChips(model.activeFilter)
+                }
             }
         }
     }
