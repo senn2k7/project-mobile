@@ -252,12 +252,6 @@ class LoginActivity : AppCompatActivity() {
         button: Button
     ) {
         AiChatHistoryStore.preloadCloud(this)
-        Toast.makeText(
-            this@LoginActivity,
-            "Selamat datang, $namaDefault!",
-            Toast.LENGTH_SHORT
-        ).show()
-
         openLearningMode(uid, namaDefault, email)
     }
 
