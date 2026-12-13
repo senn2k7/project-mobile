@@ -4,6 +4,8 @@ import android.app.AlertDialog
 import android.app.Dialog
 import android.content.Context
 import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
+import android.os.Build
 import android.text.Editable
 import android.text.TextUtils
 import android.text.TextWatcher
@@ -12,6 +14,7 @@ import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowManager
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.ImageView
@@ -20,6 +23,9 @@ import android.widget.ScrollView
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 
@@ -44,16 +50,17 @@ object AiHistorySheet {
         val pastelBlue = ContextCompat.getColor(activity, R.color.inst_pastel_blue)
         val border = ContextCompat.getColor(activity, R.color.inst_border)
 
-        // Root: FrameLayout penuh layar — scrim gelap di kanan + panel kiri ~82%
+        // Root: FrameLayout penuh layar — scrim gelap di kanan + panel kiri ~70%
         val root = FrameLayout(activity)
 
-        // Panel kiri (isi drawer)
+        // Panel kiri (isi drawer) — adaptif ~70% lebar layar (dibatasi maks 320dp di layar lebar)
         val panel = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(white)
-            setPadding(activity.px(16), activity.px(16), activity.px(16), activity.px(12))
+            setPadding(activity.px(16), activity.px(16), activity.px(16), activity.px(16))
         }
-        val drawerWidth = (activity.resources.displayMetrics.widthPixels * 0.82f).toInt()
+        val screenWidth = activity.resources.displayMetrics.widthPixels
+        val drawerWidth = (screenWidth * 0.70f).toInt().coerceAtMost(activity.px(320))
         root.addView(panel, FrameLayout.LayoutParams(
             drawerWidth, FrameLayout.LayoutParams.MATCH_PARENT, Gravity.START
         ))
@@ -150,9 +157,52 @@ object AiHistorySheet {
             false
         }
         dialog.setContentView(root)
-        dialog.window?.setLayout(
-            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
-        )
+        dialog.window?.let { w ->
+            w.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            w.setLayout(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
+            WindowCompat.setDecorFitsSystemWindows(w, false)
+            @Suppress("DEPRECATION")
+            w.clearFlags(
+                WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS or
+                    WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION
+            )
+            w.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
+            @Suppress("DEPRECATION")
+            w.statusBarColor = Color.TRANSPARENT
+            @Suppress("DEPRECATION")
+            w.navigationBarColor = Color.TRANSPARENT
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                w.attributes = w.attributes.apply {
+                    layoutInDisplayCutoutMode =
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
+                            WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+                        else
+                            WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+                }
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                @Suppress("DEPRECATION")
+                w.isStatusBarContrastEnforced = false
+                w.isNavigationBarContrastEnforced = false
+            }
+            WindowCompat.getInsetsController(w, w.decorView).apply {
+                isAppearanceLightStatusBars = true
+                isAppearanceLightNavigationBars = true
+            }
+            ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
+                val bars = insets.getInsets(
+                    WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+                )
+                panel.setPadding(
+                    activity.px(16),
+                    bars.top + activity.px(16),
+                    activity.px(16),
+                    bars.bottom + activity.px(16)
+                )
+                insets
+            }
+            ViewCompat.requestApplyInsets(root)
+        }
         dialog.setCanceledOnTouchOutside(true)
 
         fun startNew() { dialog.dismiss(); onNewChat?.invoke() }
