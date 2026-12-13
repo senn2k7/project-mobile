@@ -46,7 +46,6 @@ class BerandaPelajarInstitusiActivity : AppCompatActivity() {
     private lateinit var containerKelasPreview: LinearLayout
     private lateinit var containerAgendaPreview: LinearLayout
     private lateinit var tvLihatSemuaKelas: TextView
-    private lateinit var btnMulaiBertanya: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -89,9 +88,8 @@ class BerandaPelajarInstitusiActivity : AppCompatActivity() {
         containerKelasPreview = findViewById(R.id.containerKelasPreview)
         containerAgendaPreview = findViewById(R.id.containerAgendaPreview)
         tvLihatSemuaKelas = findViewById(R.id.tvLihatSemuaKelas)
-        btnMulaiBertanya = findViewById(R.id.btnMulaiBertanya)
-    }
 
+    }
     private fun setupBottomNav() {
         val bottomNavContainer = findViewById<FrameLayout>(R.id.bottomNavContainer)
         bottomNavContainer.addView(PelajarBottomNavHelper.create(this, "Beranda"))
@@ -105,15 +103,6 @@ class BerandaPelajarInstitusiActivity : AppCompatActivity() {
             }
             startActivity(intent)
         }
-
-        btnMulaiBertanya.setOnClickListener {
-            val aiIntent = Intent(this, KelolaAiAsistenPelajarActivity::class.java).apply {
-                putExtra(PilihPeranActivity.EXTRA_ROLE, PilihPeranActivity.ROLE_PELAJAR)
-                putExtra(ModePembelajaranActivity.EXTRA_MODE_PEMBELAJARAN, ModePembelajaranActivity.MODE_INSTITUSI)
-            }
-            startActivity(aiIntent)
-        }
-
         findViewById<ImageView>(R.id.btnNotif).setOnClickListener {
             val role = intent.getStringExtra(PilihPeranActivity.EXTRA_ROLE) ?: PilihPeranActivity.ROLE_PELAJAR
             val mode = intent.getStringExtra(ModePembelajaranActivity.EXTRA_MODE_PEMBELAJARAN) ?: ModePembelajaranActivity.MODE_INSTITUSI

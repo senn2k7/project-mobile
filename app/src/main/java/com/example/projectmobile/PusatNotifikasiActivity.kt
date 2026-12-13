@@ -25,9 +25,8 @@ class PusatNotifikasiActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         role = UiKit.roleOf(intent); mode = UiKit.modeOf(intent)
         unreadOnly = savedInstanceState?.getBoolean(STATE_FILTER) ?: false
-        window.statusBarColor = Color.rgb(245, 250, 255)
-        window.navigationBarColor = Color.rgb(245, 250, 255)
-        @Suppress("DEPRECATION")
+        window.statusBarColor = androidx.core.content.ContextCompat.getColor(this, R.color.inst_bg)
+        window.navigationBarColor = androidx.core.content.ContextCompat.getColor(this, R.color.inst_bg)
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         setContentView(R.layout.activity_pusat_notifikasi)
         list = findViewById(R.id.rvNotifikasi); empty = findViewById(R.id.layoutEmpty)
@@ -61,7 +60,7 @@ class PusatNotifikasiActivity : AppCompatActivity() {
 
     private fun styleChip(view: TextView, selected: Boolean) {
         view.setBackgroundResource(if (selected) R.drawable.bg_notif_chip_selected else R.drawable.bg_notif_chip_unselected)
-        view.setTextColor(Color.parseColor(if (selected) "#1D5EFF" else "#7186A5"))
+        view.setTextColor(androidx.core.content.ContextCompat.getColor(this, if (selected) R.color.inst_primary else R.color.inst_muted))
         view.setTypeface(null, if (selected) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
     }
 

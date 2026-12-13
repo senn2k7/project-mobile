@@ -6,4 +6,5 @@ object PengajarRepoConfig {
      * Default: false (kosong sesuai aturan).
      * [TEMPORER] Di-set true untuk pengecekan UI Detail Tugas pengajar institusi; kembalikan ke false setelah cek selesai.
      */
-    var useFakeData: Boolean = true}
+    var useFakeData: Boolean = false
+}

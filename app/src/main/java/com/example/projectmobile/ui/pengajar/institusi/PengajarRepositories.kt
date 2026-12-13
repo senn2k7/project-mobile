@@ -270,5 +270,5 @@ object PengajarRepositoryProvider {
         if (PengajarRepoConfig.useFakeData) fakeAktivitasPelajarRepo else EmptyAktivitasPelajarRepository()
 
     fun provideNotifikasiPelajarRepo(): PelajarNotifikasiRepository =
-        if (PengajarRepoConfig.useFakeData) fakeNotifikasiPelajarRepo else EmptyPelajarNotifikasiRepository()
+        if (PengajarRepoConfig.useFakeData) fakeNotifikasiPelajarRepo else FirestorePelajarNotifikasiRepository()
 }

@@ -28,20 +28,22 @@ class PusatNotifikasiAdapter(private val onClick: (NotifikasiItem) -> Unit) :
             title.setTypeface(null, if (item.sudahDibaca) android.graphics.Typeface.NORMAL else android.graphics.Typeface.BOLD)
             dot.visibility = if (item.sudahDibaca) View.GONE else View.VISIBLE
             val (res, color) = when (item.kategori) {
-                "tugas" -> R.drawable.ic_description to 0xFFF57C00.toInt()
-                "deadline" -> R.drawable.ic_assignment_check to 0xFF7C4DE6.toInt()
-                "nilai" -> R.drawable.ic_assignment_check to 0xFF16A34A.toInt()
-                "materi" -> R.drawable.ic_book to 0xFF16A34A.toInt()
-                else -> R.drawable.ic_bell to 0xFF1D5EFF.toInt()
+                "tugas" -> R.drawable.ic_description to androidx.core.content.ContextCompat.getColor(itemView.context, R.color.inst_primary)
+                "deadline" -> R.drawable.ic_assignment_check to androidx.core.content.ContextCompat.getColor(itemView.context, R.color.inst_orange)
+                "nilai" -> R.drawable.ic_assignment_check to androidx.core.content.ContextCompat.getColor(itemView.context, R.color.inst_success)
+                "materi" -> R.drawable.ic_book to androidx.core.content.ContextCompat.getColor(itemView.context, R.color.inst_primary)
+                else -> R.drawable.ic_bell to androidx.core.content.ContextCompat.getColor(itemView.context, R.color.inst_primary)
             }
             iconBox.setBackgroundResource(when (item.kategori) {
-                "tugas" -> R.drawable.bg_notif_icon_tugas
-                "deadline" -> R.drawable.bg_notif_icon_kuis
-                "nilai" -> R.drawable.bg_notif_icon_materi
-                "materi" -> R.drawable.bg_notif_icon_materi
-                else -> R.drawable.bg_notif_icon_info
+                "tugas" -> R.drawable.inst_bg_icon_r14
+                "deadline" -> R.drawable.inst_bg_icon_r14
+                "nilai" -> R.drawable.inst_bg_icon_r14
+                "materi" -> R.drawable.inst_bg_icon_r14
+                else -> R.drawable.inst_bg_icon_r14
             })
-            icon.setImageResource(res); icon.setColorFilter(color)
+            // Manual tinting since we want to apply tint per background for iconBox too
+            (iconBox.background as? android.graphics.drawable.GradientDrawable)?.setColor(color)
+            icon.setImageResource(res); icon.setColorFilter(androidx.core.content.ContextCompat.getColor(itemView.context, R.color.inst_white))
             itemView.setOnClickListener { onClick(item) }
         }
     }
