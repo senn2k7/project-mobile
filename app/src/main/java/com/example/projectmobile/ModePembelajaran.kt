@@ -16,8 +16,8 @@ import com.example.projectmobile.R
 
 class ModePembelajaranActivity : AppCompatActivity() {
 
-    // Mode default
-    private var selectedMode = MODE_INSTITUSI
+    // Mode default: mandiri (bukan institusi)
+    private var selectedMode = MODE_MANDIRI
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

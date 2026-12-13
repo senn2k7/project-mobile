@@ -111,9 +111,10 @@ object FirebaseManager {
             val userSnapshot = transaction.get(userRef)
             val profileSnapshot = transaction.get(profileRef)
 
+            // "nama" tidak ditulis ke users/{uid}: field itu milik dokumen profil
+            // per peran/mode agar tidak tertimpa lintas peran.
             val userData = hashMapOf<String, Any>(
                 "uid" to uid,
-                "nama" to nama.trim(),
                 "email" to email.trim(),
                 "role" to "pengajar",
                 "mode" to "mandiri",
@@ -197,9 +198,9 @@ object FirebaseManager {
             val userSnapshot = transaction.get(userRef)
             val profileSnapshot = transaction.get(profileRef)
 
+            // "nama" hanya disimpan di dokumen profil per peran/mode.
             val userData = hashMapOf<String, Any>(
                 "uid" to uid,
-                "nama" to nama.trim(),
                 "email" to email.trim(),
                 "role" to role,
                 "mode" to mode,
@@ -281,9 +282,9 @@ object FirebaseManager {
             val userSnapshot = transaction.get(userRef)
             transaction.get(profileRef)
 
+            // "nama" hanya disimpan di dokumen profil per peran/mode.
             val userData = hashMapOf<String, Any>(
                 "uid" to uid,
-                "nama" to nama.trim(),
                 "email" to email.trim(),
                 "role" to role,
                 "mode" to mode,
@@ -332,13 +333,14 @@ object FirebaseManager {
             return
         }
 
+        // "nama" tidak ditulis ke users/{uid}: field itu milik dokumen profil
+        // per peran/mode agar tidak tertimpa lintas peran.
         val profile = hashMapOf(
-            "uid" to uid,
-            "nama" to nama.trim(),
-            "email" to email.trim(),
-            "created_at" to FieldValue.serverTimestamp(),
-            "updated_at" to FieldValue.serverTimestamp(),
-            "profil_lengkap" to false
+        "uid" to uid,
+        "email" to email.trim(),
+        "created_at" to FieldValue.serverTimestamp(),
+        "updated_at" to FieldValue.serverTimestamp(),
+        "profil_lengkap" to false
         )
 
         db.collection("users")
@@ -385,13 +387,14 @@ object FirebaseManager {
                                 val snapshot = transaction.get(userRef)
 
                                 if (!snapshot.exists()) {
+                                    // "nama" tidak ditulis ke users/{uid}: field itu milik dokumen profil
+                                    // per peran/mode agar tidak tertimpa lintas peran.
                                     val profile = hashMapOf(
-                                        "uid" to uid,
-                                        "nama" to nama.trim(),
-                                        "email" to email.trim(),
-                                        "created_at" to FieldValue.serverTimestamp(),
-                                        "updated_at" to FieldValue.serverTimestamp(),
-                                        "profil_lengkap" to false
+                                    "uid" to uid,
+                                    "email" to email.trim(),
+                                    "created_at" to FieldValue.serverTimestamp(),
+                                    "updated_at" to FieldValue.serverTimestamp(),
+                                    "profil_lengkap" to false
                                     )
 
                                     transaction.set(userRef, profile)

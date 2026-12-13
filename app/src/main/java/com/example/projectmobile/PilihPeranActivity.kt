@@ -290,7 +290,7 @@ class PilihPeranActivity : AppCompatActivity() {
 
             val mode = intent.getStringExtra(
                 ModePembelajaranActivity.EXTRA_MODE_PEMBELAJARAN
-            ) ?: ModePembelajaranActivity.MODE_INSTITUSI
+            ) ?: ModePembelajaranActivity.MODE_MANDIRI
 
             val user = FirebaseAuthManager.currentUser
             if (user == null) {
@@ -363,7 +363,11 @@ class PilihPeranActivity : AppCompatActivity() {
     private fun openHome(role: String) {
         val mode = intent.getStringExtra(
             ModePembelajaranActivity.EXTRA_MODE_PEMBELAJARAN
-        ) ?: ModePembelajaranActivity.MODE_INSTITUSI
+        ) ?: ModePembelajaranActivity.MODE_MANDIRI
+
+        FirebaseAuthManager.currentUser?.uid?.let {
+            SessionStore.save(this, it, role, mode)
+        }
 
         val next = UiKit.getBerandaIntent(this, role, mode)
         if (role == ROLE_PENGAJAR && mode == ModePembelajaranActivity.MODE_INSTITUSI) {

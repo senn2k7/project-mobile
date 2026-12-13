@@ -43,43 +43,21 @@ class MainActivity : AppCompatActivity() {
         }
 
         FirebaseManager.ensureUserProfile(
-            scope = lifecycleScope,
-            uid = uid,
-            nama = namaDefault,
-            email = email,
-            onSuccess = {
-                FirebaseFirestore.getInstance()
-                    .collection("users")
-                    .document(uid)
-                    .get()
-                    .addOnSuccessListener { document ->
-                        val nama = document.getString("nama")
-                            ?: namaDefault
-
-                        bukaModePembelajaran(uid, nama, email)
-                    }
-                    .addOnFailureListener { error ->
-                        android.util.Log.e(
-                            "MainActivity",
-                            "Gagal mengambil data dasar pengguna",
-                            error
-                        )
-                        Toast.makeText(
-                            this,
-                            "Gagal memuat data akun. Periksa koneksi internet.",
-                            Toast.LENGTH_LONG
-                        ).show()
-                        openOnboarding()
-                    }
-            },
-            onFailure = { message ->
-                Toast.makeText(
-                    this,
-                    "Gagal menyiapkan akun: $message",
-                    Toast.LENGTH_LONG
-                ).show()
-                openOnboarding()
-            }
+        scope = lifecycleScope,
+        uid = uid,
+        nama = namaDefault,
+        email = email,
+        onSuccess = {
+        bukaModePembelajaran(uid, namaDefault, email)
+        },
+        onFailure = { message ->
+        Toast.makeText(
+        this,
+        "Gagal menyiapkan akun: $message",
+        Toast.LENGTH_LONG
+        ).show()
+        openOnboarding()
+        }
         )
     }
 
