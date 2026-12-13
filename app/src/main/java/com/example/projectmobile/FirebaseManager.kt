@@ -111,9 +111,10 @@ object FirebaseManager {
             val userSnapshot = transaction.get(userRef)
             val profileSnapshot = transaction.get(profileRef)
 
+            // "nama" tidak ditulis ke users/{uid}: field itu milik dokumen profil
+            // per peran/mode agar tidak tertimpa lintas peran.
             val userData = hashMapOf<String, Any>(
                 "uid" to uid,
-                "nama" to nama.trim(),
                 "email" to email.trim(),
                 "role" to "pengajar",
                 "mode" to "mandiri",
@@ -197,9 +198,9 @@ object FirebaseManager {
             val userSnapshot = transaction.get(userRef)
             val profileSnapshot = transaction.get(profileRef)
 
+            // "nama" hanya disimpan di dokumen profil per peran/mode.
             val userData = hashMapOf<String, Any>(
                 "uid" to uid,
-                "nama" to nama.trim(),
                 "email" to email.trim(),
                 "role" to role,
                 "mode" to mode,
@@ -281,9 +282,9 @@ object FirebaseManager {
             val userSnapshot = transaction.get(userRef)
             transaction.get(profileRef)
 
+            // "nama" hanya disimpan di dokumen profil per peran/mode.
             val userData = hashMapOf<String, Any>(
                 "uid" to uid,
-                "nama" to nama.trim(),
                 "email" to email.trim(),
                 "role" to role,
                 "mode" to mode,
@@ -332,13 +333,14 @@ object FirebaseManager {
             return
         }
 
+        // "nama" tidak ditulis ke users/{uid}: field itu milik dokumen profil
+        // per peran/mode agar tidak tertimpa lintas peran.
         val profile = hashMapOf(
-            "uid" to uid,
-            "nama" to nama.trim(),
-            "email" to email.trim(),
-            "created_at" to FieldValue.serverTimestamp(),
-            "updated_at" to FieldValue.serverTimestamp(),
-            "profil_lengkap" to false
+        "uid" to uid,
+        "email" to email.trim(),
+        "created_at" to FieldValue.serverTimestamp(),
+        "updated_at" to FieldValue.serverTimestamp(),
+        "profil_lengkap" to false
         )
 
         db.collection("users")
@@ -385,13 +387,14 @@ object FirebaseManager {
                                 val snapshot = transaction.get(userRef)
 
                                 if (!snapshot.exists()) {
+                                    // "nama" tidak ditulis ke users/{uid}: field itu milik dokumen profil
+                                    // per peran/mode agar tidak tertimpa lintas peran.
                                     val profile = hashMapOf(
-                                        "uid" to uid,
-                                        "nama" to nama.trim(),
-                                        "email" to email.trim(),
-                                        "created_at" to FieldValue.serverTimestamp(),
-                                        "updated_at" to FieldValue.serverTimestamp(),
-                                        "profil_lengkap" to false
+                                    "uid" to uid,
+                                    "email" to email.trim(),
+                                    "created_at" to FieldValue.serverTimestamp(),
+                                    "updated_at" to FieldValue.serverTimestamp(),
+                                    "profil_lengkap" to false
                                     )
 
                                     transaction.set(userRef, profile)
@@ -1537,6 +1540,32 @@ object FirebaseManager {
         }
     }
 
+        /** Membaca semua tanda manual dari database untuk satu pertemuan (sisi pengajar). */
+    fun loadTeacherManualPresence(
+        classCode: String,
+        materialId: String,
+        onSuccess: (Map<String, String>) -> Unit,
+        onFailure: (String) -> Unit
+    ) {
+        val code = classCode.trim().uppercase()
+        db.collection("kelas_mandiri").document(code)
+            .collection("materi").document(materialId)
+            .collection("presensi")
+            .get()
+            .addOnSuccessListener { snap ->
+                val map = mutableMapOf<String, String>()
+                snap.documents.forEach { doc ->
+                    val uid = doc.getString("studentUid") ?: doc.id
+                    val status = doc.getString("status").orEmpty()
+                    if (uid.isNotBlank() && status.isNotBlank()) map[uid] = status
+                }
+                onSuccess(map)
+            }
+            .addOnFailureListener { error ->
+                onFailure(error.message ?: "Gagal memuat presensi dari server.")
+            }
+    }
+
         /** Pelajar membaca status presensinya sendiri pada satu pertemuan. */
         fun loadManualPresence(
         classCode: String,
@@ -1899,6 +1928,58 @@ object FirebaseManager {
             }
             .addOnFailureListener { error ->
                 onFailure(error.message ?: "Gagal memeriksa kelas.")
+            }
+    }
+
+    /** Menghapus materi beserta presensi turunannya; hanya pemilik kelas yang dapat melakukannya. */
+    fun deleteTeacherMaterial(
+        classCode: String,
+        materialId: String,
+        onSuccess: () -> Unit,
+        onFailure: (String) -> Unit
+    ) {
+        val uid = FirebaseAuthManager.currentUser?.uid
+        if (uid.isNullOrBlank()) {
+            onFailure("Silakan login kembali.")
+            return
+        }
+
+        val code = classCode.trim().uppercase()
+        if (code.isBlank() || materialId.isBlank()) {
+            onFailure("Data kelas atau materi tidak valid.")
+            return
+        }
+
+        val classRef = db.collection("kelas_mandiri").document(code)
+        val materialRef = classRef.collection("materi").document(materialId)
+        classRef.get()
+            .addOnSuccessListener { classSnapshot ->
+                if (!classSnapshot.exists()) {
+                    onFailure("Kelas tidak ditemukan.")
+                    return@addOnSuccessListener
+                }
+                if (classSnapshot.getString("ownerUid") != uid) {
+                    onFailure("Hanya pemilik kelas yang dapat menghapus materi.")
+                    return@addOnSuccessListener
+                }
+
+                materialRef.collection("presensi").get()
+                    .addOnSuccessListener { presensi ->
+                        val batch = db.batch()
+                        presensi.documents.forEach { batch.delete(it.reference) }
+                        batch.delete(materialRef)
+                        batch.commit()
+                            .addOnSuccessListener { onSuccess() }
+                            .addOnFailureListener { error ->
+                                onFailure(error.message ?: "Gagal menghapus materi dari server.")
+                            }
+                    }
+                    .addOnFailureListener { error ->
+                        onFailure(error.message ?: "Gagal memeriksa presensi materi.")
+                    }
+            }
+            .addOnFailureListener { error ->
+                onFailure(error.message ?: "Gagal memeriksa kepemilikan kelas.")
             }
     }
 
@@ -2484,16 +2565,43 @@ object FirebaseManager {
             if (!classSnapshot.exists() || !membershipSnapshot.exists() || !quizSnapshot.exists()) {
                 throw IllegalStateException("Kelas, keanggotaan, atau kuis tidak ditemukan.")
             }
+            val hasEssay = quizSnapshot.exists() &&
+                (quizSnapshot.get("questions") as? List<*>)?.any { (it as? Map<*, *>)?.get("type") == "isian" } ?: false
+            val correctAnswers: List<Int> = if (!hasEssay) {
+                val keyRef = quizSnapshot.reference.collection("kunci").document("utama")
+                val keyDoc = transaction.get(keyRef)
+                (keyDoc.get("answers") as? List<*>)
+                    ?.mapNotNull { (it as? Map<*, *>)?.get("correctIndex") as? Number }
+                    ?.map { it.toInt() }
+                    ?: emptyList()
+            } else {
+                emptyList()
+            }
+            val total = maxOf(answers.size, texts.size)
+            var correctCount = 0
+            for (i in answers.indices) {
+                if (i < correctAnswers.size && answers[i] == correctAnswers[i]) {
+                    correctCount++
+                }
+            }
+            val maxPoints = getQuestionMaxPoints(total, 0)
+            val totalScore = correctCount * maxPoints
+            val percent = if (total > 0) (correctCount * 100 / total) else 0
             val data = hashMapOf<String, Any>(
-                "quizId" to quizId,
-                "studentUid" to uid,
-                "answers" to answers,
-                "texts" to texts,
-                "isFinished" to isFinished,
-                "total" to maxOf(answers.size, texts.size),
-                "updatedAt" to FieldValue.serverTimestamp()
+            "quizId" to quizId,
+            "studentUid" to uid,
+            "answers" to answers,
+            "texts" to texts,
+            "isFinished" to isFinished,
+            "total" to total,
+            "updatedAt" to FieldValue.serverTimestamp()
             )
-            if (isFinished) data["finishedAt"] = FieldValue.serverTimestamp()
+            // Skor hanya ditulis saat kuis selesai; draf autosave jangan membawa nilai 0.
+            if (isFinished) {
+                data["correct"] = correctCount
+                data["percent"] = percent
+                data["finishedAt"] = FieldValue.serverTimestamp()
+            }
             transaction.set(attemptRef, data)
             null
         }.addOnSuccessListener {

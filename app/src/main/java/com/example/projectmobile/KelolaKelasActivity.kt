@@ -122,6 +122,8 @@ class KelolaKelasActivity : AppCompatActivity() {
                                     materials
                                 )
 
+                                syncPresensiFromCloud(materials)
+
                                 FirebaseManager.getClassTasks(
                                     classCode = code,
                                     onSuccess = { tasks ->
@@ -179,6 +181,33 @@ class KelolaKelasActivity : AppCompatActivity() {
                 }
             }
         )
+    }
+
+    /** Memuat presensi manual dari Firestore ke cache lokal supaya label kartu tidak perlu diputar ulang. */
+    private fun syncPresensiFromCloud(materials: List<TeacherMaterial>) {
+        if (materials.isEmpty()) return
+        var index = 0
+        fun next() {
+            if (index >= materials.size) {
+                runOnUiThread { if (!isFinishing && !isDestroyed) render() }
+                return
+            }
+            val m = materials[index++]
+            FirebaseManager.loadTeacherManualPresence(
+                classCode = code,
+                materialId = m.id,
+                onSuccess = { cloud ->
+                    cloud.forEach { (uid, status) ->
+                        if (status.isNotBlank()) {
+                            AttendanceStore.setManualStatus(this@KelolaKelasActivity, code, m.id, uid, status)
+                        }
+                    }
+                    next()
+                },
+                onFailure = { next() }
+            )
+        }
+        next()
     }
 
     private fun render() {
@@ -689,7 +718,25 @@ class KelolaKelasActivity : AppCompatActivity() {
                             danger = true
                         ) {
                             confirmDelete("materi", m.title, true) {
-                                TeacherClassStore.deleteMaterial(this@KelolaKelasActivity, m.id)
+                                FirebaseManager.deleteTeacherMaterial(
+                                    classCode = code,
+                                    materialId = m.id,
+                                    onSuccess = {
+                                        runOnUiThread {
+                                            if (isFinishing || isDestroyed) return@runOnUiThread
+                                            TeacherClassStore.deleteMaterial(this@KelolaKelasActivity, m.id)
+                                            UiKit.toast(this@KelolaKelasActivity, "Materi berhasil dihapus.")
+                                            render()
+                                        }
+                                    },
+                                    onFailure = { message ->
+                                        runOnUiThread {
+                                            if (!isFinishing && !isDestroyed) {
+                                                UiKit.toast(this@KelolaKelasActivity, message)
+                                            }
+                                        }
+                                    }
+                                )
                             }
                         }
                     )

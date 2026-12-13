@@ -187,7 +187,7 @@ class DetailKelasPelajarActivity : AppCompatActivity() {
 
         // Tab
         val tabs = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        for (label in listOf("Materi", "Tugas", "Kuis", "Diskusi", "Nilai")) {
+        for (label in listOf("Materi", "Tugas", "Kuis", "Diskusi")) {
             val on = label == "Materi"
             val t = UiKit.tv(this, label, 12.5f, if (on) Color.WHITE else UiKit.MUTED, true).apply {
                 gravity = Gravity.CENTER
@@ -445,7 +445,7 @@ class DetailKelasPelajarActivity : AppCompatActivity() {
             background = UiKit.rounded(this@DetailKelasPelajarActivity, Color.WHITE, 16, UiKit.BORDER)
             setPadding(px(4), px(4), px(4), px(4))
         }
-        for (label in listOf("Materi", "Tugas", "Kuis", "Diskusi", "Nilai")) {
+        for (label in listOf("Materi", "Tugas", "Kuis", "Diskusi")) {
             val on = label == "Materi"
             val count = when (label) {
                 "Materi" -> meetingList.size
@@ -652,8 +652,6 @@ class DetailKelasPelajarActivity : AppCompatActivity() {
                 .putExtra(TugasPelajarActivity.EXTRA_CODE, c.code)
             "Diskusi" -> UiKit.withProfile(Intent(this, DiskusiKelasActivity::class.java), role, mode)
                 .putExtra(DiskusiKelasActivity.EXTRA_CODE, c.code)
-            "Nilai" -> UiKit.withProfile(Intent(this, NilaiPelajarActivity::class.java), role, mode)
-                .putExtra(NilaiPelajarActivity.EXTRA_CODE, c.code)
             else -> {
                 UiKit.toast(this, "Halaman $label akan segera hadir")
                 return

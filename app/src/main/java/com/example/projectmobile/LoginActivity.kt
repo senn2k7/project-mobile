@@ -251,58 +251,13 @@ class LoginActivity : AppCompatActivity() {
         email: String,
         button: Button
     ) {
-        lifecycleScope.launch {
-            try {
-                val document = GoogleLoginRecovery.execute(
-                    operation = {
-                        kotlinx.coroutines.suspendCancellableCoroutine { continuation ->
-                            FirebaseFirestore.getInstance()
-                                .collection("users")
-                                .document(uid)
-                                .get()
-                                .addOnSuccessListener { document ->
-                                    continuation.resume(document) { _, _, _ -> }
-                                }
-                                .addOnFailureListener { error ->
-                                    continuation.resumeWithException(error)
-                                }
-                        }
-                    },
-                    shouldRetry = { error ->
-                        GoogleLoginRecovery.isRetryableNetworkError(error) ||
-                        (
-                            error is com.google.firebase.firestore.FirebaseFirestoreException &&
-                            (
-                                error.code == com.google.firebase.firestore.FirebaseFirestoreException.Code.UNAVAILABLE ||
-                                error.code == com.google.firebase.firestore.FirebaseFirestoreException.Code.DEADLINE_EXCEEDED
-                            )
-                        )
-                    }
-                )
+        Toast.makeText(
+            this@LoginActivity,
+            "Selamat datang, $namaDefault!",
+            Toast.LENGTH_SHORT
+        ).show()
 
-                val nama = document.getString("nama") ?: namaDefault
-
-                Toast.makeText(
-                    this@LoginActivity,
-                    "Selamat datang, $nama!",
-                    Toast.LENGTH_SHORT
-                ).show()
-
-                openLearningMode(uid, nama, email)
-
-            } catch (error: kotlinx.coroutines.CancellationException) {
-                throw error
-            } catch (error: Exception) {
-                button.isEnabled = true
-                button.text = "Masuk"
-
-                Toast.makeText(
-                    this@LoginActivity,
-                    "Gagal mengambil profil: ${error.message}",
-                    Toast.LENGTH_LONG
-                ).show()
-            }
-        }
+        openLearningMode(uid, namaDefault, email)
     }
 
     private fun openLearningMode(

@@ -24,37 +24,28 @@ private val _namaCache = mutableMapOf<String, String>()
 private val _namaLoading = mutableSetOf<String>()
 private val db = FirebaseFirestore.getInstance()
 
-private fun getNamaLengkap(uid: String, onDone: (String) -> Unit) {
-val cached = _namaCache[uid]
+private fun getNamaLengkap(uid: String, roleSender: String, onDone: (String) -> Unit) {
+val cacheKey = "${uid}_${roleSender}_${mode}"
+val cached = _namaCache[cacheKey]
 if (!cached.isNullOrBlank()) { onDone(cached); return }
-db.collection("users").document(uid).get()
-.addOnSuccessListener { snap ->
-val nama = snap.getString("nama").orEmpty().trim()
-if (nama.isBlank()) {
 val collection = when {
-role == PilihPeranActivity.ROLE_PENGAJAR && mode == ModePembelajaranActivity.MODE_MANDIRI -> "pengajar_mandiri"
-role == PilihPeranActivity.ROLE_PENGAJAR && mode == ModePembelajaranActivity.MODE_INSTITUSI -> "pengajar_institusi"
-role == PilihPeranActivity.ROLE_PELAJAR && mode == ModePembelajaranActivity.MODE_MANDIRI -> "pelajar_mandiri"
-role == PilihPeranActivity.ROLE_PELAJAR && mode == ModePembelajaranActivity.MODE_INSTITUSI -> "pelajar_institusi"
+roleSender == PilihPeranActivity.ROLE_PENGAJAR && mode == ModePembelajaranActivity.MODE_MANDIRI -> "pengajar_mandiri"
+roleSender == PilihPeranActivity.ROLE_PENGAJAR && mode == ModePembelajaranActivity.MODE_INSTITUSI -> "pengajar_institusi"
+roleSender == PilihPeranActivity.ROLE_PELAJAR && mode == ModePembelajaranActivity.MODE_MANDIRI -> "pelajar_mandiri"
+roleSender == PilihPeranActivity.ROLE_PELAJAR && mode == ModePembelajaranActivity.MODE_INSTITUSI -> "pelajar_institusi"
 else -> ""
 }
 if (collection.isNotBlank()) {
 db.collection(collection).document(uid).get()
 .addOnSuccessListener { psnap ->
 val n = psnap.getString("nama").orEmpty().trim()
-_namaCache[uid] = n
+_namaCache[cacheKey] = n
 onDone(n)
 }
 .addOnFailureListener { _ -> onDone(uid.takeLast(4)) }
 } else {
 onDone(uid.takeLast(4))
 }
-} else {
-_namaCache[uid] = nama
-onDone(nama)
-}
-}
-.addOnFailureListener { _ -> onDone(uid.takeLast(4)) }
 }
 
     private lateinit var role: String
@@ -235,9 +226,10 @@ onDone(nama)
             }
         }
         messages.map { it.senderUid }.filter { it.isNotBlank() }.distinct().forEach { uid ->
-        if (!_namaCache.containsKey(uid) && !_namaLoading.contains(uid)) {
+        val roleSender = messages.firstOrNull { it.senderUid == uid }?.role ?: role
+        if (!_namaCache.containsKey("${uid}_${roleSender}_${mode}") && !_namaLoading.contains(uid)) {
         _namaLoading.add(uid)
-        getNamaLengkap(uid) { nama ->
+        getNamaLengkap(uid, roleSender) { nama ->
         _namaLoading.remove(uid)
         if (nama.isNotBlank() && !isFinishing && !isDestroyed) render()
         }
@@ -264,7 +256,7 @@ onDone(nama)
     orientation = LinearLayout.HORIZONTAL
     gravity = if (mine) Gravity.END else Gravity.START
     }
-    val namaPengirim = m.senderUid.takeIf { it.isNotBlank() }?.let { getNamaLengkapSync(it) }?.ifBlank { m.sender } ?: m.sender
+    val namaPengirim = m.senderUid.takeIf { it.isNotBlank() }?.let { getNamaLengkapSync(it, m.role) }?.ifBlank { m.sender } ?: m.sender
     if (mine) {
     val box = LinearLayout(this).apply {
     orientation = LinearLayout.VERTICAL
@@ -301,7 +293,8 @@ onDone(nama)
     return row
     }
 
-    private fun getNamaLengkapSync(uid: String): String = _namaCache[uid].orEmpty()
+    private fun getNamaLengkapSync(uid: String, roleSender: String): String =
+        _namaCache["${uid}_${roleSender}_${mode}"].orEmpty()
 
 
     private fun send() {

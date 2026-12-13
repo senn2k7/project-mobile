@@ -110,9 +110,13 @@ fun effectivePercent(q: Quiz, a: QuizAttempt): Int {
  * 3. data lama yang menyimpan skor 0-100 di `correct` -> diturunkan dari `percent`.
  */
 fun gradedCorrectCount(q: Quiz, a: QuizAttempt): Int {
-    if (a.gradedAt <= 0L) return 0
     val total = q.questions.size
     if (total <= 0) return 0
+
+    // Kuis tanpa isian: sistem menilai langsung saat submit, nilai disimpan di
+    // field `correct` pada dokumen percobaan. Jadi tidak perlu gradedAt.
+    if (a.correct in 0..total) return a.correct
+    if (a.gradedAt <= 0L) return 0
 
     val manual = a.manualScores
     if (manual.isNotEmpty()) {
@@ -121,7 +125,6 @@ fun gradedCorrectCount(q: Quiz, a: QuizAttempt): Int {
             return (0 until total).count { (manual[it.toString()] ?: 0) > 0 }
         }
     }
-    if (a.correct in 0..total) return a.correct
 
     // Data lama: `correct` berisi skor 0-100, bukan jumlah soal.
     val ratio = a.percent.coerceIn(0, 100) / 100.0

@@ -96,41 +96,27 @@ class FirestorePengajarProfilRepository : PengajarProfilRepository {
                 .document(uid)
                 .get()
                 .addOnSuccessListener { profileSnapshot ->
-                    db.collection("users")
-                        .document(uid)
-                        .get()
-                        .addOnSuccessListener { userSnapshot ->
+                    val namaProfil = profileSnapshot.getString("nama").orEmpty()
+                    val nama = namaProfil
+                    val dataAda = profileSnapshot.exists()
 
-                            val namaProfil = profileSnapshot.getString("nama").orEmpty()
-                            val namaUser = userSnapshot.getString("nama").orEmpty()
+                    val result = if (dataAda) {
+                        PengajarProfilGuru(
+                            uid = uid,
+                            nama = nama,
+                            gelar = profileSnapshot.getString("gelar").orEmpty(),
+                            fotoUrl = profileSnapshot.getString("foto_url")
+                                ?: profileSnapshot.getString("fotoUrl").orEmpty(),
+                            institusiId = profileSnapshot.getString("institusi_id")
+                                ?: profileSnapshot.getString("institusiId").orEmpty()
+                        )
+                    } else {
+                        null
+                    }
 
-                            val nama = namaProfil.ifBlank { namaUser }
-
-                            val dataAda = profileSnapshot.exists() || userSnapshot.exists()
-
-                            val result = if (dataAda) {
-                                PengajarProfilGuru(
-                                    uid = uid,
-                                    nama = nama,
-                                    gelar = profileSnapshot.getString("gelar").orEmpty(),
-                                    fotoUrl = profileSnapshot.getString("foto_url")
-                                        ?: profileSnapshot.getString("fotoUrl").orEmpty(),
-                                    institusiId = profileSnapshot.getString("institusi_id")
-                                        ?: profileSnapshot.getString("institusiId").orEmpty()
-                                )
-                            } else {
-                                null
-                            }
-
-                            if (continuation.isActive) {
-                                continuation.resume(result)
-                            }
-                        }
-                        .addOnFailureListener {
-                            if (continuation.isActive) {
-                                continuation.resume(null)
-                            }
-                        }
+                    if (continuation.isActive) {
+                        continuation.resume(result)
+                    }
                 }
                 .addOnFailureListener {
                     if (continuation.isActive) {

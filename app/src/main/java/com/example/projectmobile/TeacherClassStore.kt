@@ -319,7 +319,8 @@ object TeacherClassStore {
                         filePath = o.optString("filePath"),
                         mimeType = o.optString("mimeType"),
                         fileSize = o.optLong("fileSize", 0L),
-                        jadwalKelas = o.optLong("jadwalKelas", 0L)
+                        jadwalKelas = o.optLong("jadwalKelas", 0L),
+                        jadwalSelesai = o.optLong("jadwalSelesai", 0L)
                     )
                 )
             }
@@ -345,6 +346,7 @@ object TeacherClassStore {
                     put("mimeType", m.mimeType)
                     put("fileSize", m.fileSize)
                     put("jadwalKelas", m.jadwalKelas)
+                    put("jadwalSelesai", m.jadwalSelesai)
                 }
             )
         }

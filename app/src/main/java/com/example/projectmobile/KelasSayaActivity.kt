@@ -354,7 +354,7 @@ class KelasSayaActivity : AppCompatActivity() {
                         startActivity(intent)
                     }
                     "Profil" -> {
-                        UiKit.openProfile(this@KelasSayaActivity, PilihPeranActivity.ROLE_PENGAJAR, ModePembelajaranActivity.MODE_INSTITUSI)
+                        UiKit.openProfile(this@KelasSayaActivity, PilihPeranActivity.ROLE_PENGAJAR, UiKit.modeOf(intent))
                     }
                 }
             }

@@ -19,6 +19,9 @@ class PresensiPelajarActivity : AppCompatActivity() {
     private var backgrounded = false
     private var currentNumber = 0
     private var currentMaterialId = ""
+    private var meetingMaterials: List<TeacherMaterial> = emptyList()
+    private var loadingMeetings = false
+    private var meetingsLoaded = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -42,15 +45,53 @@ class PresensiPelajarActivity : AppCompatActivity() {
             finish()
             return
         }
+        val local = TeacherClassStore.materials(this, classCode)
+        if (local.isNotEmpty() && meetingMaterials.isEmpty()) {
+            meetingMaterials = local
+        } else if (local.isEmpty()) {
+            if (!loadingMeetings && !meetingsLoaded) {
+                loadingMeetings = true
+                FirebaseManager.getClassMaterials(
+                    classCode,
+                    onSuccess = { meetings ->
+                        loadingMeetings = false
+                        meetingsLoaded = true
+                        meetingMaterials = meetings.map { m ->
+                            TeacherMaterial(
+                                id = m.materialId,
+                                classCode = classCode,
+                                title = m.title,
+                                description = m.description,
+                                fileName = m.fileName,
+                                createdAt = 0L,
+                                meeting = m.number,
+                                filePath = m.filePath,
+                                mimeType = m.mimeType,
+                                fileSize = m.fileSize
+                            )
+                        }
+                        render()
+                    },
+                    onFailure = {
+                        loadingMeetings = false
+                        meetingsLoaded = true
+                        render()
+                    }
+                )
+                return
+            }
+        }
         if (presenceLoaded && !backgrounded) {
-            setContentView(build(info))
+            setContentView(build(info, meetingMaterials))
             return
         }
         presenceLoaded = false
         backgrounded = false
-        setContentView(build(info))
-        val materialId = currentMaterialId
-        if (materialId.isBlank()) return
+        setContentView(build(info, meetingMaterials))
+        val picked = resolve(meetingMaterials)
+        if (picked == null) return
+        val materialId = picked.second.id
+        currentMaterialId = materialId
         val uid = FirebaseAuthManager.currentUser?.uid
         if (uid.isNullOrBlank()) return
         FirebaseManager.loadManualPresence(
@@ -79,12 +120,12 @@ class PresensiPelajarActivity : AppCompatActivity() {
         return Pair(idx + 1, materials[idx])
     }
 
-    private fun build(info: ClassInfo): View {
+    private fun build(info: ClassInfo, materials: List<TeacherMaterial>): View {
         val root = UiKit.root(this)
         root.addView(UiKit.topBar(this, "Presensi Kelas") { finish() })
         val (scroll, content) = UiKit.scroll(this)
 
-        val picked = resolve(TeacherClassStore.materials(this, classCode))
+        val picked = resolve(materials)
         if (picked == null) {
             content.addView(infoCard("Presensi belum tersedia", "Pengajar belum menambahkan pertemuan pada kelas ini."))
             root.addView(scroll, UiKit.scrollParams())

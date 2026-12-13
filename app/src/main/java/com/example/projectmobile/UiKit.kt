@@ -59,8 +59,13 @@ object UiKit {
     val DISABLED: Int = Color.parseColor("#EEF2F8")
 
     fun getBerandaIntent(context: Activity, role: String? = null, mode: String? = null): Intent {
-        val currentRole = role ?: context.intent.getStringExtra(PilihPeranActivity.EXTRA_ROLE) ?: PilihPeranActivity.ROLE_PELAJAR
-        val currentMode = mode ?: context.intent.getStringExtra(ModePembelajaranActivity.EXTRA_MODE_PEMBELAJARAN) ?: ModePembelajaranActivity.MODE_INSTITUSI
+        val uid = FirebaseAuthManager.currentUser?.uid.orEmpty()
+        val currentRole = role
+            ?: context.intent.getStringExtra(PilihPeranActivity.EXTRA_ROLE)
+            ?: SessionStore.getLastRole(context, uid, PilihPeranActivity.ROLE_PELAJAR)
+        val currentMode = mode
+            ?: context.intent.getStringExtra(ModePembelajaranActivity.EXTRA_MODE_PEMBELAJARAN)
+            ?: SessionStore.getLastMode(context, uid, ModePembelajaranActivity.MODE_MANDIRI)
 
         val tujuan = if (currentRole == PilihPeranActivity.ROLE_PELAJAR && currentMode == ModePembelajaranActivity.MODE_INSTITUSI) {
             BerandaPelajarInstitusiActivity::class.java
@@ -87,7 +92,7 @@ object UiKit {
 
     fun modeOf(intent: Intent): String =
         intent.getStringExtra(ModePembelajaranActivity.EXTRA_MODE_PEMBELAJARAN)
-            ?: ModePembelajaranActivity.MODE_INSTITUSI
+            ?: ModePembelajaranActivity.MODE_MANDIRI
 
     fun withProfile(intent: Intent, role: String, mode: String): Intent = intent.apply {
         putExtra(PilihPeranActivity.EXTRA_ROLE, role)
@@ -111,8 +116,6 @@ object UiKit {
             profileTransition(from, opening = true)
         }
     }
-
-    // ------------------------------------------------------------------
     // Bentuk dan teks dasar
     // ------------------------------------------------------------------
 

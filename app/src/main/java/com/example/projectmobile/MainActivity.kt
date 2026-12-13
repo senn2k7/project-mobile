@@ -42,44 +42,28 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
-        FirebaseManager.ensureUserProfile(
-            scope = lifecycleScope,
-            uid = uid,
-            nama = namaDefault,
-            email = email,
-            onSuccess = {
-                FirebaseFirestore.getInstance()
-                    .collection("users")
-                    .document(uid)
-                    .get()
-                    .addOnSuccessListener { document ->
-                        val nama = document.getString("nama")
-                            ?: namaDefault
+        val lastRole = SessionStore.getLastRole(this, uid, "")
+        val lastMode = SessionStore.getLastMode(this, uid, "")
+        if (lastRole.isNotEmpty() && lastMode.isNotEmpty()) {
+            MandiriStartupSync.start(this, uid, lastRole, lastMode)
+        }
 
-                        bukaModePembelajaran(uid, nama, email)
-                    }
-                    .addOnFailureListener { error ->
-                        android.util.Log.e(
-                            "MainActivity",
-                            "Gagal mengambil data dasar pengguna",
-                            error
-                        )
-                        Toast.makeText(
-                            this,
-                            "Gagal memuat data akun. Periksa koneksi internet.",
-                            Toast.LENGTH_LONG
-                        ).show()
-                        openOnboarding()
-                    }
-            },
-            onFailure = { message ->
-                Toast.makeText(
-                    this,
-                    "Gagal menyiapkan akun: $message",
-                    Toast.LENGTH_LONG
-                ).show()
-                openOnboarding()
-            }
+        FirebaseManager.ensureUserProfile(
+        scope = lifecycleScope,
+        uid = uid,
+        nama = namaDefault,
+        email = email,
+        onSuccess = {
+        bukaModePembelajaran(uid, namaDefault, email)
+        },
+        onFailure = { message ->
+        Toast.makeText(
+        this,
+        "Gagal menyiapkan akun: $message",
+        Toast.LENGTH_LONG
+        ).show()
+        openOnboarding()
+        }
         )
     }
 

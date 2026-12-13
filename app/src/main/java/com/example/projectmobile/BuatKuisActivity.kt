@@ -458,7 +458,7 @@ class BuatKuisActivity : AppCompatActivity() {
                         startActivity(intent)
                     }
                     "Profil" -> {
-                        UiKit.openProfile(this@BuatKuisActivity, PilihPeranActivity.ROLE_PENGAJAR, ModePembelajaranActivity.MODE_INSTITUSI)
+                        UiKit.openProfile(this@BuatKuisActivity, PilihPeranActivity.ROLE_PENGAJAR, UiKit.modeOf(intent))
                     }
                 }
             }

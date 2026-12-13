@@ -662,7 +662,7 @@ class PengumpulanTugasActivity : AppCompatActivity() {
                         startActivity(intent)
                     }
                     "Profil" -> {
-                        UiKit.openProfile(this@PengumpulanTugasActivity, PilihPeranActivity.ROLE_PENGAJAR, ModePembelajaranActivity.MODE_INSTITUSI)
+                        UiKit.openProfile(this@PengumpulanTugasActivity, PilihPeranActivity.ROLE_PENGAJAR, UiKit.modeOf(intent))
                     }
                 }
             }
