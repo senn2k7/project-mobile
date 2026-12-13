@@ -131,4 +131,18 @@
     <string name="kuis_salah_format">Jawaban Salah: %1$d</string>
     <string name="msg_gagal_simpan">Gagal menyimpan data</string>
     <string name="kuis_nilai_format">%1$d/%2$d (%3$d%%)</string>
+    <string name="penilaian_title">Penilaian Tugas</string>
+    <string name="penilaian_status_sudah">Sudah Dinilai</string>
+    <string name="penilaian_status_belum">Perlu Dinilai</string>
+    <string name="penilaian_nilai_badge">Nilai %1$d</string>
+    <string name="penilaian_label_jawaban">Jawaban Pelajar</string>
+    <string name="penilaian_jawaban_kosong">Tidak ada teks jawaban</string>
+    <string name="penilaian_label_form">Beri Penilaian</string>
+    <string name="penilaian_label_nilai">Nilai (0–100)</string>
+    <string name="penilaian_hint_nilai">Masukkan nilai 0 - 100</string>
+    <string name="penilaian_label_catatan">Catatan Pengajar (Opsional)</string>
+    <string name="penilaian_hint_catatan">Tulis masukan untuk pelajar…</string>
+    <string name="penilaian_btn_simpan">Simpan Penilaian</string>
+    <string name="penilaian_err_nilai">Nilai harus angka antara 0 hingga 100</string>
+    <string name="penilaian_sukses">Penilaian berhasil disimpan</string>
 </resources>

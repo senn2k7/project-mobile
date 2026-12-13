@@ -309,22 +309,60 @@ class FakeTugasRepository(
 }
 
 class FakePengumpulanRepository : PengumpulanRepository {
-    private val _pengumpulanFlow = MutableStateFlow(
-        mutableListOf(
-            Pengumpulan(
-                id = "peng_t3",
-                tugasId = "t3",
-                pelajarId = "pelajar_me",
-                namaPelajar = "Andi Pratama",
-                waktuKumpul = System.currentTimeMillis() - 86400000L * 2,
-                namaFile = "Laporan_Basis_Data.pdf",
-                tipeFile = "application/pdf",
-                ukuranByte = 2400000L,
-                url = "",
-                jawabanText = "Berikut laporan basis data.",
-                nilai = 85
-            )
+    private val pelajarNames = listOf(
+        "Nadia Putri", "Rizky Pratama", "Siti Aulia", "Andi Saputra",
+        "Dewi Lestari", "Ahmad Fauzi", "Rina Marlina", "Budi Santoso",
+        "Citra Kirana", "Dedi Kurniawan", "Eka Putri", "Fajar Hidayat",
+        "Gita Gutawa", "Hadi Sucipto", "Indah Permata", "Joko Widodo",
+        "Kartika Sari", "Lukman Hakim", "Maya Estianty", "Novan Pratama",
+        "Olivia Zalianty", "Putri Titian", "Qomaruddin", "Rian D'Masiv", "Sinta Bella"
+    )
+
+    private val allPelajar = pelajarNames.mapIndexed { index, name ->
+        PelajarKelas(
+            uid = "p_$index",
+            nama = name,
+            nim = "105220${String.format(Locale.getDefault(), "%02d", index + 1)}",
+            fotoUrl = ""
         )
+    }
+
+    private val _pengumpulanFlow = MutableStateFlow(
+        buildList {
+            add(
+                Pengumpulan(
+                    id = "peng_t3",
+                    tugasId = "t3",
+                    pelajarId = "pelajar_me",
+                    namaPelajar = "Andi Pratama",
+                    waktuKumpul = System.currentTimeMillis() - 86400000L * 2,
+                    namaFile = "Laporan_Basis_Data.pdf",
+                    tipeFile = "application/pdf",
+                    ukuranByte = 2400000L,
+                    url = "",
+                    jawabanText = "Berikut laporan basis data.",
+                    nilai = 85
+                )
+            )
+            allPelajar.take(18).forEachIndexed { index, p ->
+                add(
+                    Pengumpulan(
+                        id = "peng_$index",
+                        tugasId = "",
+                        pelajarId = p.uid,
+                        namaPelajar = p.nama,
+                        fotoUrl = p.fotoUrl,
+                        waktuKumpul = System.currentTimeMillis() - index * 3600000L,
+                        namaFile = "Tugas_${p.nama.replace(" ", "_")}.pdf",
+                        tipeFile = "application/pdf",
+                        ukuranByte = 2100000L,
+                        url = "",
+                        jawabanText = "Berikut hasil pengerjaan tugas dari ${p.nama}.",
+                        nilai = if (index < 5) 80 + index * 2 else null
+                    )
+                )
+            }
+        }
     )
 
     override suspend fun kumpulkanTugas(tugasId: String, pelajarId: String, jawabanText: String, lampiran: FileLampiranInput?): Result<String> {
@@ -344,9 +382,7 @@ class FakePengumpulanRepository : PengumpulanRepository {
             url = lampiran?.uriString ?: "",
             jawabanText = jawabanText
         )
-        val currentList = _pengumpulanFlow.value.toMutableList()
-        currentList.add(p)
-        _pengumpulanFlow.value = currentList
+        _pengumpulanFlow.value = _pengumpulanFlow.value + p
         return Result.success(id)
     }
 
@@ -357,62 +393,43 @@ class FakePengumpulanRepository : PengumpulanRepository {
         return _pengumpulanFlow.map { list -> list.filter { it.pelajarId == pelajarId } }
     }
 
-    private val pelajarNames = listOf(
-        "Nadia Putri", "Rizky Pratama", "Siti Aulia", "Andi Saputra",
-        "Dewi Lestari", "Ahmad Fauzi", "Rina Marlina", "Budi Santoso",
-        "Citra Kirana", "Dedi Kurniawan", "Eka Putri", "Fajar Hidayat",
-        "Gita Gutawa", "Hadi Sucipto", "Indah Permata", "Joko Widodo",
-        "Kartika Sari", "Lukman Hakim", "Maya Estianty", "Novan Pratama",
-        "Olivia Zalianty", "Putri Titian", "Qomaruddin", "Rian D'Masiv", "Sinta Bella"
-    )
+    override fun pengumpulanById(id: String): Flow<Pengumpulan?> {
+        return _pengumpulanFlow.map { list -> list.find { it.id == id } }
+    }
+
+    override suspend fun nilaiPengumpulan(pengumpulanId: String, nilai: Int, catatan: String): Result<Unit> {
+        if (nilai !in 0..100) return Result.failure(Exception("Nilai harus antara 0 sampai 100"))
+        val updated = _pengumpulanFlow.value.map {
+            if (it.id == pengumpulanId) it.copy(nilai = nilai, catatanPengajar = catatan) else it
+        }
+        _pengumpulanFlow.value = updated
+        return Result.success(Unit)
+    }
 
     override fun statusPengumpulan(tugasId: String, query: String, filterStatus: String): Flow<DaftarPengumpulan> {
-        val allPelajar = pelajarNames.mapIndexed { index, name ->
-            PelajarKelas(
-                uid = "p_$index",
-                nama = name,
-                nim = "105220${String.format(Locale.getDefault(), "%02d", index + 1)}",
-                fotoUrl = ""
-            )
-        }
+        return _pengumpulanFlow.map { all ->
+            val sudahList = all.filter { it.tugasId.isEmpty() || it.tugasId == tugasId }
+            val sudahIds = sudahList.map { it.pelajarId }.toSet()
+            val belumFiltered = allPelajar.filter { !sudahIds.contains(it.uid) }
 
-        val sudahList = allPelajar.take(18).mapIndexed { index, p ->
-            Pengumpulan(
-                id = "peng_$index",
-                tugasId = tugasId,
-                pelajarId = p.uid,
-                namaPelajar = p.nama,
-                fotoUrl = p.fotoUrl,
-                waktuKumpul = System.currentTimeMillis() - index * 3600000L,
-                namaFile = "Tugas_${p.nama.replace(" ", "_")}.pdf",
-                tipeFile = "application/pdf",
-                ukuranByte = 2100000L,
-                url = ""
-            )
-        }
+            var filteredSudah = sudahList
+            var filteredBelum = belumFiltered
 
-        val sudahIds = sudahList.map { it.pelajarId }.toSet()
-        val belumFiltered = allPelajar.filter { !sudahIds.contains(it.uid) }
+            if (query.isNotBlank()) {
+                filteredSudah = filteredSudah.filter { it.namaPelajar.contains(query, ignoreCase = true) }
+                filteredBelum = filteredBelum.filter { it.nama.contains(query, ignoreCase = true) }
+            }
 
-        var filteredSudah = sudahList
-        var filteredBelum = belumFiltered
+            val finalSudah = if (filterStatus.equals("BELUM", ignoreCase = true)) emptyList() else filteredSudah
+            val finalBelum = if (filterStatus.equals("SUDAH", ignoreCase = true)) emptyList() else filteredBelum
 
-        if (query.isNotBlank()) {
-            filteredSudah = filteredSudah.filter { it.namaPelajar.contains(query, ignoreCase = true) }
-            filteredBelum = filteredBelum.filter { it.nama.contains(query, ignoreCase = true) }
-        }
-
-        val finalSudah = if (filterStatus.equals("BELUM", ignoreCase = true)) emptyList() else filteredSudah
-        val finalBelum = if (filterStatus.equals("SUDAH", ignoreCase = true)) emptyList() else filteredBelum
-
-        return flowOf(
             DaftarPengumpulan(
                 sudahMengumpulkan = finalSudah,
                 belumMengumpulkan = finalBelum,
                 totalSudah = sudahList.size,
                 totalBelum = belumFiltered.size
             )
-        )
+        }
     }
 }
 
@@ -427,9 +444,6 @@ class FakePengajarStatistikRepository : PengajarStatistikRepository {
     )
 }
 
-class FakePengajarNotifikasiRepository : PengajarNotifikasiRepository {
-    override fun getUnreadCount(): Flow<Int> = flowOf(2)
-}
 
 class FakeKuisRepository(
     private val kelasRepo: KelasRepository = FakePengajarKelasRepository()
@@ -633,5 +647,26 @@ class FakeChatAiRepository : ChatAiRepository {
         _pesanFlow.value = currentList
 
         return Result.success(userMsgId)
+    }
+}
+
+class FakePengajarNotifikasiRepository : PengajarNotifikasiRepository {
+    private val _notifikasiFlow = MutableStateFlow(
+        listOf(
+            NotifikasiPengajar("1", "Tugas Baru: UI Login", "Tugas 'Membuat UI Login Android' telah dipublikasikan.", TipeNotifikasiPengajar.TUGAS_BARU, false, System.currentTimeMillis() - 3600000L, "t1"),
+            NotifikasiPengajar("2", "Nilai Keluar: Basis Data", "Hasil kuis 'Basis Data' sudah keluar.", TipeNotifikasiPengajar.NILAI_DIBUTUHKAN, false, System.currentTimeMillis() - 7200000L, "k3")
+        )
+    )
+    override fun getUnreadCount(): Flow<Int> = _notifikasiFlow.map { list -> list.count { !it.sudahDibaca } }
+    override fun getNotifikasi(pengajarId: String): Flow<List<NotifikasiPengajar>> = _notifikasiFlow
+    override suspend fun tandaiDibaca(id: String): Result<Unit> {
+        _notifikasiFlow.value = _notifikasiFlow.value.map {
+            if (it.id == id) it.copy(sudahDibaca = true) else it
+        }
+        return Result.success(Unit)
+    }
+    override suspend fun tandaiSemuaDibaca(pengajarId: String): Result<Unit> {
+        _notifikasiFlow.value = _notifikasiFlow.value.map { it.copy(sudahDibaca = true) }
+        return Result.success(Unit)
     }
 }

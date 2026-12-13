@@ -59,15 +59,15 @@ interface PengumpulanRepository {
     fun statusPengumpulan(tugasId: String, query: String = "", filterStatus: String = "SEMUA"): Flow<DaftarPengumpulan>
     suspend fun kumpulkanTugas(tugasId: String, pelajarId: String, jawabanText: String, lampiran: FileLampiranInput?): Result<String>
     fun getPengumpulanPelajar(pelajarId: String = ""): Flow<List<Pengumpulan>>
+    fun pengumpulanById(id: String): Flow<Pengumpulan?>
+    suspend fun nilaiPengumpulan(pengumpulanId: String, nilai: Int, catatan: String): Result<Unit>
 }
 
 interface PengajarStatistikRepository {
     fun getStatistik(): Flow<PengajarStatistikBeranda>
 }
 
-interface PengajarNotifikasiRepository {
-    fun getUnreadCount(): Flow<Int>
-}
+
 
 interface DiskusiRepository {
     fun pesanPerKelas(kelasId: String): Flow<List<PesanDiskusi>>
@@ -179,15 +179,15 @@ class EmptyPengumpulanRepository : PengumpulanRepository {
     override fun statusPengumpulan(tugasId: String, query: String, filterStatus: String): Flow<DaftarPengumpulan> = flowOf(DaftarPengumpulan())
     override suspend fun kumpulkanTugas(tugasId: String, pelajarId: String, jawabanText: String, lampiran: FileLampiranInput?): Result<String> = Result.failure(Exception("Belum terhubung ke database"))
     override fun getPengumpulanPelajar(pelajarId: String): Flow<List<Pengumpulan>> = flowOf(emptyList())
+    override fun pengumpulanById(id: String): Flow<Pengumpulan?> = flowOf(null)
+    override suspend fun nilaiPengumpulan(pengumpulanId: String, nilai: Int, catatan: String): Result<Unit> = Result.failure(Exception("Belum terhubung ke database"))
 }
 
 class EmptyPengajarStatistikRepository : PengajarStatistikRepository {
     override fun getStatistik(): Flow<PengajarStatistikBeranda> = flowOf(PengajarStatistikBeranda())
 }
 
-class EmptyPengajarNotifikasiRepository : PengajarNotifikasiRepository {
-    override fun getUnreadCount(): Flow<Int> = flowOf(0)
-}
+
 
 class EmptyDiskusiRepository : DiskusiRepository {
     override fun pesanPerKelas(kelasId: String): Flow<List<PesanDiskusi>> = flowOf(emptyList())

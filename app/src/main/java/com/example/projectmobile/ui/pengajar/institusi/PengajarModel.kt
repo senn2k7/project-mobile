@@ -185,7 +185,8 @@ data class Pengumpulan(
     val ukuranByte: Long = 0L,
     val url: String = "",
     val jawabanText: String = "",
-    val nilai: Int? = null
+    val nilai: Int? = null,
+    val catatanPengajar: String = ""
 )
 
 data class DaftarPengumpulan(

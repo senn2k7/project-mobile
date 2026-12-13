@@ -56,7 +56,7 @@ class PengajarBerandaActivity : AppCompatActivity() {
         }
 
         findViewById<View>(R.id.btnNotification).setOnClickListener {
-            startActivity(Intent(this, NotifikasiActivity::class.java))
+            startActivity(Intent(this, PengajarNotifikasiInstitusiActivity::class.java))
         }
 
         lifecycleScope.launch {

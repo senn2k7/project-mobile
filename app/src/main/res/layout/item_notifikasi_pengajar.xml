@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/rootNotif"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="12dp"
+    android:background="@drawable/inst_bg_card_large"
+    android:orientation="horizontal"
+    android:padding="16dp">
+
+    <ImageView
+        android:id="@+id/ivIconNotif"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:background="@drawable/inst_bg_pill_counter"
+        android:padding="8dp"
+        android:src="@drawable/ic_assignment_check"
+        app:tint="@color/inst_primary" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/tvJudul"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="@color/inst_navy"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            tools:text="Tugas Baru: UI Login" />
+
+        <TextView
+            android:id="@+id/tvIsi"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:textColor="@color/inst_muted"
+            android:textSize="13sp"
+            tools:text="Tugas 'Membuat UI Login Android' telah dipublikasikan." />
+
+        <TextView
+            android:id="@+id/tvWaktu"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:textColor="@color/inst_muted"
+            android:textSize="11sp"
+            tools:text="1 jam yang lalu" />
+    </LinearLayout>
+
+    <View
+        android:id="@+id/dotUnread"
+        android:layout_width="8dp"
+        android:layout_height="8dp"
+        android:layout_gravity="center_vertical"
+        android:layout_marginStart="8dp"
+        android:background="@drawable/inst_bg_notif_dot" />
+</LinearLayout>

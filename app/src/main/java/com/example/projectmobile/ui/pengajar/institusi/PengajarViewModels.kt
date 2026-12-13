@@ -242,6 +242,35 @@ class PengumpulanViewModel(
     }
 }
 
+class PenilaianTugasViewModel(
+    private val pengumpulanId: String,
+    private val pengumpulanRepo: PengumpulanRepository = PengajarRepositoryProvider.providePengumpulanRepo()
+) : ViewModel() {
+
+    private val _pengumpulan = MutableStateFlow<Pengumpulan?>(null)
+    val pengumpulan: StateFlow<Pengumpulan?> = _pengumpulan.asStateFlow()
+
+    private val _simpanState = MutableStateFlow<PengajarUiState<Unit>?>(null)
+    val simpanState: StateFlow<PengajarUiState<Unit>?> = _simpanState.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            pengumpulanRepo.pengumpulanById(pengumpulanId).collectLatest {
+                _pengumpulan.value = it
+            }
+        }
+    }
+
+    fun simpanPenilaian(nilai: Int, catatan: String) {
+        viewModelScope.launch {
+            _simpanState.value = PengajarUiState.Loading
+            pengumpulanRepo.nilaiPengumpulan(pengumpulanId, nilai, catatan)
+                .onSuccess { _simpanState.value = PengajarUiState.Success(Unit) }
+                .onFailure { _simpanState.value = PengajarUiState.Error(it.message ?: "Gagal menyimpan penilaian") }
+        }
+    }
+}
+
 class DetailKelasViewModelFactory(private val kelasId: String) : ViewModelProvider.Factory {
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         if (modelClass.isAssignableFrom(DetailKelasViewModel::class.java)) {
@@ -277,6 +306,16 @@ class PengumpulanViewModelFactory(private val tugasId: String) : ViewModelProvid
         if (modelClass.isAssignableFrom(PengumpulanViewModel::class.java)) {
             @Suppress("UNCHECKED_CAST")
             return PengumpulanViewModel(tugasId) as T
+        }
+        throw IllegalArgumentException("Unknown ViewModel class")
+    }
+}
+
+class PenilaianTugasViewModelFactory(private val pengumpulanId: String) : ViewModelProvider.Factory {
+    override fun <T : ViewModel> create(modelClass: Class<T>): T {
+        if (modelClass.isAssignableFrom(PenilaianTugasViewModel::class.java)) {
+            @Suppress("UNCHECKED_CAST")
+            return PenilaianTugasViewModel(pengumpulanId) as T
         }
         throw IllegalArgumentException("Unknown ViewModel class")
     }

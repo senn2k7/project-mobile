@@ -2,6 +2,7 @@ package com.example.projectmobile.ui.pengajar.institusi
 
 import android.graphics.Color
 import android.graphics.Typeface
+import android.content.Intent
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
@@ -80,7 +81,10 @@ class PengajarPengumpulanTugasActivity : AppCompatActivity() {
     private fun setupRecyclerViews() {
         rvSudahMengumpulkan.layoutManager = LinearLayoutManager(this)
         sudahAdapter = PengajarSudahMengumpulkanAdapter { item ->
-            Toast.makeText(this, "Pengumpulan: ${item.namaPelajar} (TODO)", Toast.LENGTH_SHORT).show()
+            val intent = Intent(this, PengajarPenilaianTugasActivity::class.java).apply {
+                putExtra(PengajarPenilaianTugasActivity.EXTRA_PENGUMPULAN_ID, item.id)
+            }
+            startActivity(intent)
         }
         rvSudahMengumpulkan.adapter = sudahAdapter
 

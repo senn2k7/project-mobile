@@ -118,6 +118,15 @@
             android:name=".ui.pengajar.institusi.PengajarKelasSayaActivity"
             android:exported="false" />
         <activity
+            android:name=".ui.pengajar.institusi.PengajarNotifikasiInstitusiActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.pengajar.institusi.PengajarNotifikasiDetailActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.pengajar.institusi.PengajarPenilaianTugasActivity"
+            android:exported="false" />
+        <activity
             android:name=".ui.pengajar.institusi.PengajarDetailKelasActivity"
             android:exported="false" />
         <activity
