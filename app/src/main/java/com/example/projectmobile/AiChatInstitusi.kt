@@ -93,11 +93,13 @@ object AiChatInstitusi {
                 ?: AiChatHistoryStore.newSessionId(role, "institusi")
         }
         val local = runCatching { AiChatHistoryStore.loadLocal(app).firstOrNull { it.id == id } }.getOrNull()
-        if (local != null) applyHistory(id, local.messages)
+        if (local != null && local.messages.isNotEmpty()) applyHistory(id, local.messages)
         this.scope.launch {
-            val cloud = runCatching { AiChatHistoryStore.loadCloud().first() }
-                .getOrNull()?.firstOrNull { it.id == id } ?: return@launch
-            if (cloud.messages.isNotEmpty()) applyHistory(id, cloud.messages)
+            val cloud = runCatching {
+                AiChatHistoryStore.loadCloud().first().firstOrNull { it.id == id }
+            }.getOrNull()
+            val merged = AiChatHistoryStore.latestSession(local, cloud) ?: return@launch
+            applyHistory(id, merged.messages)
         }
     }
 

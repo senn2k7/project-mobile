@@ -369,6 +369,7 @@ class PilihPeranActivity : AppCompatActivity() {
         if (uid != null) {
             SessionStore.save(this, uid, role, mode)
             MandiriStartupSync.start(this, uid, role, mode)
+            AiChatHistoryStore.preloadCloud(this)
         }
 
         val next = UiKit.getBerandaIntent(this, role, mode)

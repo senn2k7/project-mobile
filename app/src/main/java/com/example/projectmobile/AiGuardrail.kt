@@ -25,7 +25,12 @@ object AiGuardrail {
         "dosen", "guru", "sekolah", "kuliah", "mapel", "mata kuliah", "praktikum", "skripsi",
         "jurnal", "referensi", "fisika", "kimia", "biologi", "matematika", "sejarah", "ekonomi",
         "geografi", "sosiologi", "bahasa inggris", "pemrograman", "kode", "coding", "algoritma",
-        "database", "jaringan", "struktur data", "informatika", "ipa", "ips", "pkn"
+        "database", "jaringan", "struktur data", "informatika", "ipa", "ips", "pkn",
+        // Tambahan ranah akademik / pendidikan umum (universitas, politeknik, dll)
+        "universitas", "politeknik", "kampus", "pendidikan", "mahasiswa", "mahasiswi",
+        "fakultas", "jurusan", "semester", "sks", "beasiswa", "akreditasi", "sarjana",
+        "diploma", "magister", "doktor", "profesor", "rektor", "dekan", "prodi",
+        "kurikulum", "riset", "penelitian", "seminar", "skripsi", "tesis", "disertasi"
     )
 
     private val academicKeys = strongAcademicKeys + listOf(

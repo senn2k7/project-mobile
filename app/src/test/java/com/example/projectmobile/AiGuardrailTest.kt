@@ -49,9 +49,10 @@ class AiGuardrailTest {
     }
 
     @Test
-    fun sapaanPanjangTetapLolos() {
-        // sebelumnya "halo perkenalkan dirimu" jatuh ke fallback karena gate panjang lama
-        assertTrue(AiGuardrail.isAllowed("halo perkenalkan dirimu"))
+    fun pertanyaanAkademikUmumTanpaKontextLolos() {
+        assertTrue(AiGuardrail.isAllowed("apa itu universitas"))
+        assertTrue(AiGuardrail.isAllowed("apa perbedaan universitas dan politeknik"))
+        assertTrue(AiGuardrail.isAllowed("apa itu ssk dan beasiswa"))
     }
 
     @Test

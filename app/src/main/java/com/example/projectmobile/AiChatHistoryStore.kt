@@ -5,6 +5,7 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -179,7 +180,13 @@ object AiChatHistoryStore {
     }
 
     // ---- Local (jalur 1: cepat, langsung tampil) ----
-    fun saveLocal(ctx: Context, history: AiChatHistory) {
+    @Volatile
+    private var lastPreloadAt = 0L
+    @Volatile
+    private var lastPreloadUid = ""
+    private const val PRELOAD_COOLDOWN_MS = 60_000L
+
+    fun saveLocal(ctx: Context, history: AiChatHistory) = synchronized(this) {
         val list = loadLocal(ctx).toMutableList()
         val idx = list.indexOfFirst { it.id == history.id }
         if (idx >= 0) list[idx] = history else list.add(history)
@@ -193,11 +200,71 @@ object AiChatHistoryStore {
         jsonToHistories(sp.getString("histories", null))
     } catch (_: Exception) { emptyList() }
 
-    fun deleteLocal(ctx: Context, id: String) {
+    fun deleteLocal(ctx: Context, id: String) = synchronized(this) {
         val list = loadLocal(ctx).filterNot { it.id == id }
         ctx.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
             .edit().putString("histories", historiesToJson(list)).apply()
     }
+
+    internal fun inferScope(h: AiChatHistory): String? = when {
+        h.mode == ModePembelajaranActivity.MODE_INSTITUSI && h.contextKey.isNotBlank() -> h.contextKey
+        h.mode == ModePembelajaranActivity.MODE_MANDIRI && h.role.isNotBlank() -> "${h.role}|${h.mode}"
+        else -> null
+    }
+
+    internal fun mergeIntoLocal(ctx: Context, cloud: List<AiChatHistory>) = synchronized(this) {
+        if (cloud.isEmpty()) return@synchronized
+        val merged = mergeHistories(loadLocal(ctx), cloud)
+        val sp = ctx.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+        val editor = sp.edit().putString("histories", historiesToJson(merged))
+        // Pulihkan sesi terakhir per scope bila lokal belum punya (mis. setelah reinstall/ganti HP)
+        val restoredScopes = HashSet<String>()
+        for (h in merged) {
+            val scope = inferScope(h) ?: continue
+            if (restoredScopes.add(scope) && sp.getString("last_$scope", null).isNullOrBlank()) {
+                editor.putString("last_$scope", h.id)
+            }
+        }
+        editor.apply()
+    }
+
+    /**
+     * Pra-muat seluruh history AI dari Firestore ke cache lokal saat user masuk ke aplikasi.
+     * Ketika user membuka fitur AI (Institusi maupun Mandiri), riwayat langsung tersedia instan.
+     */
+    fun preloadCloud(ctx: Context) {
+        val uid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid ?: return
+        val now = System.currentTimeMillis()
+        if (uid == lastPreloadUid && now - lastPreloadAt < PRELOAD_COOLDOWN_MS) return
+        lastPreloadUid = uid
+        lastPreloadAt = now
+        val app = ctx.applicationContext
+        com.google.firebase.firestore.FirebaseFirestore.getInstance()
+            .collection("ai_chat_history").document(uid)
+            .collection("histories")
+            .orderBy("timestamp", com.google.firebase.firestore.Query.Direction.DESCENDING)
+            .limit(MAX_LOCAL.toLong())
+            .get()
+            .addOnSuccessListener { snap ->
+                val list = snap.documents.mapNotNull { parseCloudDoc(it) }
+                mergeIntoLocal(app, list)
+            }
+    }
+
+    private fun parseCloudDoc(doc: com.google.firebase.firestore.DocumentSnapshot): AiChatHistory? = try {
+        val msgsJson = doc.getString("messages") ?: "[]"
+        val o = JSONObject().apply {
+            put("id", doc.getString("id") ?: doc.id)
+            put("title", doc.getString("title") ?: "Tanpa judul")
+            put("timestamp", doc.getLong("timestamp") ?: 0L)
+            put("role", doc.getString("role") ?: "")
+            put("mode", doc.getString("mode") ?: "")
+            put("contextKey", doc.getString("contextKey") ?: "")
+            put("contextLabel", doc.getString("contextLabel") ?: "")
+            put("messages", JSONArray(msgsJson))
+        }
+        AiChatHistory.fromJson(o)
+    } catch (_: Exception) { null }
 
     // ---- Cloud (jalur 2: Firestore, real-time snapshot) ----
     suspend fun saveCloud(history: AiChatHistory): Result<Unit> = try {
@@ -238,28 +305,33 @@ object AiChatHistoryStore {
             .collection("histories").orderBy("timestamp", com.google.firebase.firestore.Query.Direction.DESCENDING)
             .addSnapshotListener { snap, _ ->
                 if (snap == null) return@addSnapshotListener
-                val list = snap.documents.mapNotNull { doc ->
-                    try {
-                        val msgsJson = doc.getString("messages") ?: "[]"
-                        val o = JSONObject().apply {
-                            put("id", doc.getString("id") ?: doc.id)
-                            put("title", doc.getString("title") ?: "Tanpa judul")
-                            put("timestamp", doc.getLong("timestamp") ?: 0L)
-                            put("role", doc.getString("role") ?: "")
-                            put("mode", doc.getString("mode") ?: "")
-                            put("contextKey", doc.getString("contextKey") ?: "")
-                            put("contextLabel", doc.getString("contextLabel") ?: "")
-                            put("messages", JSONArray(msgsJson))
-                        }
-                        AiChatHistory.fromJson(o)
-                    } catch (_: Exception) { null }
-                }
+                val list = snap.documents.mapNotNull { parseCloudDoc(it) }
                 trySend(list)
             }
         awaitClose { reg.remove() }
     }
 
     // ---- Gabungan (lokal dulu agar cepat, lalu merge lokal + cloud real-time) ----
+    /** Pilih versi terbaru untuk satu sesi: lokal atau cloud; jika sama, yang lebih banyak pesan menang. */
+    internal fun latestSession(local: AiChatHistory?, cloud: AiChatHistory?): AiChatHistory? = when {
+        local == null -> cloud
+        cloud == null -> local
+        cloud.timestamp > local.timestamp -> cloud
+        local.timestamp > cloud.timestamp -> local
+        else -> if (cloud.messages.size >= local.messages.size) cloud else local
+    }
+
+    /** Baca satu sesi: lokal dulu (instan), lalu cloud; pemilik data terbaru menang. */
+    suspend fun loadSession(ctx: Context, id: String): AiChatHistory? {
+        val local = loadLocal(ctx).firstOrNull { it.id == id }
+        val cloud = try {
+            loadCloud().first().firstOrNull { it.id == id }
+        } catch (_: Exception) {
+            null
+        }
+        return latestSession(local, cloud)
+    }
+
     fun loadMerged(
         ctx: Context,
         role: String = "",

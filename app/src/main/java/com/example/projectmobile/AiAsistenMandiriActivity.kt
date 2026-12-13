@@ -18,6 +18,7 @@ import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /** AI Asisten untuk mode mandiri (pelajar dan pengajar), memakai konteks kelas dan pertemuan. */
@@ -69,15 +70,25 @@ class AiAsistenMandiriActivity : AppCompatActivity() {
             ?.takeIf { it >= 0 } ?: -1
 
         val roleModeKey = "$role|$mode"
-        activeSessionId = savedInstanceState?.getString(STATE_SESSION_ID)
-            ?: if (!initialKey.isNullOrBlank()) {
-                AiChatHistoryStore.newSessionId(role, mode)
-            } else {
-                lastSessionByRoleMode.getOrPut(roleModeKey) {
-                    AiChatHistoryStore.newSessionId(role, mode)
-                }
-            }
+        val restoredId = savedInstanceState?.getString(STATE_SESSION_ID)
+        activeSessionId = when {
+            restoredId != null -> restoredId
+            !initialKey.isNullOrBlank() -> AiChatHistoryStore.newSessionId(role, mode)
+            else -> AiChatHistoryStore.lastSessionId(this, roleModeKey)
+                ?: lastSessionByRoleMode.getOrPut(roleModeKey) { AiChatHistoryStore.newSessionId(role, mode) }
+        }
         lastSessionByRoleMode[roleModeKey] = activeSessionId
+        AiChatHistoryStore.rememberSession(this, roleModeKey, activeSessionId)
+
+        // Tampilkan sesi terakhir lebih awal: lokal dibaca langsung, cloud dicampur sesudahnya.
+        val localHistory = runCatching {
+            AiChatHistoryStore.loadLocal(this).firstOrNull { it.id == activeSessionId }
+        }.getOrNull()
+        if (localHistory != null && localHistory.messages.isNotEmpty()) {
+            memory[activeSessionId] = localHistory.messages.map {
+                Msg(it.role == "user", it.text, it.attachments, it.time)
+            }.toMutableList()
+        }
 
         lampiran = AiLampiranMandiri(this) { attachment ->
             pendingAttachments.add(attachment)
@@ -87,7 +98,24 @@ class AiAsistenMandiriActivity : AppCompatActivity() {
         setContentView(build())
         renderMessages()
         renderAttachmentPreview()
+
+        // Cloud menyusul: hanya dipakai bila lebih baru dari versi lokal (jangan menimpa data baru).
+        lifecycleScope.launch {
+            val cloud = runCatching {
+                AiChatHistoryStore.loadCloud().first().firstOrNull { it.id == activeSessionId }
+            }.getOrNull()
+            val merged = AiChatHistoryStore.latestSession(localHistory, cloud) ?: return@launch
+            if (merged.id != activeSessionId || !isAlive()) return@launch
+            if (merged.messages.isNotEmpty()) {
+                memory[activeSessionId] = merged.messages.map {
+                    Msg(it.role == "user", it.text, it.attachments, it.time)
+                }.toMutableList()
+                renderMessages()
+            }
+        }
     }
+
+    private fun isAlive(): Boolean = !isFinishing && !isDestroyed
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
@@ -101,6 +129,12 @@ class AiAsistenMandiriActivity : AppCompatActivity() {
     }
 
     private fun memoryKey(): String = activeSessionId
+
+    private fun setActiveSession(id: String) {
+        activeSessionId = id
+        lastSessionByRoleMode["$role|$mode"] = id
+        AiChatHistoryStore.rememberSession(this, "$role|$mode", id)
+    }
 
     private fun messages(): MutableList<Msg> = memory.getOrPut(memoryKey()) {
         mutableListOf(
@@ -322,8 +356,7 @@ class AiAsistenMandiriActivity : AppCompatActivity() {
         ) { picked ->
             pending?.let { handler.removeCallbacks(it) }
             pending = null
-            activeSessionId = picked.id
-            lastSessionByRoleMode["$role|$mode"] = activeSessionId
+            setActiveSession(picked.id)
             if (picked.contextKey.isNotBlank()) {
                 selected = contexts.indexOfFirst { it.key == picked.contextKey }
                     .takeIf { it >= 0 } ?: -1
@@ -504,8 +537,7 @@ class AiAsistenMandiriActivity : AppCompatActivity() {
     private fun newChat() {
         pending?.let { handler.removeCallbacks(it) }
         pending = null
-        activeSessionId = AiChatHistoryStore.newSessionId(role, mode)
-        lastSessionByRoleMode["$role|$mode"] = activeSessionId
+        setActiveSession(AiChatHistoryStore.newSessionId(role, mode))
         pendingAttachments.clear()
         attachmentMenu.visibility = View.GONE
         renderAttachmentPreview()
