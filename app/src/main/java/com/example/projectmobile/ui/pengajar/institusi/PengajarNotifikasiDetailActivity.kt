@@ -1,7 +1,9 @@
 package com.example.projectmobile.ui.pengajar.institusi
 
+import android.content.Intent
 import android.content.res.ColorStateList
 import android.os.Bundle
+import android.view.View
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.TextView
@@ -20,6 +22,7 @@ class PengajarNotifikasiDetailActivity : AppCompatActivity() {
         const val EXTRA_NOTIF_BODY = "extra_notif_body"
         const val EXTRA_NOTIF_TYPE = "extra_notif_type"
         const val EXTRA_NOTIF_TIME = "extra_notif_time"
+        const val EXTRA_NOTIF_SUMBER_ID = "extra_notif_sumber_id"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -60,6 +63,8 @@ class PengajarNotifikasiDetailActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.tvWaktu).text = getString(R.string.notifikasi_meta_format, groupLabel, jam)
 
         val notifType = runCatching { TipeNotifikasiPengajar.valueOf(type) }.getOrNull()
+        val sumberId = intent.getStringExtra(EXTRA_NOTIF_SUMBER_ID).orEmpty()
+
         val iconRes = when (notifType) {
             TipeNotifikasiPengajar.TUGAS_BARU -> R.drawable.ic_description
             TipeNotifikasiPengajar.PENGINGAT_DEADLINE -> R.drawable.ic_calendar_clock
@@ -84,5 +89,51 @@ class PengajarNotifikasiDetailActivity : AppCompatActivity() {
         ivIcon.setImageResource(iconRes)
         iconBox.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(this, colorRes))
         ivIcon.imageTintList = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.inst_white))
+
+        setupContextualActions(notifType, sumberId)
+    }
+
+    private fun setupContextualActions(notifType: TipeNotifikasiPengajar?, sumberId: String) {
+        // ponytail: NILAI_DIBUTUHKAN tidak dihubungkan ke PengajarNilaiHasilKuisActivity.
+        // Destination itu membutuhkan EXTRA_KELAS_ID, sedangkan sumberId fake saat ini "k3"
+        // adalah ID kuis dan bukan kelasId. EXTRA_KUIS_ID juga belum dibaca ViewModel.
+        // Naikkan limit ini dengan membawa kelasId secara eksplisit pada model
+        // NotifikasiPengajar dan membuat NilaiHasilKuisViewModel memilih kuis dari
+        // EXTRA_KUIS_ID, bukan hanya list[0]. Sampai saat itu tampilkan tanpa aksi
+        // daripada menavigasi ke konteks kuis yang salah.
+        // MATERI_BARU dan PENGUMUMAN_KELAS juga tetap tanpa aksi dalam batch ini:
+        // tidak ada detail materi pengajar dengan extra ID materi yang terverifikasi,
+        // dan pengumuman tidak mempunyai sumber tujuan.
+        if (sumberId.isBlank()) return
+
+        val btnBukaTugas = findViewById<TextView>(R.id.btnBukaTugas)
+        val btnLihatPengumpulan = findViewById<TextView>(R.id.btnLihatPengumpulan)
+
+        when (notifType) {
+            TipeNotifikasiPengajar.TUGAS_BARU,
+            TipeNotifikasiPengajar.PENGINGAT_DEADLINE -> {
+                btnBukaTugas.visibility = View.VISIBLE
+                btnBukaTugas.setOnClickListener {
+                    startActivity(
+                        Intent(this, PengajarDetailTugasActivity::class.java).apply {
+                            putExtra(PengajarDetailTugasActivity.EXTRA_TUGAS_ID, sumberId)
+                        }
+                    )
+                }
+            }
+
+            TipeNotifikasiPengajar.TUGAS_DIKUMPULKAN -> {
+                btnLihatPengumpulan.visibility = View.VISIBLE
+                btnLihatPengumpulan.setOnClickListener {
+                    startActivity(
+                        Intent(this, PengajarPengumpulanTugasActivity::class.java).apply {
+                            putExtra(PengajarPengumpulanTugasActivity.EXTRA_TUGAS_ID, sumberId)
+                        }
+                    )
+                }
+            }
+
+            else -> Unit
+        }
     }
 }
