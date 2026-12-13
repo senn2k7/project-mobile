@@ -212,7 +212,7 @@ class AiAssistantActivity : AppCompatActivity() {
         contextTextCol.addView(contextLabel)
 
         val contextVal = TextView(this).apply {
-            text = "Pemrograman Mobile — Pertemuan 1"
+            text = contextLabel()
             textSize = 14f
             setTextColor(navy)
             setTypeface(null, Typeface.BOLD)
@@ -600,4 +600,12 @@ class AiAssistantActivity : AppCompatActivity() {
 
     private fun dp(value: Int): Int =
         (value * resources.displayMetrics.density).toInt()
+
+    /** Label konteks belajar dari sesi aktif, bukan hardcode. */
+    private fun contextLabel(): String {
+        val scope = AiChatInstitusi.scopeKey(role)
+        val id = AiChatHistoryStore.lastSessionId(this, scope) ?: return "Belum memilih materi"
+        val h = runCatching { AiChatHistoryStore.loadLocal(this).firstOrNull { it.id == id } }.getOrNull()
+        return h?.contextLabel?.takeIf { it.isNotBlank() && it != "Belum memilih materi" } ?: "Belum memilih materi"
+    }
 }
