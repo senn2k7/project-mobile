@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
 
 class PengajarFormViewModel(
@@ -52,6 +53,28 @@ class PengajarFormViewModel(
 
     private val _successResult = MutableStateFlow<Pair<String, String>?>(null) // Pair(type, id)
     val successResult: StateFlow<Pair<String, String>?> = _successResult.asStateFlow()
+
+    private val _editingTugasId = MutableStateFlow<String?>(null)
+    val editingTugasId: StateFlow<String?> = _editingTugasId.asStateFlow()
+
+    private val _editLoaded = MutableStateFlow<Tugas?>(null)
+    val editLoaded: StateFlow<Tugas?> = _editLoaded.asStateFlow()
+
+    fun loadTugasForEdit(tugasId: String) {
+        if (tugasId.isBlank() || _editingTugasId.value == tugasId) return
+        _editingTugasId.value = tugasId
+        viewModelScope.launch {
+            val tugas = tugasRepo.tugasById(tugasId).firstOrNull() ?: return@launch
+            _selectedTab.value = 1
+            _selectedKelasId.value = tugas.kelasId
+            _pertemuanKe.value = tugas.pertemuanKe
+            _judul.value = tugas.judul
+            _deskripsi.value = tugas.deskripsi
+            _tenggat.value = tugas.tenggat
+            _tipeTugas.value = tugas.tipe
+            _editLoaded.value = tugas
+        }
+    }
 
     init {
         loadKelas()
@@ -180,12 +203,23 @@ class PengajarFormViewModel(
                     tipe = _tipeTugas.value,
                     lampiranList = _lampiranList.value
                 )
-                val result = tugasRepo.buatTugas(input)
-                _isLoading.value = false
-                if (result.isSuccess) {
-                    _successResult.value = Pair("tugas", result.getOrDefault("t1"))
+                val editId = _editingTugasId.value
+                if (editId != null) {
+                    val result = tugasRepo.updateTugas(editId, input)
+                    _isLoading.value = false
+                    if (result.isSuccess) {
+                        _successResult.value = Pair("tugas_edit", editId)
+                    } else {
+                        _errorMessage.value = result.exceptionOrNull()?.message ?: "Gagal memperbarui tugas"
+                    }
                 } else {
-                    _errorMessage.value = result.exceptionOrNull()?.message ?: "Gagal mengunggah tugas"
+                    val result = tugasRepo.buatTugas(input)
+                    _isLoading.value = false
+                    if (result.isSuccess) {
+                        _successResult.value = Pair("tugas", result.getOrDefault("t1"))
+                    } else {
+                        _errorMessage.value = result.exceptionOrNull()?.message ?: "Gagal mengunggah tugas"
+                    }
                 }
             }
         }

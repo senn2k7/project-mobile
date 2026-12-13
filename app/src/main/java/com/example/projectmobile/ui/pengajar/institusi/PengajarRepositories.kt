@@ -22,6 +22,7 @@ interface PengajarKelasRepository {
     fun getKelasList(searchQuery: String = "", filterInstitusi: Boolean = false, semester: String = "", guruId: String = ""): Flow<List<PengajarKelas>>
     fun getKelasDiikuti(searchQuery: String = "", pelajarId: String = ""): Flow<List<PengajarKelas>>
     fun kelasById(id: String): Flow<Kelas?>
+    suspend fun updateDeskripsi(kelasId: String, deskripsi: String): Result<Unit>
 }
 
 interface MateriRepository {
@@ -34,6 +35,7 @@ interface TugasRepository {
     fun tugasById(id: String): Flow<Tugas?>
     fun lampiran(tugasId: String): Flow<List<LampiranTugas>>
     suspend fun buatTugas(input: InputTugas): Result<String>
+    suspend fun updateTugas(tugasId: String, input: InputTugas): Result<Unit>
     fun tugasMendatang(pelajarId: String = ""): Flow<List<Tugas>>
     fun tugasUntukPelajar(pelajarId: String = ""): Flow<List<Tugas>>
 }
@@ -142,6 +144,7 @@ class EmptyPengajarKelasRepository : PengajarKelasRepository {
     override fun getKelasList(searchQuery: String, filterInstitusi: Boolean, semester: String, guruId: String): Flow<List<PengajarKelas>> = flowOf(emptyList())
     override fun getKelasDiikuti(searchQuery: String, pelajarId: String): Flow<List<PengajarKelas>> = flowOf(emptyList())
     override fun kelasById(id: String): Flow<Kelas?> = flowOf(null)
+    override suspend fun updateDeskripsi(kelasId: String, deskripsi: String): Result<Unit> = Result.failure(Exception("Belum terhubung ke database"))
 }
 
 class EmptyMateriRepository : MateriRepository {
@@ -154,6 +157,7 @@ class EmptyTugasRepository : TugasRepository {
     override fun tugasById(id: String): Flow<Tugas?> = flowOf(null)
     override fun lampiran(tugasId: String): Flow<List<LampiranTugas>> = flowOf(emptyList())
     override suspend fun buatTugas(input: InputTugas): Result<String> = Result.failure(Exception("Belum terhubung ke database"))
+    override suspend fun updateTugas(tugasId: String, input: InputTugas): Result<Unit> = Result.failure(Exception("Belum terhubung ke database"))
     override fun tugasMendatang(pelajarId: String): Flow<List<Tugas>> = flowOf(emptyList())
     override fun tugasUntukPelajar(pelajarId: String): Flow<List<Tugas>> = flowOf(emptyList())
 }

@@ -27,7 +27,15 @@ class PengajarBerandaViewModel(
     private val _unreadCount = MutableStateFlow(0)
     val unreadCount: StateFlow<Int> = _unreadCount.asStateFlow()
 
+    private val _searchQuery = MutableStateFlow("")
+    val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
+
     init {
+        loadData()
+    }
+
+    fun setSearchQuery(query: String) {
+        _searchQuery.value = query
         loadData()
     }
 
@@ -48,11 +56,16 @@ class PengajarBerandaViewModel(
         }
         viewModelScope.launch {
             kelasRepo.getKelasList().collectLatest { list ->
-                val top3 = list.take(3)
-                if (top3.isEmpty()) {
-                    _kelasState.value = PengajarUiState.Empty
+                val query = _searchQuery.value
+                val filtered = if (query.isBlank()) {
+                    list.take(3)
                 } else {
-                    _kelasState.value = PengajarUiState.Success(top3)
+                    list.filter { it.namaMataKuliah.contains(query, true) || it.namaKelas.contains(query, true) }
+                }
+                if (filtered.isEmpty()) {
+                    _kelasState.value = PengajarUiState.CustomEmpty("Tidak ada kelas ditemukan")
+                } else {
+                    _kelasState.value = PengajarUiState.Success(filtered)
                 }
             }
         }

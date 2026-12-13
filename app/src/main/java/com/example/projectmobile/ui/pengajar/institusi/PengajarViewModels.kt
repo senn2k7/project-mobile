@@ -68,6 +68,12 @@ class DetailKelasViewModel(
     fun setSelectedTab(tab: Int) {
         _selectedTab.value = tab
     }
+
+    fun updateDeskripsi(deskripsi: String) {
+        viewModelScope.launch {
+            kelasRepo.updateDeskripsi(kelasId, deskripsi)
+        }
+    }
 }
 
 class TugasViewModel(

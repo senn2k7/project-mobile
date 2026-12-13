@@ -32,7 +32,7 @@ class FakeProfilPelajarRepository : ProfilPelajarRepository {
 
 class FakePengajarKelasRepository : PengajarKelasRepository {
     private val currentTime = System.currentTimeMillis()
-    private val allKelas = listOf(
+    private val allKelasFlow = MutableStateFlow(listOf(
         Kelas(
             id = "1",
             namaMataKuliah = "Pemrograman Mobile",
@@ -79,9 +79,10 @@ class FakePengajarKelasRepository : PengajarKelasRepository {
             deskripsi = "Perancangan database relasional, normalisasi, dan SQL tingkat lanjut.",
             dosenPengampu = "Dr. Ahmad Fauzi",
             tanggalPertemuan = Calendar.getInstance().apply { timeInMillis = currentTime; add(Calendar.DAY_OF_YEAR, 3); set(Calendar.HOUR_OF_DAY, 10); set(Calendar.MINUTE, 0) }.timeInMillis,
-            pertemuanKe = 3
+            pertemuanKe = 1
         )
-    )
+    ))
+    private val allKelas: List<Kelas> get() = allKelasFlow.value
 
     override fun getKelasList(searchQuery: String, filterInstitusi: Boolean, semester: String, guruId: String): Flow<List<PengajarKelas>> {
         var filtered: List<PengajarKelas> = allKelas.map { it ->
@@ -148,8 +149,17 @@ class FakePengajarKelasRepository : PengajarKelasRepository {
     }
 
     override fun kelasById(id: String): Flow<Kelas?> {
-        val found = allKelas.find { it.id == id }
-        return flowOf(found)
+        return allKelasFlow.map { list -> list.find { it.id == id } }
+    }
+
+    override suspend fun updateDeskripsi(kelasId: String, deskripsi: String): Result<Unit> {
+        val current = allKelasFlow.value
+        val idx = current.indexOfFirst { it.id == kelasId }
+        if (idx == -1) return Result.failure(Exception("Kelas tidak ditemukan"))
+        val updated = current.toMutableList()
+        updated[idx] = updated[idx].copy(deskripsi = deskripsi)
+        allKelasFlow.value = updated
+        return Result.success(Unit)
     }
 }
 
@@ -206,7 +216,7 @@ class FakeTugasRepository(
     private val kelasRepo: KelasRepository = FakePengajarKelasRepository()
 ) : TugasRepository {
     private val currentTime = System.currentTimeMillis()
-    private val tugasList = listOf(
+    private val tugasListFlow = MutableStateFlow(listOf(
         Tugas(
             id = "t1",
             kelasId = "1",
@@ -249,7 +259,8 @@ class FakeTugasRepository(
             status = "dipublikasikan",
             createdAt = currentTime - 86400000L * 4
         )
-    )
+    ))
+    private val tugasList: List<Tugas> get() = tugasListFlow.value
 
     private val lampiranList = listOf(
         LampiranTugas(
@@ -263,13 +274,15 @@ class FakeTugasRepository(
     )
 
     override fun tugasPerKelas(kelasId: String, filter: String): Flow<List<Tugas>> {
-        var list = tugasList.filter { it.kelasId == kelasId || it.kelasId == "1" }
-        if (filter.equals("BERLANGSUNG", ignoreCase = true)) {
-            list = list.filter { TaskStatusUtils.hitungStatus(it.tenggat) == "Berlangsung" }
-        } else if (filter.equals("SELESAI", ignoreCase = true)) {
-            list = list.filter { TaskStatusUtils.hitungStatus(it.tenggat) == "Selesai" }
+        return tugasListFlow.map { all ->
+            var list = all.filter { it.kelasId == kelasId || it.kelasId == "1" }
+            if (filter.equals("BERLANGSUNG", ignoreCase = true)) {
+                list = list.filter { TaskStatusUtils.hitungStatus(it.tenggat) == "Berlangsung" }
+            } else if (filter.equals("SELESAI", ignoreCase = true)) {
+                list = list.filter { TaskStatusUtils.hitungStatus(it.tenggat) == "Selesai" }
+            }
+            list
         }
-        return flowOf(list)
     }
 
     override fun tugasMendatang(pelajarId: String): Flow<List<Tugas>> {
@@ -296,7 +309,7 @@ class FakeTugasRepository(
     }
 
     override fun tugasById(id: String): Flow<Tugas?> {
-        return flowOf(tugasList.find { it.id == id } ?: tugasList.first())
+        return tugasListFlow.map { list -> list.find { it.id == id } ?: list.firstOrNull() }
     }
 
     override fun lampiran(tugasId: String): Flow<List<LampiranTugas>> {
@@ -305,6 +318,23 @@ class FakeTugasRepository(
 
     override suspend fun buatTugas(input: InputTugas): Result<String> {
         return Result.success("tugas_sukses_${System.currentTimeMillis()}")
+    }
+
+    override suspend fun updateTugas(tugasId: String, input: InputTugas): Result<Unit> {
+        val current = tugasListFlow.value
+        val idx = current.indexOfFirst { it.id == tugasId }
+        if (idx == -1) return Result.failure(Exception("Tugas tidak ditemukan"))
+        val updated = current.toMutableList()
+        updated[idx] = updated[idx].copy(
+            kelasId = input.kelasId,
+            pertemuanKe = input.pertemuanKe,
+            judul = input.judul,
+            deskripsi = input.deskripsi,
+            tenggat = input.tenggat,
+            tipe = input.tipe
+        )
+        tugasListFlow.value = updated
+        return Result.success(Unit)
     }
 }
 

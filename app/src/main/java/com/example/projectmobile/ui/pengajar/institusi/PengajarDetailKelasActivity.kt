@@ -4,8 +4,10 @@ import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
 import android.os.Bundle
+import android.view.Gravity
 import android.view.View
 import android.widget.ImageView
+import android.widget.PopupMenu
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.viewModels
@@ -21,6 +23,7 @@ import com.example.projectmobile.PilihPeranActivity
 import com.example.projectmobile.R
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import com.example.projectmobile.ui.pengajar.institusi.PengajarDetailTugasActivity
 
 class PengajarDetailKelasActivity : AppCompatActivity() {
 
@@ -51,6 +54,7 @@ class PengajarDetailKelasActivity : AppCompatActivity() {
     private lateinit var btnBottomAction: TextView
 
     private lateinit var materiAdapter: PengajarMateriAdapter
+    private lateinit var tugasAdapter: PengajarTugasAdapter
 
     private var currentKelasId: String = "1"
 
@@ -140,6 +144,17 @@ class PengajarDetailKelasActivity : AppCompatActivity() {
                 Toast.makeText(this, "Menu Materi", Toast.LENGTH_SHORT).show()
             }
         )
+        tugasAdapter = PengajarTugasAdapter(
+            onItemClick = { tugas ->
+                val intent = Intent(this, PengajarDetailTugasActivity::class.java).apply {
+                    putExtra(PengajarDetailTugasActivity.EXTRA_TUGAS_ID, tugas.id)
+                }
+                startActivity(intent)
+            },
+            onMenuClick = { _, _ ->
+                Toast.makeText(this, "Menu Tugas", Toast.LENGTH_SHORT).show()
+            }
+        )
     }
 
     private fun setupListeners() {
@@ -165,6 +180,20 @@ class PengajarDetailKelasActivity : AppCompatActivity() {
                 putExtra(PilihPeranActivity.EXTRA_ROLE, PilihPeranActivity.ROLE_PENGAJAR)
                 putExtra(ModePembelajaranActivity.EXTRA_MODE_PEMBELAJARAN, ModePembelajaranActivity.MODE_INSTITUSI)
             })
+        }
+
+        findViewById<View>(R.id.btnEditDeskripsi).setOnClickListener {
+            showEditDeskripsiDialog()
+        }
+
+        findViewById<View>(R.id.btnMenu).setOnClickListener { anchor ->
+            val popup = PopupMenu(this, anchor)
+            popup.menu.add("Edit Deskripsi")
+            popup.setOnMenuItemClickListener { item ->
+                if (item.title == "Edit Deskripsi") showEditDeskripsiDialog()
+                true
+            }
+            popup.show()
         }
 
         findViewById<TextView>(R.id.btnPresensiManual).setOnClickListener {
@@ -246,6 +275,24 @@ class PengajarDetailKelasActivity : AppCompatActivity() {
         }
     }
 
+    private fun showEditDeskripsiDialog() {
+        val kelas = (viewModel.kelasState.value as? PengajarUiState.Success<*>)?.data as? Kelas ?: return
+        val input = android.widget.EditText(this).apply {
+            setText(kelas.deskripsi)
+            setSelection(text.length)
+            minLines = 3
+        }
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle("Edit Deskripsi Kelas")
+            .setView(input)
+            .setPositiveButton("Simpan") { _, _ ->
+                viewModel.updateDeskripsi(input.text.toString().trim())
+                Toast.makeText(this, "Deskripsi diperbarui", Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("Batal", null)
+            .show()
+    }
+
     private fun renderTugas(state: PengajarUiState<List<Tugas>>) {
         if (state is PengajarUiState.Success<*>) {
             @Suppress("UNCHECKED_CAST")
@@ -255,9 +302,10 @@ class PengajarDetailKelasActivity : AppCompatActivity() {
                 tvEmptyDetail.visibility = View.VISIBLE
                 tvEmptyDetail.text = "Belum ada tugas"
             } else {
-                rvDetailKelas.visibility = View.GONE
-                tvEmptyDetail.visibility = View.VISIBLE
-                tvEmptyDetail.text = "${list.size} tugas tersedia"
+                rvDetailKelas.adapter = tugasAdapter
+                tugasAdapter.submitList(list)
+                rvDetailKelas.visibility = View.VISIBLE
+                tvEmptyDetail.visibility = View.GONE
             }
         } else {
             rvDetailKelas.visibility = View.GONE

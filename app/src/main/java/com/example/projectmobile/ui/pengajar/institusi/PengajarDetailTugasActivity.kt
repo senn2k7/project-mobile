@@ -151,7 +151,16 @@ class PengajarDetailTugasActivity : AppCompatActivity() {
         }
 
         btnEditTugas.setOnClickListener {
-            Toast.makeText(this, "Edit Tugas (TODO)", Toast.LENGTH_SHORT).show()
+            val intent = Intent(this, PengajarTambahKontenActivity::class.java).apply {
+                putExtra(PengajarTambahKontenActivity.EXTRA_TAB_INDEX, 1)
+                putExtra(PengajarTambahKontenActivity.EXTRA_TUGAS_ID, currentTugasId)
+            }
+            startActivity(intent)
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        viewModel.loadData()
     }
 }

@@ -37,6 +37,7 @@ class PengajarTambahKontenActivity : AppCompatActivity() {
     companion object {
         const val EXTRA_TAB_INDEX = "extra_tab_index" // 0: Materi, 1: Tugas
         const val EXTRA_KELAS_ID = "extra_kelas_id"
+        const val EXTRA_TUGAS_ID = "extra_tugas_id"
     }
 
     private val viewModel: PengajarFormViewModel by viewModels()
@@ -84,13 +85,21 @@ class PengajarTambahKontenActivity : AppCompatActivity() {
 
         val initialTab = intent.getIntExtra(EXTRA_TAB_INDEX, 0)
         val initialKelasId = intent.getStringExtra(EXTRA_KELAS_ID)
+        val editTugasId = intent.getStringExtra(EXTRA_TUGAS_ID)
 
         if (initialKelasId != null) {
             viewModel.setSelectedKelas(initialKelasId)
         }
         viewModel.setSelectedTab(initialTab)
+        if (!editTugasId.isNullOrBlank()) {
+            viewModel.loadTugasForEdit(editTugasId)
+        }
 
         setContentView(createScreen())
+
+        if (!editTugasId.isNullOrBlank()) {
+            btnUnggah.text = "Simpan Perubahan"
+        }
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -143,9 +152,21 @@ class PengajarTambahKontenActivity : AppCompatActivity() {
                             btnUnggah.isEnabled = false
                             btnUnggah.alpha = 0.6f
                         } else {
-                            btnUnggah.text = "Unggah"
+                            btnUnggah.text = if (viewModel.editingTugasId.value != null) "Simpan Perubahan" else "Unggah"
                             btnUnggah.isEnabled = true
                             btnUnggah.alpha = 1.0f
+                        }
+                    }
+                }
+
+                launch {
+                    viewModel.editLoaded.collectLatest { tugas ->
+                        if (tugas != null) {
+                            etJudul.setText(tugas.judul)
+                            etDeskripsi.setText(tugas.deskripsi)
+                            if (tugas.pertemuanKe in 1..14) {
+                                spinnerPertemuan.setSelection(tugas.pertemuanKe - 1)
+                            }
                         }
                     }
                 }
@@ -154,12 +175,17 @@ class PengajarTambahKontenActivity : AppCompatActivity() {
                     viewModel.successResult.collectLatest { res ->
                         if (res != null) {
                             val (type, id) = res
-                            val intent = Intent(this@PengajarTambahKontenActivity, PengajarSuksesActivity::class.java).apply {
-                                putExtra(PengajarSuksesActivity.EXTRA_TYPE, type)
-                                putExtra(PengajarSuksesActivity.EXTRA_ID, id)
+                            if (type == "tugas_edit") {
+                                Toast.makeText(this@PengajarTambahKontenActivity, "Tugas diperbarui", Toast.LENGTH_SHORT).show()
+                                finish()
+                            } else {
+                                val intent = Intent(this@PengajarTambahKontenActivity, PengajarSuksesActivity::class.java).apply {
+                                    putExtra(PengajarSuksesActivity.EXTRA_TYPE, type)
+                                    putExtra(PengajarSuksesActivity.EXTRA_ID, id)
+                                }
+                                startActivity(intent)
+                                finish()
                             }
-                            startActivity(intent)
-                            finish()
                         }
                     }
                 }
