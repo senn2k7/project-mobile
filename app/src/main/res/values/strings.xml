@@ -177,6 +177,7 @@
     <string name="inst_pengajar_lihat_pengumpulan">Lihat Pengumpulan</string>
     <string name="notifikasi_buka_tugas">Buka Tugas</string>
     <string name="notifikasi_lihat_pengumpulan">Lihat Pengumpulan</string>
+    <string name="notifikasi_lihat_nilai">Lihat Nilai</string>
     <string name="inst_pengajar_edit_tugas">Edit Tugas</string>
     <string name="inst_pengajar_filter_semua">Semua</string>
     <string name="inst_pengajar_filter_institusi">Institusi</string>

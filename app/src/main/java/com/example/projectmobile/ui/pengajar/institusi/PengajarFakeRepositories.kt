@@ -501,6 +501,24 @@ class FakeKuisRepository(
                 )
             ),
             Kuis(
+                id = "k3",
+                kelasId = "3",
+                pertemuanKe = 1,
+                judul = "Kuis Basis Data",
+                instruksi = "Kerjakan soal pilihan ganda berikut dengan teliti.",
+                durasiMenit = 20,
+                nilaiMinimal = 70,
+                jumlahSoal = 3,
+                status = "dipublikasikan",
+                createdAt = System.currentTimeMillis() - 86400000L,
+                tenggat = System.currentTimeMillis() + 86400000L * 5,
+                soal = listOf(
+                    Soal("kb1", "k3", 1, "Perintah SQL untuk mengambil data adalah?", listOf(OpsiSoal("A", "INSERT"), OpsiSoal("B", "SELECT"), OpsiSoal("C", "DELETE"), OpsiSoal("D", "UPDATE")), "B"),
+                    Soal("kb2", "k3", 2, "Kunci utama (primary key) berfungsi untuk?", listOf(OpsiSoal("A", "Membuat tabel"), OpsiSoal("B", "Mengidentifikasi baris secara unik"), OpsiSoal("C", "Menghapus data"), OpsiSoal("D", "Mengubah skema")), "B"),
+                    Soal("kb3", "k3", 3, "Normalisasi bertujuan untuk?", listOf(OpsiSoal("A", "Mempercepat query"), OpsiSoal("B", "Mengurangi redundansi data"), OpsiSoal("C", "Menambah tabel"), OpsiSoal("D", "Menghapus indeks")), "B")
+                )
+            ),
+            Kuis(
                 id = "k2",
                 kelasId = "1",
                 pertemuanKe = 3,
@@ -684,7 +702,7 @@ class FakePengajarNotifikasiRepository : PengajarNotifikasiRepository {
     private val _notifikasiFlow = MutableStateFlow(
         listOf(
             NotifikasiPengajar("1", "Tugas Baru: UI Login", "Tugas 'Membuat UI Login Android' telah dipublikasikan.", TipeNotifikasiPengajar.TUGAS_BARU, false, System.currentTimeMillis() - 3600000L, "t1"),
-            NotifikasiPengajar("2", "Nilai Keluar: Basis Data", "Hasil kuis 'Basis Data' sudah keluar.", TipeNotifikasiPengajar.NILAI_DIBUTUHKAN, false, System.currentTimeMillis() - 7200000L, "k3"),
+            NotifikasiPengajar("2", "Nilai Keluar: Basis Data", "Hasil kuis 'Basis Data' sudah keluar.", TipeNotifikasiPengajar.NILAI_DIBUTUHKAN, false, System.currentTimeMillis() - 7200000L, "k3", "3"),
             NotifikasiPengajar("3", "Pengumpulan Baru", "Siswa mengumpulkan tugas kemarin.", TipeNotifikasiPengajar.TUGAS_BARU, true, System.currentTimeMillis() - 26 * 3600000L, "t2"),
             NotifikasiPengajar("4", "Pengumuman Institusi", "Pengumuman lama untuk pemeriksaan grup tanggal.", TipeNotifikasiPengajar.PENGUMUMAN_KELAS, true, System.currentTimeMillis() - 4 * 24 * 3600000L, "")
         )

@@ -62,6 +62,7 @@ class PengajarNotifikasiInstitusiActivity : AppCompatActivity() {
                 putExtra(PengajarNotifikasiDetailActivity.EXTRA_NOTIF_TYPE, notif.tipe.name)
                 putExtra(PengajarNotifikasiDetailActivity.EXTRA_NOTIF_TIME, notif.createdAt)
                 putExtra(PengajarNotifikasiDetailActivity.EXTRA_NOTIF_SUMBER_ID, notif.sumberId)
+                putExtra(PengajarNotifikasiDetailActivity.EXTRA_NOTIF_KELAS_ID, notif.kelasId)
             }
             startActivity(intent)
         }

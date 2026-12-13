@@ -15,6 +15,7 @@ import kotlinx.coroutines.launch
 @OptIn(FlowPreview::class)
 class NilaiHasilKuisViewModel(
     private val kelasId: String,
+    private val kuisId: String = "",
     private val kuisRepo: KuisRepository = PengajarRepositoryProvider.provideKuisRepo(),
     private val hasilRepo: HasilKuisRepository = PengajarRepositoryProvider.provideHasilKuisRepo()
 ) : ViewModel() {
@@ -54,8 +55,9 @@ class NilaiHasilKuisViewModel(
             kuisRepo.kuisPerKelas(kelasId).collectLatest { list ->
                 _kuisList.value = list
                 if (list.isNotEmpty() && _selectedKuis.value == null) {
-                    _selectedKuis.value = list[0]
-                    loadHasil(list[0].id, "")
+                    val picked = if (kuisId.isNotBlank()) list.firstOrNull { it.id == kuisId } ?: list[0] else list[0]
+                    _selectedKuis.value = picked
+                    loadHasil(picked.id, "")
                 } else if (list.isEmpty()) {
                     _hasilState.value = PengajarUiState.Empty
                 }
@@ -131,11 +133,11 @@ class DetailHasilKuisViewModel(
     }
 }
 
-class NilaiHasilKuisViewModelFactory(private val kelasId: String) : ViewModelProvider.Factory {
+class NilaiHasilKuisViewModelFactory(private val kelasId: String, private val kuisId: String = "") : ViewModelProvider.Factory {
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         if (modelClass.isAssignableFrom(NilaiHasilKuisViewModel::class.java)) {
             @Suppress("UNCHECKED_CAST")
-            return NilaiHasilKuisViewModel(kelasId) as T
+            return NilaiHasilKuisViewModel(kelasId, kuisId) as T
         }
         throw IllegalArgumentException("Unknown ViewModel class")
     }

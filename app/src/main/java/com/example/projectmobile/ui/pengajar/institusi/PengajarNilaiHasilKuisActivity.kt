@@ -33,7 +33,8 @@ class PengajarNilaiHasilKuisActivity : AppCompatActivity() {
 
     private val viewModel: NilaiHasilKuisViewModel by viewModels {
         val kelasId = intent.getStringExtra(EXTRA_KELAS_ID) ?: "1"
-        NilaiHasilKuisViewModelFactory(kelasId)
+        val kuisId = intent.getStringExtra(EXTRA_KUIS_ID).orEmpty()
+        NilaiHasilKuisViewModelFactory(kelasId, kuisId)
     }
 
     private lateinit var tvKuisTitle: TextView

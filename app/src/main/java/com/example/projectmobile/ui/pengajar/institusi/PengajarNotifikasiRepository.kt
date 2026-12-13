@@ -19,7 +19,8 @@ data class NotifikasiPengajar(
     val tipe: TipeNotifikasiPengajar = TipeNotifikasiPengajar.PENGUMUMAN_KELAS,
     val sudahDibaca: Boolean = false,
     val createdAt: Long = 0L,
-    val sumberId: String = ""
+    val sumberId: String = "",
+    val kelasId: String = ""
 )
 
 interface PengajarNotifikasiRepository {
