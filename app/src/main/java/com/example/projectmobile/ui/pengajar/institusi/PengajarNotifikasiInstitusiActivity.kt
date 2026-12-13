@@ -92,9 +92,9 @@ class PengajarNotifikasiInstitusiActivity : AppCompatActivity() {
             viewModel.uiState.collectLatest { state ->
                 if (state is PengajarUiState.Success<*>) {
                     val model = state.data as PengajarNotifUiModel
-                    adapter.updateData(model.items)
+                    adapter.updateData(model.groups)
                     tvBelumDibacaCount.text = model.unreadCount.toString()
-                    tvEmpty.visibility = if (model.items.isEmpty()) View.VISIBLE else View.GONE
+                    tvEmpty.visibility = if (model.groups.isEmpty()) View.VISIBLE else View.GONE
                     updateChips(model.activeFilter)
                 }
             }

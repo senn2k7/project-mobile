@@ -684,7 +684,9 @@ class FakePengajarNotifikasiRepository : PengajarNotifikasiRepository {
     private val _notifikasiFlow = MutableStateFlow(
         listOf(
             NotifikasiPengajar("1", "Tugas Baru: UI Login", "Tugas 'Membuat UI Login Android' telah dipublikasikan.", TipeNotifikasiPengajar.TUGAS_BARU, false, System.currentTimeMillis() - 3600000L, "t1"),
-            NotifikasiPengajar("2", "Nilai Keluar: Basis Data", "Hasil kuis 'Basis Data' sudah keluar.", TipeNotifikasiPengajar.NILAI_DIBUTUHKAN, false, System.currentTimeMillis() - 7200000L, "k3")
+            NotifikasiPengajar("2", "Nilai Keluar: Basis Data", "Hasil kuis 'Basis Data' sudah keluar.", TipeNotifikasiPengajar.NILAI_DIBUTUHKAN, false, System.currentTimeMillis() - 7200000L, "k3"),
+            NotifikasiPengajar("3", "Pengumpulan Baru", "Siswa mengumpulkan tugas kemarin.", TipeNotifikasiPengajar.TUGAS_BARU, true, System.currentTimeMillis() - 26 * 3600000L, "t2"),
+            NotifikasiPengajar("4", "Pengumuman Institusi", "Pengumuman lama untuk pemeriksaan grup tanggal.", TipeNotifikasiPengajar.PENGUMUMAN_KELAS, true, System.currentTimeMillis() - 4 * 24 * 3600000L, "")
         )
     )
     override fun getUnreadCount(): Flow<Int> = _notifikasiFlow.map { list -> list.count { !it.sudahDibaca } }
