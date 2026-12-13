@@ -96,14 +96,16 @@ class PengajarNotifikasiDetailActivity : AppCompatActivity() {
     }
 
     private fun setupContextualActions(notifType: TipeNotifikasiPengajar?, sumberId: String, kelasId: String) {
-        // MATERI_BARU dan PENGUMUMAN_KELAS tetap tanpa aksi: tidak ada detail materi
-        // pengajar dengan extra ID materi yang terverifikasi, dan pengumuman tidak
-        // mempunyai sumber tujuan.
+        // PENGUMUMAN_KELAS tetap tanpa aksi: tidak mempunyai sumber tujuan.
+        // ponytail: MATERI_BARU hanya membuka kelas pemilik via kelasId, bukan
+        // preview materi presisi. Naikkan limit ini bila ada detail materi
+        // pengajar dengan extra ID materi terverifikasi.
         if (sumberId.isBlank()) return
 
         val btnBukaTugas = findViewById<TextView>(R.id.btnBukaTugas)
         val btnLihatPengumpulan = findViewById<TextView>(R.id.btnLihatPengumpulan)
         val btnLihatNilai = findViewById<TextView>(R.id.btnLihatNilai)
+        val btnBukaKelas = findViewById<TextView>(R.id.btnBukaKelas)
 
         when (notifType) {
             TipeNotifikasiPengajar.TUGAS_BARU,
@@ -137,6 +139,19 @@ class PengajarNotifikasiDetailActivity : AppCompatActivity() {
                             Intent(this, PengajarNilaiHasilKuisActivity::class.java).apply {
                                 putExtra(PengajarNilaiHasilKuisActivity.EXTRA_KELAS_ID, kelasId)
                                 putExtra(PengajarNilaiHasilKuisActivity.EXTRA_KUIS_ID, sumberId)
+                            }
+                        )
+                    }
+                }
+            }
+
+            TipeNotifikasiPengajar.MATERI_BARU -> {
+                if (kelasId.isNotBlank()) {
+                    btnBukaKelas.visibility = View.VISIBLE
+                    btnBukaKelas.setOnClickListener {
+                        startActivity(
+                            Intent(this, PengajarDetailKelasActivity::class.java).apply {
+                                putExtra(PengajarDetailKelasActivity.EXTRA_KELAS_ID, kelasId)
                             }
                         )
                     }

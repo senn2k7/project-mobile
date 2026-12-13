@@ -60,6 +60,23 @@ object FormatTanggal {
         val sdf = SimpleDateFormat("dd MMM", localeId)
         return sdf.format(Date(timestamp))
     }
+
+    fun formatRelatif(timestamp: Long): String {
+        if (timestamp <= 0L) return "-"
+        val selisih = System.currentTimeMillis() - timestamp
+        if (selisih < 0L) return formatTanggalOnly(timestamp)
+        val detik = selisih / 1000L
+        val menit = detik / 60L
+        val jam = menit / 60L
+        val hari = jam / 24L
+        return when {
+            detik < 60L -> "Baru saja"
+            menit < 60L -> "$menit menit yang lalu"
+            jam < 24L -> "$jam jam yang lalu"
+            hari < 7L -> "$hari hari yang lalu"
+            else -> formatTanpaTahun(timestamp)
+        }
+    }
 }
 
 object NameUtils {

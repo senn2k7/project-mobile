@@ -71,7 +71,7 @@ class PengajarNotifikasiAdapter(
         fun bind(item: NotifikasiPengajar) {
             tvJudul.text = item.judul
             tvIsi.text = item.isi
-            tvWaktu.text = "1 jam yang lalu" // ponytail: use FormatTanggal
+            tvWaktu.text = FormatTanggal.formatRelatif(item.createdAt)
             dotUnread.visibility = if (item.sudahDibaca) View.GONE else View.VISIBLE
             itemView.setOnClickListener { onClick(item) }
         }
