@@ -18,6 +18,7 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
 
         setContentView(R.layout.activity_main)
+        AiChatHistoryStore.preloadCloud(this)
 
         Handler(Looper.getMainLooper()).postDelayed({
             checkFirebaseSession()
@@ -47,6 +48,7 @@ class MainActivity : AppCompatActivity() {
         if (lastRole.isNotEmpty() && lastMode.isNotEmpty()) {
             MandiriStartupSync.start(this, uid, lastRole, lastMode)
         }
+        AiChatHistoryStore.preloadCloud(this)
 
         FirebaseManager.ensureUserProfile(
         scope = lifecycleScope,
