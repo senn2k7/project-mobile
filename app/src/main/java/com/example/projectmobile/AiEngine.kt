@@ -73,6 +73,7 @@ object LocalAiEngine : AiEngine {
 
     override fun reply(ctx: Context, c: AiContext, role: String, prompt: String): String {
         val p = prompt.lowercase(Locale.ROOT).trim()
+        if (p.isNotBlank() && !AiGuardrail.isAllowed(p)) return AiGuardrail.rejectionMessage()
         val teacher = role == PilihPeranActivity.ROLE_PENGAJAR
         return when {
             p.length < 22 && has(p, "halo", "hai", "hello", "selamat") -> greeting(c, teacher)

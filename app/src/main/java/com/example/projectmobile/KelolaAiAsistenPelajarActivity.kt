@@ -15,7 +15,6 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.example.projectmobile.ui.pengajar.institusi.ChatAiRepository
 import com.example.projectmobile.ui.pengajar.institusi.KelasRepository
 import com.example.projectmobile.ui.pengajar.institusi.PengajarRepositoryProvider
 import com.example.projectmobile.ui.pengajar.institusi.PesanChatAi
@@ -28,7 +27,6 @@ class KelolaAiAsistenPelajarActivity : AppCompatActivity() {
         const val EXTRA_KELAS_ID = "extra_kelas_id"
     }
 
-    private val chatAiRepo: ChatAiRepository = PengajarRepositoryProvider.provideChatAiRepo()
     private val kelasRepo: KelasRepository = PengajarRepositoryProvider.provideKelasRepo()
 
     private lateinit var tvKonteksBelajar: TextView
@@ -40,13 +38,18 @@ class KelolaAiAsistenPelajarActivity : AppCompatActivity() {
     private lateinit var adapter: PelajarChatAiAdapter
 
     private var kelasId: String = ""
+    private var role: String = PilihPeranActivity.ROLE_PELAJAR
 
-    private val sapaanAwal = PesanChatAi(
-        id = "sapaan_awal",
-        teks = "Halo! Aku TemanStudi. Materi apa yang ingin kamu pelajari hari ini?",
-        isDariUser = false,
-        waktu = System.currentTimeMillis() - 60_000L
-    )
+    private val sesiKey: String
+        get() = AiChatInstitusi.scopeKey(role, kelasId)
+
+    private val sapaanAwal: PesanChatAi
+        get() = PesanChatAi(
+            id = "sapaan_awal",
+            teks = AiChatInstitusi.greeting(role),
+            isDariUser = false,
+            waktu = System.currentTimeMillis() - 60_000L
+        )
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -55,6 +58,8 @@ class KelolaAiAsistenPelajarActivity : AppCompatActivity() {
         window.navigationBarColor = bg
 
         kelasId = intent.getStringExtra(EXTRA_KELAS_ID) ?: ""
+        role = UiKit.roleOf(intent)
+        AiChatInstitusi.hydrate(this, sesiKey, role)
 
         setContentView(R.layout.activity_kelola_ai_asisten_pelajar)
 
@@ -72,8 +77,31 @@ class KelolaAiAsistenPelajarActivity : AppCompatActivity() {
 
     private fun bindViews() {
         findViewById<ImageView>(R.id.btnBack).setOnClickListener { finish() }
-        findViewById<ImageView>(R.id.btnNewChat).setOnClickListener {
-            Toast.makeText(this, "Membuat sesi chat baru (TODO)", Toast.LENGTH_SHORT).show()
+        findViewById<ImageView>(R.id.btnHistory).apply {
+            setOnClickListener {
+                AiHistorySheet.show(
+                    activity = this@KelolaAiAsistenPelajarActivity,
+                    role = role,
+                    mode = ModePembelajaranActivity.MODE_INSTITUSI,
+                    onNewChat = { AiChatInstitusi.reset(this@KelolaAiAsistenPelajarActivity, sesiKey, role) }
+                ) { selected ->
+                    val pesan = selected.messages.map { m ->
+                        PesanChatAi(
+                            id = m.time.toString(),
+                            teks = m.text,
+                            isDariUser = m.role == "user",
+                            waktu = m.time
+                        )
+                    }
+                    AiChatInstitusi.useSession(this@KelolaAiAsistenPelajarActivity, sesiKey, selected.id)
+                    AiChatInstitusi.replace(this@KelolaAiAsistenPelajarActivity, sesiKey, pesan, role)
+                    Toast.makeText(
+                        this@KelolaAiAsistenPelajarActivity,
+                        "Riwayat dimuat: ${selected.title}",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
         }
 
         tvKonteksBelajar = findViewById(R.id.tvKonteksBelajar)
@@ -140,13 +168,11 @@ class KelolaAiAsistenPelajarActivity : AppCompatActivity() {
             }
 
             cardAttachmentPopup.visibility = View.GONE
-            lifecycleScope.launch {
-                val result = chatAiRepo.kirimPesanAi(teks)
-                if (result.isSuccess) {
-                    etPesan.setText("")
-                } else {
-                    Toast.makeText(this@KelolaAiAsistenPelajarActivity, "Gagal mengirim pesan", Toast.LENGTH_SHORT).show()
-                }
+            val result = AiChatInstitusi.send(this, sesiKey, role, teks)
+            if (result.isSuccess) {
+                etPesan.setText("")
+            } else {
+                Toast.makeText(this@KelolaAiAsistenPelajarActivity, "Gagal mengirim pesan", Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -171,9 +197,9 @@ class KelolaAiAsistenPelajarActivity : AppCompatActivity() {
 
                 // 2. Observe chat messages reactively
                 launch {
-                    chatAiRepo.pesanSesi().collectLatest { pesanList ->
+                    AiChatInstitusi.observable(sesiKey, role).collectLatest { pesanList ->
                         val punyaSapaan = pesanList.any { !it.isDariUser && it.teks == sapaanAwal.teks }
-                        val tampil = if (punyaSapaan) pesanList else listOf(sapaanAwal) + pesanList
+                        val tampil = if (punyaSapaan || pesanList.isEmpty()) pesanList else listOf(sapaanAwal) + pesanList
                         adapter.submitList(tampil) {
                             if (tampil.isNotEmpty()) {
                                 rvChat.scrollToPosition(tampil.size - 1)

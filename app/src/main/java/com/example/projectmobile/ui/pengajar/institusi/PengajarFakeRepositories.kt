@@ -1,5 +1,6 @@
 package com.example.projectmobile.ui.pengajar.institusi
 
+import com.example.projectmobile.AiGuardrail
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
@@ -617,9 +618,14 @@ class FakeChatAiRepository : ChatAiRepository {
         _pesanFlow.value = currentList
 
         val botMsgId = "bot_${System.currentTimeMillis() + 1}"
+        val botMsgTeks = if (AiGuardrail.isAllowed(teks.lowercase(Locale.ROOT))) {
+            "Maaf, aku belum bisa menjawab pertanyaan ini sekarang. Fitur AI Assistant akan segera hadir!"
+        } else {
+            AiGuardrail.rejectionMessage()
+        }
         val botMsg = PesanChatAi(
             botMsgId,
-            "Maaf, aku belum bisa menjawab pertanyaan ini sekarang. Fitur AI Assistant akan segera hadir!",
+            botMsgTeks,
             false,
             System.currentTimeMillis() + 500L
         )

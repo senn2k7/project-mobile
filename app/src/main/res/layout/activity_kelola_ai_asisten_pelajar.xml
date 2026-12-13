@@ -51,71 +51,82 @@
             android:orientation="vertical"
             android:padding="16dp">
 
-            <!-- Assistant Header Card -->
-            <androidx.cardview.widget.CardView
+            <!-- Baris atas: tombol histori (kiri luar) + kartu header (kanan) -->
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:cardBackgroundColor="@color/inst_white"
-                app:cardCornerRadius="@dimen/inst_radius_card"
-                app:cardElevation="1dp"
-                app:strokeColor="@color/inst_border"
-                app:strokeWidth="1dp">
+                android:gravity="top"
+                android:orientation="horizontal">
 
-                <LinearLayout
-                    android:layout_width="match_parent"
+                <ImageView
+                    android:id="@+id/btnHistory"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:background="@drawable/inst_bg_history_box"
+                    android:contentDescription="Riwayat obrolan"
+                    android:padding="11dp"
+                    android:src="@drawable/ic_history"
+                    app:tint="@color/inst_navy" />
+
+                <!-- Assistant Header Card -->
+                <androidx.cardview.widget.CardView
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:padding="16dp">
-
-                    <FrameLayout
-                        android:layout_width="48dp"
-                        android:layout_height="48dp"
-                        android:background="@drawable/inst_bg_pastel_blue">
-
-                        <ImageView
-                            android:layout_width="28dp"
-                            android:layout_height="28dp"
-                            android:layout_gravity="center"
-                            android:contentDescription="@string/app_name"
-                            android:src="@drawable/ic_nav_robot"
-                            app:tint="@color/inst_primary" />
-                    </FrameLayout>
+                    android:layout_marginStart="10dp"
+                    android:layout_weight="1"
+                    app:cardBackgroundColor="@color/inst_white"
+                    app:cardCornerRadius="@dimen/inst_radius_card"
+                    app:cardElevation="1dp"
+                    app:strokeColor="@color/inst_border"
+                    app:strokeWidth="1dp">
 
                     <LinearLayout
-                        android:layout_width="0dp"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="12dp"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:padding="16dp">
 
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="TemanStudi AI Assistant"
-                            android:textColor="@color/inst_navy"
-                            android:textSize="16sp"
-                            android:textStyle="bold" />
+                        <FrameLayout
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
+                            android:background="@drawable/inst_bg_pastel_blue">
 
-                        <TextView
-                            android:layout_width="wrap_content"
+                            <ImageView
+                                android:layout_width="28dp"
+                                android:layout_height="28dp"
+                                android:layout_gravity="center"
+                                android:contentDescription="@string/app_name"
+                                android:src="@drawable/ic_nav_robot"
+                                app:tint="@color/inst_primary" />
+                        </FrameLayout>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
-                            android:text="Asisten belajar pribadi kamu"
-                            android:textColor="@color/inst_muted"
-                            android:textSize="13sp" />
+                            android:layout_marginStart="12dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="TemanStudi AI Assistant"
+                                android:textColor="@color/inst_navy"
+                                android:textSize="16sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="Asisten belajar pribadi kamu"
+                                android:textColor="@color/inst_muted"
+                                android:textSize="13sp" />
+                        </LinearLayout>
                     </LinearLayout>
-
-                    <ImageView
-                        android:id="@+id/btnNewChat"
-                        android:layout_width="28dp"
-                        android:layout_height="28dp"
-                        android:background="?attr/selectableItemBackgroundBorderless"
-                        android:contentDescription="@string/app_name"
-                        android:src="@drawable/ic_add"
-                        app:tint="@color/inst_primary" />
-                </LinearLayout>
-            </androidx.cardview.widget.CardView>
+                </androidx.cardview.widget.CardView>
+            </LinearLayout>
 
             <!-- Context Card -->
             <androidx.cardview.widget.CardView

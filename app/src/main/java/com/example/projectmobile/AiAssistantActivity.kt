@@ -15,22 +15,42 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
+import com.example.projectmobile.ui.pengajar.institusi.PesanChatAi
 import com.example.projectmobile.ui.pengajar.institusi.PengajarBottomNavHelper
 class AiAssistantActivity : AppCompatActivity() {
 
     private var isAttachmentPopupVisible = false
     private lateinit var attachmentPopupContainer: LinearLayout
     private lateinit var role: String
+    private lateinit var mode: String
+
+    private lateinit var scrollViewField: ScrollView
+    private lateinit var messageColumn: LinearLayout
+    private lateinit var etMessageField: EditText
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
         val bgColor = ContextCompat.getColor(this, R.color.inst_bg)
         window.statusBarColor = bgColor
         window.navigationBarColor = bgColor
         role = UiKit.roleOf(intent)
-
+        mode = UiKit.modeOf(intent)
+        val scope = AiChatInstitusi.scopeKey(role)
+        AiChatInstitusi.hydrate(this, scope, role)
         setContentView(createScreen())
+
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                AiChatInstitusi.observable(scope, role).collectLatest { pesanList ->
+                    renderMessages(pesanList)
+                }
+            }
+        }
     }
 
     private fun createScreen(): View {
@@ -98,6 +118,24 @@ class AiAssistantActivity : AppCompatActivity() {
             setBackgroundColor(bgColor)
         }
 
+        // Baris atas: tombol histori (kiri luar) + banner kartu (kanan)
+        val headerRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.TOP
+        }
+        val historyBtn = FrameLayout(this).apply {
+            background = UiKit.rounded(this@AiAssistantActivity, white, 12, border)
+            contentDescription = "Riwayat obrolan"
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { showHistoryDialog() }
+            addView(
+                UiKit.icon(this@AiAssistantActivity, R.drawable.ic_history, 20, navy),
+                FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER)
+            )
+        }
+        headerRow.addView(historyBtn, LinearLayout.LayoutParams(dp(44), dp(44)))
+
         // Assistant Banner Card
         val bannerCard = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -142,14 +180,14 @@ class AiAssistantActivity : AppCompatActivity() {
 
         bannerCard.addView(bannerTextCol, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
 
-        val plusBtn = ImageView(this).apply {
-            setImageResource(R.drawable.ic_add)
-            setColorFilter(primary)
-            contentDescription = null
-        }
-        bannerCard.addView(plusBtn, LinearLayout.LayoutParams(dp(28), dp(28)))
+        // Sejarah obrolan tombol sudah dipindah ke headerRow kiri luar
+        // Banner sisa sisi kanan tetap kosong
 
-        contentLayout.addView(bannerCard)
+        val bannerParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+            marginStart = dp(10)
+        }
+        headerRow.addView(bannerCard, bannerParams)
+        contentLayout.addView(headerRow)
 
         // Context Selector Card ("Konteks Belajar")
         val contextCard = LinearLayout(this).apply {
@@ -195,46 +233,18 @@ class AiAssistantActivity : AppCompatActivity() {
 
         contentLayout.addView(contextCard, ccParams)
 
-        // Chat Message Container & Bot Greeting
+        // Chat Message Container (messages render here, refreshed on session change)
         val chatContainer = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
+            orientation = LinearLayout.VERTICAL
             gravity = Gravity.TOP
         }
         val chatParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
             topMargin = dp(20)
         }
-
-        val botAvatar = FrameLayout(this).apply {
-            background = roundedBackground(primary, 20)
-        }
-        val botAvatarIcon = ImageView(this).apply {
-            setImageResource(R.drawable.ic_nav_robot)
-            setColorFilter(white)
-            contentDescription = null
-        }
-        botAvatar.addView(botAvatarIcon, FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER))
-        chatContainer.addView(botAvatar, LinearLayout.LayoutParams(dp(40), dp(40)))
-
-        val greeting = if (role == PilihPeranActivity.ROLE_PENGAJAR) {
-            "Halo! Aku TemanStudi. Ada yang bisa kubantu untuk kelasmu hari ini?"
-        } else {
-            "Halo! Aku TemanStudi. Materi apa yang ingin kamu pelajari hari ini?"
-        }
-        val bubble = TextView(this).apply {
-            text = greeting
-            textSize = 14f
-            setTextColor(navy)
-            background = roundedBackground(white, 16, border, 1)
-            setPadding(dp(16), dp(14), dp(16), dp(14))
-            setLineSpacing(dp(3).toFloat(), 1f)
-        }
-        val bubbleParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-            marginStart = dp(12)
-        }
-        chatContainer.addView(bubble, bubbleParams)
-
+        messageColumn = chatContainer
         contentLayout.addView(chatContainer, chatParams)
 
+        scrollViewField = scrollView
         scrollView.addView(contentLayout)
         rootLayout.addView(scrollView)
 
@@ -375,8 +385,11 @@ class AiAssistantActivity : AppCompatActivity() {
         }
         inputRow.addView(inputBar, inputBarParams)
 
+        // Inside createScreen:
+        // Update send button click to use AiChatInstitusi.send
         val etMessage = EditText(this).apply {
-            hint = "Tanyakan sesuatu..."
+            etMessageField = this
+            hint = "Tanyakan sesuatu tentang akademik..."
             textSize = 14f
             setTextColor(navy)
             setHintTextColor(color(R.color.inst_hint_input))
@@ -395,7 +408,15 @@ class AiAssistantActivity : AppCompatActivity() {
             isClickable = true
             isFocusable = true
             setOnClickListener {
-                Toast.makeText(this@AiAssistantActivity, "Mengirim pesan ke AI...", Toast.LENGTH_SHORT).show()
+                val text = etMessageField.text.toString().trim()
+                if (text.isNotBlank()) {
+                    val result = AiChatInstitusi.send(this@AiAssistantActivity, AiChatInstitusi.scopeKey(role), role, text)
+                    if (result.isSuccess) {
+                        etMessageField.setText("")
+                    } else {
+                        Toast.makeText(this@AiAssistantActivity, "Gagal mengirim pesan", Toast.LENGTH_SHORT).show()
+                    }
+                }
             }
         }
         val sendIcon = ImageView(this).apply {
@@ -443,7 +464,10 @@ class AiAssistantActivity : AppCompatActivity() {
             isClickable = true
             isFocusable = true
             setOnClickListener {
-                Toast.makeText(this@AiAssistantActivity, "Memilih: $chipText", Toast.LENGTH_SHORT).show()
+                val result = AiChatInstitusi.send(this@AiAssistantActivity, AiChatInstitusi.scopeKey(role), role, chipText)
+                if (result.isFailure) {
+                    Toast.makeText(this@AiAssistantActivity, "Gagal mengirim pesan", Toast.LENGTH_SHORT).show()
+                }
             }
         }
     }
@@ -500,6 +524,79 @@ class AiAssistantActivity : AppCompatActivity() {
     }
 
     private fun color(resId: Int): Int = ContextCompat.getColor(this, resId)
+
+    private fun renderMessages(pesanList: List<PesanChatAi>) {
+        messageColumn.removeAllViews()
+        val navy = color(R.color.inst_navy)
+        val white = color(R.color.inst_white)
+        val border = color(R.color.inst_border)
+        val primary = color(R.color.inst_primary)
+
+        for (m in pesanList) {
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = if (m.isDariUser) Gravity.END else Gravity.START
+            }
+            if (m.isDariUser) {
+                val bubble = TextView(this).apply {
+                    text = m.teks
+                    textSize = 14f
+                    setTextColor(white)
+                    background = roundedBackground(primary, 16)
+                    setPadding(dp(14), dp(10), dp(14), dp(10))
+                    maxWidth = dp(270)
+                }
+                row.addView(bubble)
+            } else {
+                val avatar = FrameLayout(this).apply {
+                    background = roundedBackground(primary, 20)
+                }
+                val icon = ImageView(this).apply {
+                    setImageResource(R.drawable.ic_nav_robot)
+                    setColorFilter(white)
+                }
+                avatar.addView(icon, FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER))
+                row.addView(avatar, LinearLayout.LayoutParams(dp(40), dp(40)))
+
+                val bubble = TextView(this).apply {
+                    text = m.teks
+                    textSize = 14f
+                    setTextColor(navy)
+                    background = roundedBackground(white, 16, border, 1)
+                    setPadding(dp(14), dp(10), dp(14), dp(10))
+                    maxWidth = dp(280)
+                }
+                val bp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                    marginStart = dp(12)
+                }
+                row.addView(bubble, bp)
+            }
+            val rp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = dp(12)
+            }
+            messageColumn.addView(row, rp)
+        }
+        scrollViewField.post { scrollViewField.fullScroll(View.FOCUS_DOWN) }
+    }
+
+    private fun showHistoryDialog() {
+        AiHistorySheet.show(
+            activity = this,
+            role = role,
+            mode = mode,
+            onNewChat = {
+                AiChatInstitusi.reset(this, AiChatInstitusi.scopeKey(role), role)
+            }
+        ) { picked ->
+            val pesan = picked.messages.map { m ->
+                PesanChatAi(m.time.toString(), m.text, m.role == "user", m.time)
+            }
+            val scope = AiChatInstitusi.scopeKey(role)
+            AiChatInstitusi.useSession(this, scope, picked.id)
+            AiChatInstitusi.replace(this, scope, pesan, role)
+            Toast.makeText(this, "Riwayat dimuat: ${picked.title}", Toast.LENGTH_SHORT).show()
+        }
+    }
 
     private fun dp(value: Int): Int =
         (value * resources.displayMetrics.density).toInt()

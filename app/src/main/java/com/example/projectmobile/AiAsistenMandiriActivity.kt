@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.text.InputType
+import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
 import android.widget.EditText
@@ -16,13 +17,17 @@ import android.widget.ScrollView
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 
 /** AI Asisten untuk mode mandiri (pelajar dan pengajar), memakai konteks kelas dan pertemuan. */
 class AiAsistenMandiriActivity : AppCompatActivity() {
 
     private lateinit var role: String
+    private lateinit var mode: String
     private lateinit var contexts: List<AiContext>
     private var selected = -1
+    private lateinit var activeSessionId: String
 
     private lateinit var scroll: ScrollView
     private lateinit var list: LinearLayout
@@ -40,7 +45,8 @@ class AiAsistenMandiriActivity : AppCompatActivity() {
     class Msg(
         val fromUser: Boolean,
         val text: String,
-        val attachments: List<AiAttachment> = emptyList()
+        val attachments: List<AiAttachment> = emptyList(),
+        val time: Long = System.currentTimeMillis()
     )
 
     override fun finish() {
@@ -52,6 +58,7 @@ class AiAsistenMandiriActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         UiKit.prepareTabScreen(this)
         role = UiKit.roleOf(intent)
+        mode = UiKit.modeOf(intent)
         contexts = buildContexts()
         val initialKey = if (savedInstanceState != null) {
             savedInstanceState.getString(STATE_KEY)
@@ -60,6 +67,18 @@ class AiAsistenMandiriActivity : AppCompatActivity() {
         }
         selected = initialKey?.let { key -> contexts.indexOfFirst { it.key == key } }
             ?.takeIf { it >= 0 } ?: -1
+
+        val roleModeKey = "$role|$mode"
+        activeSessionId = savedInstanceState?.getString(STATE_SESSION_ID)
+            ?: if (!initialKey.isNullOrBlank()) {
+                AiChatHistoryStore.newSessionId(role, mode)
+            } else {
+                lastSessionByRoleMode.getOrPut(roleModeKey) {
+                    AiChatHistoryStore.newSessionId(role, mode)
+                }
+            }
+        lastSessionByRoleMode[roleModeKey] = activeSessionId
+
         lampiran = AiLampiranMandiri(this) { attachment ->
             pendingAttachments.add(attachment)
             attachmentMenu.visibility = View.GONE
@@ -73,6 +92,7 @@ class AiAsistenMandiriActivity : AppCompatActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putString(STATE_KEY, contexts.getOrNull(selected)?.key)
+        outState.putString(STATE_SESSION_ID, activeSessionId)
     }
 
     override fun onDestroy() {
@@ -80,7 +100,7 @@ class AiAsistenMandiriActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
-    private fun memoryKey(): String = "$role|${current().key}"
+    private fun memoryKey(): String = activeSessionId
 
     private fun messages(): MutableList<Msg> = memory.getOrPut(memoryKey()) {
         mutableListOf(
@@ -133,7 +153,24 @@ class AiAsistenMandiriActivity : AppCompatActivity() {
         val root = UiKit.root(this)
         root.addView(UiKit.topBar(this, "Kelola AI Asisten") { finish() })
 
-        // Header asisten
+        // Baris atas: tombol kotak histori (kiri luar) + kartu header asisten (kanan)
+        val headerRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.TOP
+        }
+        val historyBtn = FrameLayout(this).apply {
+            background = UiKit.rounded(this@AiAsistenMandiriActivity, white, 12, border)
+            contentDescription = "Riwayat obrolan"
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { showHistoryDialog() }
+            addView(
+                UiKit.icon(this@AiAsistenMandiriActivity, R.drawable.ic_history, 20, navy),
+                FrameLayout.LayoutParams(px(20), px(20), Gravity.CENTER)
+            )
+        }
+        headerRow.addView(historyBtn, LinearLayout.LayoutParams(px(44), px(44)))
+
         val header = UiKit.card(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -155,36 +192,31 @@ class AiAsistenMandiriActivity : AppCompatActivity() {
             UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 2)
         )
         header.addView(col, UiKit.params(this, 0, UiKit.WRAP, start = 12, weight = 1f))
-        val plusBtn = ImageView(this).apply {
-            setImageResource(R.drawable.ic_add)
-            setColorFilter(primary)
-            contentDescription = "Percakapan baru"
-            isClickable = true
-            isFocusable = true
-            setOnClickListener { newChat() }
-        }
-        header.addView(plusBtn, LinearLayout.LayoutParams(px(28), px(28)))
-        root.addView(header, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, start = 20, end = 20, top = 4))
+        headerRow.addView(header, UiKit.params(this, 0, UiKit.WRAP, start = 12, weight = 1f))
+        root.addView(headerRow, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, start = 20, end = 20, top = 4))
 
-        // Konteks belajar
+        // Kartu Konteks Belajar (selebar penuh di bawah baris header)
         val ctxCard = UiKit.card(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(px(16), px(12), px(16), px(12))
-            background = UiKit.rounded(this@AiAsistenMandiriActivity, white, 16, border)
+            setPadding(px(14), px(10), px(14), px(10))
+            background = UiKit.rounded(this@AiAsistenMandiriActivity, white, 14, border)
             isClickable = true
             isFocusable = true
             setOnClickListener { pickContext() }
         }
         val ctxCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         ctxCol.addView(UiKit.tv(this, "Konteks Belajar", 11f, muted))
-        tvContext = UiKit.tv(this, contextLabel(), 14f, navy, true).apply {
+        tvContext = UiKit.tv(this, contextLabel(), 13f, navy, true).apply {
             maxLines = 1
-            ellipsize = android.text.TextUtils.TruncateAt.END
+            ellipsize = TextUtils.TruncateAt.END
         }
         ctxCol.addView(tvContext, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 2))
-        ctxCard.addView(ctxCol, UiKit.params(this, 0, UiKit.WRAP, weight = 1f))
-        ctxCard.addView(UiKit.icon(this, R.drawable.ic_chevron_down, 20, muted))
+        ctxCard.addView(ctxCol, UiKit.params(this, 0, UiKit.WRAP, weight = 1f, end = 8))
+        ctxCard.addView(
+            UiKit.icon(this, R.drawable.ic_chevron_down, 18, muted),
+            LinearLayout.LayoutParams(px(18), px(18))
+        )
         root.addView(ctxCard, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, start = 20, end = 20, top = 10))
 
         // Percakapan
@@ -279,6 +311,35 @@ class AiAsistenMandiriActivity : AppCompatActivity() {
         root.addView(wrap, LinearLayout.LayoutParams(UiKit.MATCH, UiKit.WRAP))
         root.addView(UiKit.bottomNav(this, "AI", role, UiKit.modeOf(intent)))
         return root
+    }
+
+    private fun showHistoryDialog() {
+        AiHistorySheet.show(
+            activity = this,
+            role = role,
+            mode = mode,
+            onNewChat = { newChat() }
+        ) { picked ->
+            pending?.let { handler.removeCallbacks(it) }
+            pending = null
+            activeSessionId = picked.id
+            lastSessionByRoleMode["$role|$mode"] = activeSessionId
+            if (picked.contextKey.isNotBlank()) {
+                selected = contexts.indexOfFirst { it.key == picked.contextKey }
+                    .takeIf { it >= 0 } ?: -1
+                tvContext.text = contextLabel()
+            }
+            val msgs = picked.messages.map { m ->
+                Msg(m.role == "user", m.text, m.attachments, m.time)
+            }.toMutableList()
+            if (msgs.isEmpty()) {
+                memory.remove(activeSessionId)
+            } else {
+                memory[activeSessionId] = msgs
+            }
+            renderMessages()
+            UiKit.toast(this, "Riwayat dimuat: ${picked.title}")
+        }
     }
 
     private fun bubble(m: Msg): View {
@@ -443,7 +504,8 @@ class AiAsistenMandiriActivity : AppCompatActivity() {
     private fun newChat() {
         pending?.let { handler.removeCallbacks(it) }
         pending = null
-        memory.remove(memoryKey())
+        activeSessionId = AiChatHistoryStore.newSessionId(role, mode)
+        lastSessionByRoleMode["$role|$mode"] = activeSessionId
         pendingAttachments.clear()
         attachmentMenu.visibility = View.GONE
         renderAttachmentPreview()
@@ -470,8 +532,32 @@ class AiAsistenMandiriActivity : AppCompatActivity() {
         val task = Runnable {
             pending = null
             val answer = AiConfig.engine.reply(this, c, role, text, attachments)
-            memory.getOrPut(key) { mutableListOf() }.add(Msg(false, answer))
-            if (!isFinishing && memoryKey() == key) renderMessages()
+            val conv = memory.getOrPut(key) { mutableListOf() }
+            conv.add(Msg(false, answer))
+            val firstUser = conv.firstOrNull { it.fromUser }
+            val historyTitle = firstUser?.text?.takeIf { it.isNotBlank() }
+                ?: firstUser?.attachments?.firstOrNull()?.name?.takeIf { it.isNotBlank() }
+                ?: text.ifBlank { "Obrolan" }
+            val msgs = conv.map { m ->
+                AiChatMessage(if (m.fromUser) "user" else "bot", m.text, m.time, m.attachments)
+            }
+            val history = AiChatHistory(
+                id = key,
+                title = historyTitle.take(40),
+                messages = msgs,
+                timestamp = System.currentTimeMillis(),
+                role = role,
+                mode = mode,
+                contextKey = c.key,
+                contextLabel = c.label
+            )
+            AiChatHistoryStore.saveLocal(this, history)
+            lifecycleScope.launch {
+                AiChatHistoryStore.saveCloud(history)
+            }
+            if (!isFinishing && memoryKey() == key) {
+                renderMessages()
+            }
         }
         pending = task
         handler.postDelayed(task, 600L)
@@ -483,7 +569,9 @@ class AiAsistenMandiriActivity : AppCompatActivity() {
     companion object {
         const val EXTRA_CONTEXT_KEY = "extra_ai_context_key"
         private const val STATE_KEY = "state_ai_context"
+        private const val STATE_SESSION_ID = "state_ai_session_id"
         private const val UNSELECTED_CONTEXT_KEY = "belum-memilih-materi"
         private val memory = mutableMapOf<String, MutableList<Msg>>()
+        private val lastSessionByRoleMode = mutableMapOf<String, String>()
     }
 }
