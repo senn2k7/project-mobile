@@ -42,6 +42,12 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
+        val lastRole = SessionStore.getLastRole(this, uid, "")
+        val lastMode = SessionStore.getLastMode(this, uid, "")
+        if (lastRole.isNotEmpty() && lastMode.isNotEmpty()) {
+            MandiriStartupSync.start(this, uid, lastRole, lastMode)
+        }
+
         FirebaseManager.ensureUserProfile(
         scope = lifecycleScope,
         uid = uid,

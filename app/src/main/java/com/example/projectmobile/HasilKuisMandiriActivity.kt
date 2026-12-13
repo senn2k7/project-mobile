@@ -115,13 +115,17 @@ class HasilKuisMandiriActivity : AppCompatActivity() {
 
     private fun build(q: Quiz, a: QuizAttempt): View {
         val total = q.questions.size
-        val graded = a.gradedAt > 0
+        // Kuis tanpa isian: sistem menilai langsung saat submit, nilai tersimpan di
+        // field `correct`/`percent` pada dokumen percobaan. Kuis dengan isian: menunggu
+        // penilaian manual pengajar (gradedAt).
+        val hasEssay = q.questions.any { it.type == QuizStore.TYPE_ISIAN }
+        val graded = if (hasEssay) a.gradedAt > 0 else a.isFinished
         // Nilai resmi diambil dari database (Firestore), bukan dihitung ulang di perangkat,
         // agar tombol/skor selalu sesuai dengan apa yang sudah penilai oleh pengajar.
         val percent = if (graded) a.percent else 0
-        // Jumlah jawaban benar diambil dari hasil penilaian pengajar di Firestore.
+        // Jumlah jawaban benar diambil dari hasil penilaian di Firestore.
         // Pelajar tidak memegang kunci jawaban, jadi tidak boleh menghitung sendiri.
-        val correctCount = gradedCorrectCount(q, a)
+        val correctCount = if (graded) gradedCorrectCount(q, a) else 0
         val root = UiKit.root(this)
         root.addView(UiKit.topBar(this, "Hasil Kuis") { finish() })
         val (scroll, content) = UiKit.scroll(this, padTop = 16)
@@ -149,10 +153,12 @@ class HasilKuisMandiriActivity : AppCompatActivity() {
             UiKit.tv(this, "$correctCount/$total ($percent%)", 30f, UiKit.NAVY, true),
             UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 6)
         )
-        val statusChip = if (graded) {
-            ClassUi.chip(this, "Sudah Dinilai Pengajar", Color.WHITE, UiKit.SUCCESS)
-        } else {
+        val statusChip = if (!graded) {
             ClassUi.chip(this, "Menunggu Penilaian Pengajar", Color.WHITE, UiKit.DANGER)
+        } else if (!hasEssay) {
+            ClassUi.chip(this, "Sudah Dinilai Sistem", Color.WHITE, UiKit.SUCCESS)
+        } else {
+            ClassUi.chip(this, "Sudah Dinilai Pengajar", Color.WHITE, UiKit.SUCCESS)
         }
         top.addView(statusChip, UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 12))
         if (!graded) {

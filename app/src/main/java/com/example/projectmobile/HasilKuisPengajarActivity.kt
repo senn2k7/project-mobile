@@ -8,6 +8,11 @@ import android.view.View
 import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.ListenerRegistration
+import com.google.firebase.firestore.QuerySnapshot
 import kotlin.math.roundToInt
 
 /** Pengajar melihat hasil kuis dari Firestore dan menghitung nilai dengan kunci milik pengajar. */
@@ -16,6 +21,9 @@ class HasilKuisPengajarActivity : AppCompatActivity() {
     private var quizId = ""
     private var classCode = ""
     private var attemptListener: com.google.firebase.firestore.ListenerRegistration? = null
+
+    // Cache nama asli pelajar per uid (dari pelajar_mandiri/{uid}.nama), diperbarui tiap snapshot attempt masuk.
+    private val studentNameCache = mutableMapOf<String, String>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -38,7 +46,13 @@ class HasilKuisPengajarActivity : AppCompatActivity() {
                 FirebaseManager.listenTeacherQuizAttempts(
                     classCode,
                     quizId,
-                    onUpdate = { attempts -> setContentView(build(quiz, attempts)) },
+                    onUpdate = { attempts ->
+                        // Render dulu dengan nama cache (jika ada), lalu segarkan nama dari cloud dan render ulang.
+                        setContentView(build(quiz, attempts))
+                        refreshStudentNames(attempts.map { it.uid }.distinct()) {
+                            setContentView(build(quiz, attempts))
+                        }
+                    },
                     onError = { message -> showMessage(message) }
                 )?.let { listener ->
                     attemptListener?.remove()
@@ -179,7 +193,12 @@ class HasilKuisPengajarActivity : AppCompatActivity() {
             }
             val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
             val identity = attempt.uid.ifBlank { "UID tidak tersedia" }
-            val studentLabel = "Pelajar • ${identity.take(12)}"
+            val realName = studentNameCache[attempt.uid]?.trim().orEmpty()
+            val studentLabel = if (realName.isNotBlank()) {
+                realName
+            } else {
+                "Pelajar • ${identity.take(12)}"
+            }
             col.addView(UiKit.tv(this, studentLabel, 14f, UiKit.NAVY, true))
             val detail = if (isFinished) {
                 "${score?.correct ?: 0}/${q.questions.size} benar  •  ${if (attempt.finishedAt > 0) TaskStore.format(attempt.finishedAt) else "Waktu tidak tersedia"}"
@@ -189,16 +208,24 @@ class HasilKuisPengajarActivity : AppCompatActivity() {
             col.addView(UiKit.tv(this, detail, 12f, UiKit.MUTED), UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 3))
             card.addView(col, UiKit.params(this, 0, UiKit.WRAP, weight = 1f))
             if (isFinished && score != null) {
-                val isGraded = attempt.gradedAt > 0
+                val hasEssay = q.questions.any { it.type == QuizStore.TYPE_ISIAN }
+                val isGraded = if (hasEssay) attempt.gradedAt > 0 else isFinished
                 card.addView(
                     UiKit.tv(this, "${score.percent}", 22f, if (passedAttempt) UiKit.SUCCESS else UiKit.DANGER, true),
                     UiKit.params(this, UiKit.WRAP, UiKit.WRAP, end = 10)
                 )
                 if (isGraded) {
-                    card.addView(
-                        ClassUi.chip(this, "Sudah Dinilai", UiKit.SUCCESS, UiKit.SUCCESS_SOFT),
-                        UiKit.params(this, UiKit.WRAP, UiKit.WRAP)
-                    )
+                    if (hasEssay) {
+                        card.addView(
+                            ClassUi.chip(this, "Sudah Dinilai Pengajar", UiKit.SUCCESS, UiKit.SUCCESS_SOFT),
+                            UiKit.params(this, UiKit.WRAP, UiKit.WRAP)
+                        )
+                    } else {
+                        card.addView(
+                            ClassUi.chip(this, "Sudah Dinilai Sistem", UiKit.SUCCESS, UiKit.SUCCESS_SOFT),
+                            UiKit.params(this, UiKit.WRAP, UiKit.WRAP)
+                        )
+                    }
                 } else {
                     card.addView(
                         ClassUi.chip(this, "Belum Dinilai", UiKit.MUTED, UiKit.SOFT),
@@ -226,6 +253,26 @@ class HasilKuisPengajarActivity : AppCompatActivity() {
 
         root.addView(scroll, UiKit.scrollParams())
         return root
+    }
+
+    /** Ambil nama asli pelajar dari dokumen profil pelajar_mandiri/{uid} untuk setiap uid yang belum/cukup segar. */
+    private fun refreshStudentNames(uids: List<String>, onDone: () -> Unit) {
+        val todo = uids.filter { it.isNotBlank() }
+        if (todo.isEmpty()) {
+            onDone()
+            return
+        }
+        val db = com.google.firebase.firestore.FirebaseFirestore.getInstance()
+        val tasks = todo.map { uid -> db.collection("pelajar_mandiri").document(uid).get() }
+        com.google.android.gms.tasks.Tasks.whenAllSuccess<com.google.firebase.firestore.DocumentSnapshot>(tasks)
+            .addOnSuccessListener { profiles ->
+                profiles.forEach { prof ->
+                    val name = prof.getString("nama")?.trim().orEmpty()
+                    if (name.isNotBlank()) studentNameCache[prof.id] = name
+                }
+                onDone()
+            }
+            .addOnFailureListener { onDone() }
     }
 
     companion object {

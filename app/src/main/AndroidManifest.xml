@@ -438,11 +438,6 @@
             android:name=".DetailHasilKuisPelajarActivity"
             android:exported="false"
             android:screenOrientation="portrait" />
-        <activity
-            android:name=".NilaiPelajarActivity"
-            android:exported="false"
-            android:screenOrientation="portrait" />
-
         <!-- Poles beranda pelajar mandiri (tahap 8A) -->
         <activity
             android:name=".PencarianPelajarActivity"

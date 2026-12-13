@@ -27,6 +27,8 @@ class PresensiPengajarActivity : AppCompatActivity() {
 
     private val summaryNumbers = mutableMapOf<String, TextView>()
     private var marksDirty = false
+    /** Waktu upload terakhir; mencegah muat cloud menimpa tanda yang baru disimpan. */
+    private var lastUploadAt = 0L
 
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -53,11 +55,37 @@ class PresensiPengajarActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         if (!studentsLoaded) loadStudents()
-        render()
+        else if (System.currentTimeMillis() - lastUploadAt > 15_000) loadCloudPresence()
+    }
+
+    /** Membaca tanda manual dari database dan menaruhnya ke daftar lokal. */
+    private fun loadCloudPresence() {
+        if (marksDirty) return
+        FirebaseManager.loadTeacherManualPresence(
+            classCode = classCode,
+            materialId = materialId,
+            onSuccess = { cloud ->
+                val known = students.map { it.uid }.toSet()
+                cloud.forEach { (uid, status) ->
+                    if (uid in known && status.isNotEmpty()) {
+                        AttendanceStore.setManualStatus(
+                            this@PresensiPengajarActivity,
+                            classCode,
+                            materialId,
+                            uid,
+                            status
+                        )
+                    }
+                }
+                render()
+            },
+            onFailure = { render() }
+        )
     }
 
     /** Mengirim tanda manual ke database (satu batch, satu dokumen per pelajar). */
     private fun uploadPresence(quiet: Boolean = false) {
+        lastUploadAt = System.currentTimeMillis()
         val entries = AttendanceStore.manualEntries(this, classCode, materialId)
         FirebaseManager.saveManualPresence(
             classCode,
@@ -76,7 +104,7 @@ class PresensiPengajarActivity : AppCompatActivity() {
                 students = list
                 studentsLoaded = true
                 studentsError = null
-                render()
+                loadCloudPresence()
             },
             onFailure = { msg ->
                 studentsLoaded = true

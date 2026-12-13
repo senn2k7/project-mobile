@@ -7,12 +7,15 @@ import android.view.View
 import android.text.TextUtils
 import android.widget.LinearLayout
 import androidx.appcompat.app.AppCompatActivity
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.ListenerRegistration
 
 /** Halaman "Profil Saya": ringkasan data diri dan tombol Edit Profil. */
 class ProfilSayaActivity : AppCompatActivity() {
 
     private lateinit var role: String
     private lateinit var mode: String
+    private var profileListener: ListenerRegistration? = null
 
     override fun finish() {
         super.finish()
@@ -25,17 +28,58 @@ class ProfilSayaActivity : AppCompatActivity() {
         mode = UiKit.modeOf(intent)
     }
 
-    // Memuat ulang profil dari Firestore saat halaman dibuka kembali.
     override fun onResume() {
         super.onResume()
 
         renderProfile()
 
-        ProfileStore.refresh(this, role, mode) {
-            if (!isFinishing && !isDestroyed) {
-                renderProfile()
+        val uid = FirebaseAuthManager.currentUser?.uid
+        if (uid != null) {
+            val collection = when {
+                role == PilihPeranActivity.ROLE_PENGAJAR && mode == ModePembelajaranActivity.MODE_MANDIRI -> "pengajar_mandiri"
+                role == PilihPeranActivity.ROLE_PENGAJAR && mode == ModePembelajaranActivity.MODE_INSTITUSI -> "pengajar_institusi"
+                role == PilihPeranActivity.ROLE_PELAJAR && mode == ModePembelajaranActivity.MODE_MANDIRI -> "pelajar_mandiri"
+                role == PilihPeranActivity.ROLE_PELAJAR && mode == ModePembelajaranActivity.MODE_INSTITUSI -> "pelajar_institusi"
+                else -> null
+            }
+            if (collection != null) {
+                profileListener?.remove()
+                profileListener = FirebaseFirestore.getInstance().collection(collection).document(uid)
+                    .addSnapshotListener { snapshot, _ ->
+                        if (snapshot != null && snapshot.exists()) {
+                            applyProfileData(snapshot.data)
+                            if (!isFinishing && !isDestroyed) renderProfile()
+                        }
+                    }
             }
         }
+    }
+
+    override fun onPause() {
+        profileListener?.remove()
+        profileListener = null
+        super.onPause()
+    }
+
+    private fun applyProfileData(data: Map<String, Any>?) {
+        fun readString(vararg names: String): String {
+            for (name in names) {
+                val value = data?.get(name) as? String
+                if (!value.isNullOrBlank()) return value.trim()
+            }
+            return ""
+        }
+        ProfileStore.put(this, role, mode, ProfileStore.NAMA, readString("nama").ifBlank { FirebaseAuthManager.currentUser?.displayName.orEmpty() })
+        ProfileStore.put(this, role, mode, ProfileStore.EMAIL, readString("email").ifBlank { FirebaseAuthManager.currentUser?.email.orEmpty() })
+        ProfileStore.put(this, role, mode, ProfileStore.PHONE, readString("nomor_telepon", "phone"))
+        ProfileStore.put(this, role, mode, ProfileStore.NIM, readString("nim"))
+        ProfileStore.put(this, role, mode, ProfileStore.PRODI, readString("program_studi", "prodi"))
+        ProfileStore.put(this, role, mode, ProfileStore.INSTITUSI, readString("nama_instansi", "instansi"))
+        ProfileStore.put(this, role, mode, ProfileStore.JABATAN, readString("jabatan"))
+        ProfileStore.put(this, role, mode, ProfileStore.FAKULTAS, readString("fakultas"))
+        ProfileStore.put(this, role, mode, ProfileStore.FOTO_PROFIL_URL, readString("foto_profil_url"))
+        ProfileStore.put(this, role, mode, ProfileStore.KEAHLIAN, readString("bidang_keahlian"))
+        ProfileStore.put(this, role, mode, ProfileStore.PENGALAMAN, readString("pengalaman_mengajar"))
     }
 
     private fun renderProfile() {

@@ -85,7 +85,6 @@ class DetailMateriActivity : AppCompatActivity() {
     }
 
     private fun build(c: ClassInfo, m: Meeting): View {
-        val done = ClassStore.isDone(this, c.code, m.number)
         val root = UiKit.root(this)
         root.addView(UiKit.topBar(this, "Detail Kelas") { finish() })
         val (scroll, content) = UiKit.scroll(this)
@@ -160,47 +159,6 @@ class DetailMateriActivity : AppCompatActivity() {
         content.addView(card)
         root.addView(scroll, UiKit.scrollParams())
 
-        // Tombol bawah
-        val buttons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        buttons.addView(
-            UiKit.outlineButton(this, "Buka Materi") {
-                if (m.custom) {
-                    openMaterial(m)
-                } else {
-                    UiKit.toast(this, "Materi contoh: ${m.title}")
-                }
-            },
-            UiKit.params(this, 0, px(52), end = 6, weight = 1f)
-        )
-        val doneBtn = UiKit.tv(this, if (done) "Selesai ✓" else "Tandai Selesai", 16f, if (done) UiKit.SUCCESS else Color.WHITE, true).apply {
-            gravity = Gravity.CENTER
-            background = if (done) UiKit.rounded(this@DetailMateriActivity, UiKit.SUCCESS_SOFT, 14, UiKit.SUCCESS)
-            else UiKit.rounded(this@DetailMateriActivity, UiKit.SUCCESS, 14)
-            isClickable = true
-            isFocusable = true
-            setOnClickListener {
-                ClassStore.setDone(this@DetailMateriActivity, c.code, m.number, !done)
-                UiKit.toast(
-                    this@DetailMateriActivity,
-                    if (!done) "Pertemuan ${m.number} ditandai selesai" else "Tanda selesai dibatalkan"
-                )
-                setContentView(build(c, m))
-            }
-        }
-        buttons.addView(doneBtn, UiKit.params(this, 0, px(52), start = 6, weight = 1f))
-
-        val ask = UiKit.primaryButton(this, "✦  Tanyakan Materi ke AI") {
-            val next = UiKit.withProfile(Intent(this, AiAsistenMandiriActivity::class.java), role, mode)
-            val cls = info
-            val mtg = meeting
-            if (cls != null && mtg != null) {
-                next.putExtra(AiAsistenMandiriActivity.EXTRA_CONTEXT_KEY, "${cls.code}|${mtg.number}")
-            }
-            startActivity(next)
-        }
-        root.addView(UiKit.bottomBar(this, buttons, ask.also {
-            it.layoutParams = UiKit.params(this, UiKit.MATCH, px(52), top = 10)
-        }))
         return root
     }
 
@@ -252,22 +210,6 @@ class DetailMateriActivity : AppCompatActivity() {
         row.addView(col, UiKit.params(this, 0, UiKit.WRAP, start = 12, weight = 1f))
         row.addView(UiKit.tv(this, f.action, 13f, UiKit.PRIMARY, true))
         return row
-    }
-
-    private fun openMaterial(m: Meeting) {
-        requestSignedUrl(m) { url ->
-            try {
-                val uri = Uri.parse(url)
-                val mime = m.mimeType.ifBlank { "*/*" }
-                val intent = Intent(Intent.ACTION_VIEW).apply {
-                    setDataAndType(uri, mime)
-                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                }
-                startActivity(Intent.createChooser(intent, "Buka materi"))
-            } catch (error: Exception) {
-                UiKit.toast(this, "Tidak ada aplikasi yang dapat membuka file ini.")
-            }
-        }
     }
 
     private fun downloadMaterial(m: Meeting) {

@@ -286,7 +286,9 @@ class DetailKuisMandiriActivity : AppCompatActivity() {
         content.addView(schedCard, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 14))
 
         // --- Status pengerjaan & penilaian ---
-        val graded = (attempt?.gradedAt ?: 0L) > 0L
+        val hasEssay = q.questions.any { it.type == QuizStore.TYPE_ISIAN }
+        // Kuis tanpa isian: sistem menilai saat isFinished, tidak perlu gradedAt.
+        val graded = if (hasEssay) (attempt?.gradedAt ?: 0L) > 0L else (attempt?.isFinished ?: false)
         val statusLabel: String
         val statusDetail: String
         val statusFg: Int

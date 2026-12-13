@@ -365,8 +365,10 @@ class PilihPeranActivity : AppCompatActivity() {
             ModePembelajaranActivity.EXTRA_MODE_PEMBELAJARAN
         ) ?: ModePembelajaranActivity.MODE_MANDIRI
 
-        FirebaseAuthManager.currentUser?.uid?.let {
-            SessionStore.save(this, it, role, mode)
+        val uid = FirebaseAuthManager.currentUser?.uid
+        if (uid != null) {
+            SessionStore.save(this, uid, role, mode)
+            MandiriStartupSync.start(this, uid, role, mode)
         }
 
         val next = UiKit.getBerandaIntent(this, role, mode)

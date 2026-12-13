@@ -48,7 +48,7 @@ class DetailHasilKuisPelajarActivity : AppCompatActivity() {
             quizId,
             onSuccess = { quiz ->
                 loadedQuiz = quiz
-                reload()
+                resolveStudentNameIfNeeded { reload() }
             },
             onFailure = { message -> showMessage(message) }
         )
@@ -58,6 +58,27 @@ class DetailHasilKuisPelajarActivity : AppCompatActivity() {
         super.onStop()
         attemptListener?.remove()
         attemptListener = null
+    }
+
+    /** Bila label yang diterima masih berupa UID/kosong, ambil nama asli dari pelajar_mandiri/{uid} sekali. */
+    private fun resolveStudentNameIfNeeded(onDone: () -> Unit) {
+        val looksLikeUid = studentLabel.isBlank() ||
+            studentLabel.startsWith("Pelajar • ") ||
+            studentLabel.startsWith("Pelajar •")
+        if (!looksLikeUid || studentUid.isBlank()) {
+            onDone()
+            return
+        }
+        com.google.firebase.firestore.FirebaseFirestore.getInstance()
+            .collection("pelajar_mandiri")
+            .document(studentUid)
+            .get()
+            .addOnSuccessListener { snapshot ->
+                val name = snapshot.getString("nama")?.trim().orEmpty()
+                if (name.isNotBlank()) studentLabel = name
+                onDone()
+            }
+            .addOnFailureListener { onDone() }
     }
 
     /** Memantau percobaan pelajar terpilih secara real-time. */
@@ -159,12 +180,12 @@ class DetailHasilKuisPelajarActivity : AppCompatActivity() {
             ),
             UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 8)
         )
-        val isGraded = a.gradedAt > 0
+        val hasEssay = q.questions.any { it.type == QuizStore.TYPE_ISIAN }
+        val isGraded = if (hasEssay) a.gradedAt > 0 else a.isFinished
         summary.addView(
             UiKit.tv(
                 this,
-                if (isGraded) "Sudah dinilai oleh pengajar"
-                else "Belum dinilai - klik soal isian untuk memberi nilai manual",
+                if (isGraded) "Sudah dinilai" else "Belum dinilai - klik soal isian untuk memberi nilai manual",
                 12f,
                 if (isGraded) UiKit.SUCCESS else UiKit.DANGER
             ),
