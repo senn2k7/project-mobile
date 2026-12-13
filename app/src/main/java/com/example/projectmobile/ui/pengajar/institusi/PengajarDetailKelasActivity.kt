@@ -21,6 +21,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.example.projectmobile.ModePembelajaranActivity
 import com.example.projectmobile.PilihPeranActivity
 import com.example.projectmobile.R
+import androidx.core.content.ContextCompat
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import com.example.projectmobile.ui.pengajar.institusi.PengajarDetailTugasActivity
@@ -60,8 +61,8 @@ class PengajarDetailKelasActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = Color.rgb(245, 250, 255)
-        window.navigationBarColor = Color.rgb(245, 250, 255)
+        window.statusBarColor = ContextCompat.getColor(this@PengajarDetailKelasActivity, R.color.inst_bg)
+        window.navigationBarColor = ContextCompat.getColor(this@PengajarDetailKelasActivity, R.color.inst_bg)
 
         currentKelasId = intent.getStringExtra(EXTRA_KELAS_ID) ?: "1"
 
@@ -224,8 +225,8 @@ class PengajarDetailKelasActivity : AppCompatActivity() {
     private fun updateTabSelection(tab: Int) {
         val activeBg = AppCompatResources.getDrawable(this, R.drawable.bg_tab_selected)
         val inactiveBg = AppCompatResources.getDrawable(this, R.drawable.bg_tab_unselected)
-        val activeColor = Color.WHITE
-        val inactiveColor = Color.parseColor("#7186A5")
+        val activeColor = ContextCompat.getColor(this@PengajarDetailKelasActivity, R.color.inst_white)
+        val inactiveColor = ContextCompat.getColor(this@PengajarDetailKelasActivity, R.color.inst_muted)
 
         val tabs = listOf(tabMateri, tabTugas, tabLihatHasilKuis, tabBuatKuis, tabDiskusi)
         tabs.forEachIndexed { idx, tv ->

@@ -4,7 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F5FAFF"
+    android:background="@color/inst_bg"
     android:orientation="vertical">
 
     <!-- Top Bar -->
@@ -23,15 +23,15 @@
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/app_name"
             android:src="@drawable/ic_back"
-            app:tint="#19365F" />
+            app:tint="@color/inst_navy" />
 
         <TextView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="12dp"
             android:layout_weight="1"
-            android:text="Tugas"
-            android:textColor="#19365F"
+            android:text="@string/inst_pengajar_tab_tugas"
+            android:textColor="@color/inst_navy"
             android:textSize="18sp"
             android:textStyle="bold" />
 
@@ -42,7 +42,7 @@
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/app_name"
             android:src="@drawable/ic_more_vert"
-            app:tint="#19365F" />
+            app:tint="@color/inst_navy" />
     </LinearLayout>
 
     <ScrollView
@@ -62,10 +62,10 @@
             <androidx.cardview.widget.CardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:cardBackgroundColor="@color/white"
+                app:cardBackgroundColor="@color/inst_white"
                 app:cardCornerRadius="16dp"
                 app:cardElevation="0dp"
-                app:strokeColor="#DCE7F4"
+                app:strokeColor="@color/inst_border"
                 app:strokeWidth="1dp">
 
                 <LinearLayout
@@ -86,7 +86,7 @@
                             android:layout_gravity="center"
                             android:contentDescription="@string/app_name"
                             android:src="@drawable/ic_assignment_check"
-                            app:tint="@color/white" />
+                            app:tint="@color/inst_white" />
                     </FrameLayout>
 
                     <LinearLayout
@@ -101,7 +101,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                                         android:text="Pemrograman Mobile"
-                            android:textColor="#19365F"
+                            android:textColor="@color/inst_navy"
                             android:textSize="16sp"
                             android:textStyle="bold"
                             tools:text="Pemrograman Mobile" />
@@ -112,7 +112,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
                             android:text="Kelas A • PM2025-A"
-                            android:textColor="#7186A5"
+                            android:textColor="@color/inst_muted"
                             android:textSize="13sp"
                             tools:text="Kelas A • PM2025-A" />
                     </LinearLayout>
@@ -122,7 +122,7 @@
                         android:layout_height="24dp"
                         android:contentDescription="@string/app_name"
                         android:src="@drawable/ic_chevron_right"
-                        app:tint="#1D5EFF" />
+                        app:tint="@color/inst_primary" />
                 </LinearLayout>
             </androidx.cardview.widget.CardView>
 
@@ -186,8 +186,8 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="32dp"
                 android:gravity="center"
-                android:text="Belum ada tugas"
-                android:textColor="#7186A5"
+                android:text="@string/inst_pengajar_belum_ada_tugas"
+                android:textColor="@color/inst_muted"
                 android:textSize="14sp"
                 android:visibility="gone" />
 

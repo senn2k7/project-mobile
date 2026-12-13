@@ -53,10 +53,10 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:background="#1E293B"
+            android:background="@color/inst_navy"
             android:fontFamily="monospace"
             android:padding="8dp"
-            android:textColor="#E2E8F0"
+            android:textColor="@color/inst_border"
             android:textSize="12sp"
             android:visibility="gone"
             tools:text="from collections import deque" />

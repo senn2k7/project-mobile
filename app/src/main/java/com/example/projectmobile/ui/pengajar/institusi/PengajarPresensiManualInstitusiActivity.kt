@@ -15,6 +15,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.example.projectmobile.AttendanceStore
 import com.example.projectmobile.R
+import androidx.core.content.ContextCompat
 import com.example.projectmobile.RosterStudent
 import com.example.projectmobile.UiKit
 import com.example.projectmobile.px
@@ -55,8 +56,8 @@ class PengajarPresensiManualInstitusiActivity : AppCompatActivity() {
             return
         }
 
-        window.statusBarColor = Color.rgb(245, 250, 255)
-        window.navigationBarColor = Color.rgb(245, 250, 255)
+        window.statusBarColor = ContextCompat.getColor(this@PengajarPresensiManualInstitusiActivity, R.color.inst_bg)
+        window.navigationBarColor = ContextCompat.getColor(this@PengajarPresensiManualInstitusiActivity, R.color.inst_bg)
         render()
         loadInstitutionRosterIfNeeded()
         lifecycleScope.launch {
@@ -129,7 +130,7 @@ class PengajarPresensiManualInstitusiActivity : AppCompatActivity() {
         val meetingPicker = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            background = UiKit.rounded(this@PengajarPresensiManualInstitusiActivity, Color.WHITE, 12, UiKit.BORDER)
+            background = UiKit.rounded(this@PengajarPresensiManualInstitusiActivity, ContextCompat.getColor(this@PengajarPresensiManualInstitusiActivity, R.color.inst_white), 12, UiKit.BORDER)
             setPadding(px(16), 0, px(16), 0)
             isClickable = true
             isFocusable = true
@@ -145,7 +146,7 @@ class PengajarPresensiManualInstitusiActivity : AppCompatActivity() {
         val searchRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            background = UiKit.rounded(this@PengajarPresensiManualInstitusiActivity, Color.WHITE, 12, UiKit.BORDER)
+            background = UiKit.rounded(this@PengajarPresensiManualInstitusiActivity, ContextCompat.getColor(this@PengajarPresensiManualInstitusiActivity, R.color.inst_white), 12, UiKit.BORDER)
             setPadding(px(14), 0, px(14), 0)
         }
         searchRow.addView(UiKit.icon(this, R.drawable.ic_search, 20, UiKit.MUTED))
@@ -201,16 +202,16 @@ class PengajarPresensiManualInstitusiActivity : AppCompatActivity() {
             setPadding(px(8), px(10), px(8), px(10))
         }
         listOf(
-            Triple(AttendanceStore.HADIR, "Hadir", Color.rgb(33, 96, 245)),
-            Triple(AttendanceStore.ALPHA, "Alasan", Color.rgb(244, 67, 54)),
-            Triple(AttendanceStore.SAKIT, "Sakit", Color.rgb(0, 150, 136)),
-            Triple(AttendanceStore.IZIN, "Izin", Color.rgb(103, 58, 183))
+            Triple(AttendanceStore.HADIR, "Hadir", ContextCompat.getColor(this@PengajarPresensiManualInstitusiActivity, R.color.inst_primary)),
+            Triple(AttendanceStore.ALPHA, "Alasan", ContextCompat.getColor(this@PengajarPresensiManualInstitusiActivity, R.color.inst_status_red)),
+            Triple(AttendanceStore.SAKIT, "Sakit", ContextCompat.getColor(this@PengajarPresensiManualInstitusiActivity, R.color.inst_success)),
+            Triple(AttendanceStore.IZIN, "Izin", ContextCompat.getColor(this@PengajarPresensiManualInstitusiActivity, R.color.inst_purple))
         ).forEach { (key, label, color) ->
             val item = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
             }
-            item.addView(UiKit.tv(this, key, 12f, Color.WHITE, true).apply {
+            item.addView(UiKit.tv(this, key, 12f, ContextCompat.getColor(this@PengajarPresensiManualInstitusiActivity, R.color.inst_white), true).apply {
                 gravity = Gravity.CENTER
                 background = UiKit.oval(color)
             }, LinearLayout.LayoutParams(px(24), px(24)))
@@ -264,9 +265,9 @@ class PengajarPresensiManualInstitusiActivity : AppCompatActivity() {
             val current = AttendanceStore.manualStatus(this, attendanceClassCode, attendanceMeetingId, student.id)
             buttons.forEach { (status, button) ->
                 val selected = status == current
-                button.setTextColor(if (selected) Color.WHITE else UiKit.MUTED)
+                button.setTextColor(if (selected) ContextCompat.getColor(this@PengajarPresensiManualInstitusiActivity, R.color.inst_white) else UiKit.MUTED)
                 button.background = if (selected) UiKit.oval(statusColor(status))
-                else UiKit.rounded(this, Color.WHITE, 16, UiKit.BORDER)
+                else UiKit.rounded(this, ContextCompat.getColor(this@PengajarPresensiManualInstitusiActivity, R.color.inst_white), 16, UiKit.BORDER)
             }
         }
         listOf(AttendanceStore.HADIR, AttendanceStore.ALPHA, AttendanceStore.SAKIT, AttendanceStore.IZIN)
@@ -300,10 +301,10 @@ class PengajarPresensiManualInstitusiActivity : AppCompatActivity() {
     }
 
     private fun statusColor(status: String): Int = when (status) {
-        AttendanceStore.HADIR -> Color.rgb(33, 96, 245)
-        AttendanceStore.ALPHA -> Color.rgb(244, 67, 54)
-        AttendanceStore.SAKIT -> Color.rgb(0, 150, 136)
-        else -> Color.rgb(103, 58, 183)
+        AttendanceStore.HADIR -> ContextCompat.getColor(this@PengajarPresensiManualInstitusiActivity, R.color.inst_primary)
+        AttendanceStore.ALPHA -> ContextCompat.getColor(this@PengajarPresensiManualInstitusiActivity, R.color.inst_status_red)
+        AttendanceStore.SAKIT -> ContextCompat.getColor(this@PengajarPresensiManualInstitusiActivity, R.color.inst_success)
+        else -> ContextCompat.getColor(this@PengajarPresensiManualInstitusiActivity, R.color.inst_purple)
     }
 
     private fun showMeetingPicker() {

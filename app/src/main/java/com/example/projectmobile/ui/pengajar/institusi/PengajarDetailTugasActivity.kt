@@ -15,6 +15,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.projectmobile.R
+import androidx.core.content.ContextCompat
 import com.example.projectmobile.UiKit
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -48,8 +49,8 @@ class PengajarDetailTugasActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = Color.rgb(245, 250, 255)
-        window.navigationBarColor = Color.rgb(245, 250, 255)
+        window.statusBarColor = ContextCompat.getColor(this@PengajarDetailTugasActivity, R.color.inst_bg)
+        window.navigationBarColor = ContextCompat.getColor(this@PengajarDetailTugasActivity, R.color.inst_bg)
 
         currentTugasId = intent.getStringExtra(EXTRA_TUGAS_ID) ?: ""
 
@@ -74,8 +75,8 @@ class PengajarDetailTugasActivity : AppCompatActivity() {
 
                                 val isBerlangsung = TaskStatusUtils.hitungStatus(tugas.tenggat) == "Berlangsung"
                                 tvBadgeTugas.text = if (isBerlangsung) "Tugas Berlangsung" else "Tugas Selesai"
-                                tvBadgeTugas.setTextColor(if (isBerlangsung) Color.parseColor("#1D5EFF") else Color.parseColor("#1FAF6E"))
-                                tvBadgeTugas.background = UiKit.rounded(this@PengajarDetailTugasActivity, if (isBerlangsung) Color.parseColor("#E8F0FF") else Color.parseColor("#E6F7EF"), 8)
+                                tvBadgeTugas.setTextColor(if (isBerlangsung) ContextCompat.getColor(this@PengajarDetailTugasActivity, R.color.inst_primary) else ContextCompat.getColor(this@PengajarDetailTugasActivity, R.color.inst_success))
+                                tvBadgeTugas.background = UiKit.rounded(this@PengajarDetailTugasActivity, if (isBerlangsung) ContextCompat.getColor(this@PengajarDetailTugasActivity, R.color.inst_soft) else ContextCompat.getColor(this@PengajarDetailTugasActivity, R.color.inst_success_soft), 8)
 
                                 tvStatSudah.text = tugas.jumlahMengumpulkan.toString()
                                 tvStatBelum.text = (tugas.totalPelajar - tugas.jumlahMengumpulkan).toString()

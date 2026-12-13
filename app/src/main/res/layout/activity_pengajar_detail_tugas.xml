@@ -4,7 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F5FAFF"
+    android:background="@color/inst_bg"
     android:orientation="vertical">
 
     <!-- Top Bar -->
@@ -23,16 +23,16 @@
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/app_name"
             android:src="@drawable/ic_back"
-            app:tint="#19365F" />
+            app:tint="@color/inst_navy" />
 
         <TextView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="12dp"
             android:layout_weight="1"
-            android:fontFamily="sans-serif-medium"
-            android:text="Detail Tugas"
-            android:textColor="#19365F"
+            android:fontFamily="sans-serif"
+            android:text="@string/inst_pengajar_detail_tugas"
+            android:textColor="@color/inst_navy"
             android:textSize="18sp"
             android:textStyle="bold" />
 
@@ -43,7 +43,7 @@
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/app_name"
             android:src="@drawable/ic_more_vert"
-            app:tint="#19365F" />
+            app:tint="@color/inst_navy" />
     </LinearLayout>
 
     <ScrollView
@@ -63,10 +63,10 @@
             <androidx.cardview.widget.CardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:cardBackgroundColor="@color/white"
+                app:cardBackgroundColor="@color/inst_white"
                 app:cardCornerRadius="16dp"
                 app:cardElevation="0dp"
-                app:strokeColor="#DCE7F4"
+                app:strokeColor="@color/inst_border"
                 app:strokeWidth="1dp">
 
                 <LinearLayout
@@ -92,7 +92,7 @@
                                 android:layout_gravity="center"
                                 android:contentDescription="@string/app_name"
                                 android:src="@drawable/ic_code"
-                                app:tint="@color/white" />
+                                app:tint="@color/inst_white" />
                         </FrameLayout>
 
                         <LinearLayout
@@ -106,9 +106,9 @@
                                 android:id="@+id/tvJudulTugas"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:fontFamily="sans-serif-medium"
+                                android:fontFamily="sans-serif"
                                 android:text="Membuat UI Login Android"
-                                android:textColor="#19365F"
+                                android:textColor="@color/inst_navy"
                                 android:textSize="16sp"
                                 android:textStyle="bold"
                                 tools:text="Membuat UI Login Android" />
@@ -119,7 +119,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
                                 android:text="Pemrograman Mobile • Pertemuan 3"
-                                android:textColor="#7186A5"
+                                android:textColor="@color/inst_muted"
                                 android:textSize="12sp"
                                 tools:text="Pemrograman Mobile • Pertemuan 3" />
                         </LinearLayout>
@@ -131,11 +131,11 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
                         android:background="@drawable/bg_tab_selected"
-                        android:fontFamily="sans-serif-medium"
+                        android:fontFamily="sans-serif"
                         android:paddingHorizontal="8dp"
                         android:paddingVertical="4dp"
-                        android:text="Tugas Berlangsung"
-                        android:textColor="#1D5EFF"
+                        android:text="@string/inst_pengajar_tugas_berlangsung"
+                        android:textColor="@color/inst_primary"
                         android:textSize="11sp"
                         android:textStyle="bold"
                         tools:text="Tugas Berlangsung" />
@@ -148,10 +148,10 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                app:cardBackgroundColor="@color/white"
+                app:cardBackgroundColor="@color/inst_white"
                 app:cardCornerRadius="16dp"
                 app:cardElevation="0dp"
-                app:strokeColor="#DCE7F4"
+                app:strokeColor="@color/inst_border"
                 app:strokeWidth="1dp">
 
                 <LinearLayout
@@ -163,9 +163,9 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:fontFamily="sans-serif-medium"
-                        android:text="Deskripsi Tugas"
-                        android:textColor="#19365F"
+                        android:fontFamily="sans-serif"
+                        android:text="@string/inst_pengajar_deskripsi_tugas"
+                        android:textColor="@color/inst_navy"
                         android:textSize="15sp"
                         android:textStyle="bold" />
 
@@ -175,7 +175,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
                         android:text="Buat tampilan UI Login sesuai dengan desain yang telah diberikan."
-                        android:textColor="#7186A5"
+                        android:textColor="@color/inst_muted"
                         android:textSize="13sp"
                         tools:text="Buat tampilan UI Login sesuai dengan desain yang telah diberikan." />
 
@@ -193,11 +193,11 @@
                             android:layout_weight="1"
                             android:drawablePadding="6dp"
                             android:text="20 Jun 2025, 23.59"
-                            android:textColor="#19365F"
+                            android:textColor="@color/inst_navy"
                             android:textSize="12sp"
                             android:textStyle="bold"
                             app:drawableStartCompat="@drawable/ic_calendar"
-                            app:drawableTint="#7186A5"
+                            app:drawableTint="@color/inst_muted"
                             tools:text="20 Jun 2025, 23.59" />
 
                         <TextView
@@ -205,12 +205,12 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:drawablePadding="6dp"
-                            android:text="Individu"
-                            android:textColor="#19365F"
+                            android:text="@string/inst_pengajar_individu"
+                            android:textColor="@color/inst_navy"
                             android:textSize="12sp"
                             android:textStyle="bold"
                             app:drawableStartCompat="@drawable/ic_check_circle"
-                            app:drawableTint="#7186A5"
+                            app:drawableTint="@color/inst_muted"
                             tools:text="Individu" />
                     </LinearLayout>
 
@@ -222,10 +222,10 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                app:cardBackgroundColor="@color/white"
+                app:cardBackgroundColor="@color/inst_white"
                 app:cardCornerRadius="16dp"
                 app:cardElevation="0dp"
-                app:strokeColor="#DCE7F4"
+                app:strokeColor="@color/inst_border"
                 app:strokeWidth="1dp">
 
                 <LinearLayout
@@ -237,9 +237,9 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:fontFamily="sans-serif-medium"
-                        android:text="Lampiran Tugas"
-                        android:textColor="#19365F"
+                        android:fontFamily="sans-serif"
+                        android:text="@string/inst_pengajar_lampiran_tugas"
+                        android:textColor="@color/inst_navy"
                         android:textSize="15sp"
                         android:textStyle="bold" />
 
@@ -255,8 +255,8 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:text="Tidak ada lampiran"
-                        android:textColor="#7186A5"
+                        android:text="@string/inst_pengajar_tidak_ada_lampiran"
+                        android:textColor="@color/inst_muted"
                         android:textSize="13sp"
                         android:visibility="gone" />
 
@@ -268,10 +268,10 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                app:cardBackgroundColor="@color/white"
+                app:cardBackgroundColor="@color/inst_white"
                 app:cardCornerRadius="16dp"
                 app:cardElevation="0dp"
-                app:strokeColor="#DCE7F4"
+                app:strokeColor="@color/inst_border"
                 app:strokeWidth="1dp">
 
                 <LinearLayout
@@ -283,9 +283,9 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:fontFamily="sans-serif-medium"
-                        android:text="Status Pengumpulan"
-                        android:textColor="#19365F"
+                        android:fontFamily="sans-serif"
+                        android:text="@string/inst_pengajar_status_pengumpulan"
+                        android:textColor="@color/inst_navy"
                         android:textSize="15sp"
                         android:textStyle="bold" />
 
@@ -310,7 +310,7 @@
                                 android:id="@+id/tvStatSudah"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:fontFamily="sans-serif-medium"
+                                android:fontFamily="sans-serif"
                                 android:text="18"
                                 android:textColor="@color/inst_success"
                                 android:textSize="24sp"
@@ -321,7 +321,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
-                                android:text="Mengumpulkan"
+                                android:text="@string/inst_pengajar_mengumpulkan"
                                 android:textColor="@color/inst_muted"
                                 android:textSize="12sp"
                                 android:textStyle="bold" />
@@ -341,7 +341,7 @@
                                 android:id="@+id/tvStatBelum"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:fontFamily="sans-serif-medium"
+                                android:fontFamily="sans-serif"
                                 android:text="7"
                                 android:textColor="@color/inst_danger"
                                 android:textSize="24sp"
@@ -352,7 +352,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
-                                android:text="Belum Mengumpulkan"
+                                android:text="@string/inst_pengajar_belum_mengumpulkan"
                                 android:textColor="@color/inst_muted"
                                 android:textSize="12sp"
                                 android:textStyle="bold" />
@@ -369,7 +369,7 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/white"
+        android:background="@color/inst_white"
         android:elevation="8dp"
         android:orientation="vertical"
         android:paddingHorizontal="16dp"
@@ -380,10 +380,10 @@
             android:layout_width="match_parent"
             android:layout_height="48dp"
             android:background="@drawable/bg_pengajar_button_primary"
-            android:fontFamily="sans-serif-medium"
+            android:fontFamily="sans-serif"
             android:gravity="center"
-            android:text="Lihat Pengumpulan"
-            android:textColor="@color/white"
+            android:text="@string/inst_pengajar_lihat_pengumpulan"
+            android:textColor="@color/inst_white"
             android:textSize="15sp"
             android:textStyle="bold" />
 
@@ -393,10 +393,10 @@
             android:layout_height="48dp"
             android:layout_marginTop="8dp"
             android:background="@drawable/bg_pengajar_button_outline"
-            android:fontFamily="sans-serif-medium"
+            android:fontFamily="sans-serif"
             android:gravity="center"
-            android:text="Edit Tugas"
-            android:textColor="#1D5EFF"
+            android:text="@string/inst_pengajar_edit_tugas"
+            android:textColor="@color/inst_primary"
             android:textSize="15sp"
             android:textStyle="bold" />
     </LinearLayout>

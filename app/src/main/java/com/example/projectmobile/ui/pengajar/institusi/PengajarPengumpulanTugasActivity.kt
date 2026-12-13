@@ -52,8 +52,8 @@ class PengajarPengumpulanTugasActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = Color.rgb(245, 250, 255)
-        window.navigationBarColor = Color.rgb(245, 250, 255)
+        window.statusBarColor = ContextCompat.getColor(this@PengajarPengumpulanTugasActivity, R.color.inst_bg)
+        window.navigationBarColor = ContextCompat.getColor(this@PengajarPengumpulanTugasActivity, R.color.inst_bg)
 
         setContentView(R.layout.activity_pengajar_pengumpulan_tugas)
 

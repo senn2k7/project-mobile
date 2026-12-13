@@ -45,7 +45,7 @@ class PelajarFileMateriAdapter(
             tvNamaFile.text = fileName
             tvUkuranFile.text = FormatUkuran.format(materi.ukuranByte)
 
-            val iconInfo = FileIconMapper.getInfo(fileName, materi.tipeFile)
+            val iconInfo = FileIconMapper.getInfo(itemView.context, fileName, materi.tipeFile)
             ivFileIcon.setImageResource(iconInfo.iconRes)
             ivFileIcon.setColorFilter(Color.WHITE)
 

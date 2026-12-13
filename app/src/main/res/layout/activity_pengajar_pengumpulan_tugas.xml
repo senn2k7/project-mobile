@@ -4,7 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F5FAFF"
+    android:background="@color/inst_bg"
     android:orientation="vertical">
 
     <!-- Top Bar -->
@@ -23,16 +23,16 @@
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/app_name"
             android:src="@drawable/ic_back"
-            app:tint="#19365F" />
+            app:tint="@color/inst_navy" />
 
         <TextView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="12dp"
             android:layout_weight="1"
-            android:fontFamily="sans-serif-medium"
-            android:text="Pengumpulan Tugas"
-            android:textColor="#19365F"
+            android:fontFamily="sans-serif"
+            android:text="@string/inst_pengajar_pengumpulan_tugas"
+            android:textColor="@color/inst_navy"
             android:textSize="18sp"
             android:textStyle="bold" />
     </LinearLayout>
@@ -85,8 +85,8 @@
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
-                                android:fontFamily="sans-serif-medium"
-                                android:text="Mengumpulkan"
+                                android:fontFamily="sans-serif"
+                                android:text="@string/inst_pengajar_mengumpulkan"
                                 android:textColor="@color/inst_muted"
                                 android:textSize="12sp"
                                 android:textStyle="bold" />
@@ -111,7 +111,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
-                            android:fontFamily="sans-serif-medium"
+                            android:fontFamily="sans-serif"
                             android:text="0"
                             android:textColor="@color/inst_success"
                             android:textSize="24sp"
@@ -148,8 +148,8 @@
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
-                                android:fontFamily="sans-serif-medium"
-                                android:text="Belum Mengumpulkan"
+                                android:fontFamily="sans-serif"
+                                android:text="@string/inst_pengajar_belum_mengumpulkan"
                                 android:textColor="@color/inst_muted"
                                 android:textSize="12sp"
                                 android:textStyle="bold" />
@@ -174,7 +174,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
-                            android:fontFamily="sans-serif-medium"
+                            android:fontFamily="sans-serif"
                             android:text="0"
                             android:textColor="@color/inst_danger"
                             android:textSize="24sp"
@@ -199,7 +199,7 @@
                     android:layout_height="20dp"
                     android:contentDescription="@string/app_name"
                     android:src="@drawable/ic_search"
-                    app:tint="#7186A5" />
+                    app:tint="@color/inst_muted" />
 
                 <EditText
                     android:id="@+id/etSearch"
@@ -209,11 +209,11 @@
                     android:autofillHints="name"
                     android:background="@null"
                     android:fontFamily="sans-serif"
-                    android:hint="Cari nama pelajar..."
+                    android:hint="@string/inst_pengajar_cari_pelajar_hint"
                     android:imeOptions="actionSearch"
                     android:inputType="text"
-                    android:textColor="#19365F"
-                    android:textColorHint="#94A3B8"
+                    android:textColor="@color/inst_navy"
+                    android:textColorHint="@color/inst_hint"
                     android:textSize="14sp" />
             </LinearLayout>
 
@@ -234,11 +234,11 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:background="@drawable/bg_tab_selected"
-                        android:fontFamily="sans-serif-medium"
+                        android:fontFamily="sans-serif"
                         android:paddingHorizontal="14dp"
                         android:paddingVertical="8dp"
                         android:text="Semua (25)"
-                        android:textColor="@color/white"
+                        android:textColor="@color/inst_white"
                         android:textSize="12sp"
                         android:textStyle="bold" />
 
@@ -248,11 +248,11 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="8dp"
                         android:background="@drawable/bg_tab_unselected"
-                        android:fontFamily="sans-serif-medium"
+                        android:fontFamily="sans-serif"
                         android:paddingHorizontal="14dp"
                         android:paddingVertical="8dp"
                         android:text="Sudah mengumpulkan (18)"
-                        android:textColor="#7186A5"
+                        android:textColor="@color/inst_muted"
                         android:textSize="12sp" />
 
                     <TextView
@@ -261,11 +261,11 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="8dp"
                         android:background="@drawable/bg_tab_unselected"
-                        android:fontFamily="sans-serif-medium"
+                        android:fontFamily="sans-serif"
                         android:paddingHorizontal="14dp"
                         android:paddingVertical="8dp"
                         android:text="Belum (7)"
-                        android:textColor="#7186A5"
+                        android:textColor="@color/inst_muted"
                         android:textSize="12sp" />
                 </LinearLayout>
             </HorizontalScrollView>
@@ -277,9 +277,9 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
                 android:layout_marginBottom="8dp"
-                android:fontFamily="sans-serif-medium"
+                android:fontFamily="sans-serif"
                 android:text="Sudah Mengumpulkan (18)"
-                android:textColor="#19365F"
+                android:textColor="@color/inst_navy"
                 android:textSize="15sp"
                 android:textStyle="bold" />
 
@@ -299,9 +299,9 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
                 android:layout_marginBottom="8dp"
-                android:fontFamily="sans-serif-medium"
+                android:fontFamily="sans-serif"
                 android:text="Belum Mengumpulkan (7)"
-                android:textColor="#19365F"
+                android:textColor="@color/inst_navy"
                 android:textSize="15sp"
                 android:textStyle="bold" />
 
@@ -322,8 +322,8 @@
                 android:layout_marginTop="32dp"
                 android:fontFamily="sans-serif"
                 android:gravity="center"
-                android:text="Pelajar tidak ditemukan"
-                android:textColor="#7186A5"
+                android:text="@string/inst_pengajar_pelajar_tidak_ditemukan"
+                android:textColor="@color/inst_muted"
                 android:textSize="14sp"
                 android:visibility="gone" />
 

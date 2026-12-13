@@ -11,6 +11,7 @@ import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.example.projectmobile.R
+import androidx.core.content.ContextCompat
 import com.example.projectmobile.UiKit
 
 class PengajarTugasAdapter(
@@ -52,8 +53,8 @@ class PengajarTugasAdapter(
             val isBerlangsung = statusText == "Berlangsung"
 
             tvBadge.text = if (isBerlangsung) "Tugas Berlangsung" else "Tugas Selesai"
-            tvBadge.setTextColor(if (isBerlangsung) Color.parseColor("#1D5EFF") else Color.parseColor("#1FAF6E"))
-            tvBadge.background = UiKit.rounded(itemView.context, if (isBerlangsung) Color.parseColor("#E8F0FF") else Color.parseColor("#E6F7EF"), 8)
+            tvBadge.setTextColor(if (isBerlangsung) ContextCompat.getColor(itemView.context, R.color.inst_primary) else ContextCompat.getColor(itemView.context, R.color.inst_success))
+            tvBadge.background = UiKit.rounded(itemView.context, if (isBerlangsung) ContextCompat.getColor(itemView.context, R.color.inst_soft) else ContextCompat.getColor(itemView.context, R.color.inst_success_soft), 8)
 
             tvDeadline.text = FormatTanggal.formatLengkap(task.tenggat)
             tvSubmissions.text = "${task.jumlahMengumpulkan}/${task.totalPelajar} mengumpulkan"

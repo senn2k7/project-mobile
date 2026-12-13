@@ -125,7 +125,7 @@ class PengajarPenilaianTugasActivity : AppCompatActivity() {
     private fun bindPengumpulan(item: Pengumpulan) {
         tvNamaPelajar.text = item.namaPelajar
         tvAvatar.text = NameUtils.getInisial(item.namaPelajar)
-        tvAvatar.background = UiKit.rounded(this, NameUtils.getWarnaAvatar(item.namaPelajar), 22)
+        tvAvatar.background = UiKit.rounded(this, NameUtils.getWarnaAvatar(this@PengajarPenilaianTugasActivity, item.namaPelajar), 22)
         tvWaktuKumpul.text = "Dikumpulkan ${FormatTanggal.formatTanpaTahun(item.waktuKumpul)}"
 
         if (item.nilai != null) {
@@ -149,7 +149,7 @@ class PengajarPenilaianTugasActivity : AppCompatActivity() {
         if (item.namaFile.isNotBlank()) {
             layoutFile.visibility = View.VISIBLE
             tvNamaFile.text = item.namaFile
-            val iconInfo = FileIconMapper.getInfo(item.namaFile, item.tipeFile)
+            val iconInfo = FileIconMapper.getInfo(this@PengajarPenilaianTugasActivity, item.namaFile, item.tipeFile)
             ivFileIcon.setImageResource(iconInfo.iconRes)
             ivFileIcon.setColorFilter(iconInfo.backgroundColor)
         } else {

@@ -19,6 +19,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.projectmobile.DetailKelasActivity
 import com.example.projectmobile.R
+import androidx.core.content.ContextCompat
 import com.example.projectmobile.UiKit
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
@@ -30,8 +31,8 @@ class PengajarKelasSayaActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = Color.rgb(245, 250, 255)
-        window.navigationBarColor = Color.rgb(245, 250, 255)
+        window.statusBarColor = ContextCompat.getColor(this@PengajarKelasSayaActivity, R.color.inst_bg)
+        window.navigationBarColor = ContextCompat.getColor(this@PengajarKelasSayaActivity, R.color.inst_bg)
 
         setContentView(R.layout.activity_pengajar_kelas_saya)
 
@@ -70,18 +71,18 @@ class PengajarKelasSayaActivity : AppCompatActivity() {
         val tabSemester = findViewById<TextView>(R.id.tabSemester)
 
         tabSemua.setOnClickListener {
-            tabSemua.background = UiKit.rounded(this, Color.parseColor("#1D5EFF"), 10)
-            tabSemua.setTextColor(Color.WHITE)
-            tabInstitusi.background = UiKit.rounded(this, Color.parseColor("#E8F0FF"), 10)
-            tabInstitusi.setTextColor(Color.parseColor("#7186A5"))
+            tabSemua.background = UiKit.rounded(this, ContextCompat.getColor(this@PengajarKelasSayaActivity, R.color.inst_primary), 10)
+            tabSemua.setTextColor(ContextCompat.getColor(this@PengajarKelasSayaActivity, R.color.inst_white))
+            tabInstitusi.background = UiKit.rounded(this, ContextCompat.getColor(this@PengajarKelasSayaActivity, R.color.inst_soft), 10)
+            tabInstitusi.setTextColor(ContextCompat.getColor(this@PengajarKelasSayaActivity, R.color.inst_muted))
             viewModel.setFilterInstitusi(false)
         }
 
         tabInstitusi.setOnClickListener {
-            tabInstitusi.background = UiKit.rounded(this, Color.parseColor("#1D5EFF"), 10)
-            tabInstitusi.setTextColor(Color.WHITE)
-            tabSemua.background = UiKit.rounded(this, Color.parseColor("#E8F0FF"), 10)
-            tabSemua.setTextColor(Color.parseColor("#7186A5"))
+            tabInstitusi.background = UiKit.rounded(this, ContextCompat.getColor(this@PengajarKelasSayaActivity, R.color.inst_primary), 10)
+            tabInstitusi.setTextColor(ContextCompat.getColor(this@PengajarKelasSayaActivity, R.color.inst_white))
+            tabSemua.background = UiKit.rounded(this, ContextCompat.getColor(this@PengajarKelasSayaActivity, R.color.inst_soft), 10)
+            tabSemua.setTextColor(ContextCompat.getColor(this@PengajarKelasSayaActivity, R.color.inst_muted))
             viewModel.setFilterInstitusi(true)
         }
 

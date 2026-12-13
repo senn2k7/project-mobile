@@ -4,6 +4,8 @@ import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
 import android.os.Bundle
+import com.example.projectmobile.R
+import androidx.core.content.ContextCompat
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.Gravity
@@ -43,8 +45,8 @@ class PengajarNilaiHasilKuisActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = Color.rgb(245, 250, 255)
-        window.navigationBarColor = Color.rgb(245, 250, 255)
+        window.statusBarColor = ContextCompat.getColor(this@PengajarNilaiHasilKuisActivity, R.color.inst_bg)
+        window.navigationBarColor = ContextCompat.getColor(this@PengajarNilaiHasilKuisActivity, R.color.inst_bg)
 
         setContentView(createScreen())
 
@@ -92,7 +94,7 @@ class PengajarNilaiHasilKuisActivity : AppCompatActivity() {
     }
 
     private fun createScreen(): View {
-        val bgColor = Color.rgb(245, 250, 255)
+        val bgColor = ContextCompat.getColor(this@PengajarNilaiHasilKuisActivity, R.color.inst_bg)
         val rootLayout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(bgColor)
@@ -108,7 +110,7 @@ class PengajarNilaiHasilKuisActivity : AppCompatActivity() {
         val btnBack = TextView(this).apply {
             text = "‹"
             textSize = 32f
-            setTextColor(Color.rgb(25, 54, 95))
+            setTextColor(ContextCompat.getColor(this@PengajarNilaiHasilKuisActivity, R.color.inst_navy))
             setOnClickListener { finish() }
         }
         topBar.addView(btnBack, LinearLayout.LayoutParams(dp(32), dp(36)))
@@ -116,7 +118,7 @@ class PengajarNilaiHasilKuisActivity : AppCompatActivity() {
         val titleTv = TextView(this).apply {
             text = "Nilai dan Hasil Kuis"
             textSize = 18f
-            setTextColor(Color.rgb(25, 54, 95))
+            setTextColor(ContextCompat.getColor(this@PengajarNilaiHasilKuisActivity, R.color.inst_navy))
             setTypeface(null, Typeface.BOLD)
             setPadding(dp(8), 0, 0, 0)
         }
@@ -125,7 +127,7 @@ class PengajarNilaiHasilKuisActivity : AppCompatActivity() {
         val menuTv = TextView(this).apply {
             text = "⋮"
             textSize = 20f
-            setTextColor(Color.rgb(25, 54, 95))
+            setTextColor(ContextCompat.getColor(this@PengajarNilaiHasilKuisActivity, R.color.inst_navy))
             gravity = Gravity.CENTER
         }
         topBar.addView(menuTv, LinearLayout.LayoutParams(dp(36), dp(36)))
@@ -146,7 +148,7 @@ class PengajarNilaiHasilKuisActivity : AppCompatActivity() {
         val headerCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(16), dp(16), dp(16))
-            background = UiKit.rounded(this@PengajarNilaiHasilKuisActivity, Color.WHITE, 16)
+            background = UiKit.rounded(this@PengajarNilaiHasilKuisActivity, ContextCompat.getColor(this@PengajarNilaiHasilKuisActivity, R.color.inst_white), 16)
             elevation = dp(1).toFloat()
         }
 
@@ -159,7 +161,7 @@ class PengajarNilaiHasilKuisActivity : AppCompatActivity() {
         val tvCourse = TextView(this).apply {
             text = "Pemrograman Mobile – Kelas A"
             textSize = 14f
-            setTextColor(Color.rgb(25, 54, 95))
+            setTextColor(ContextCompat.getColor(this@PengajarNilaiHasilKuisActivity, R.color.inst_navy))
             setTypeface(null, Typeface.BOLD)
             setPadding(dp(8), 0, 0, 0)
         }
@@ -171,7 +173,7 @@ class PengajarNilaiHasilKuisActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(14), dp(14), dp(14), dp(14))
-            background = UiKit.rounded(this@PengajarNilaiHasilKuisActivity, Color.parseColor("#E8F0FF"), 12)
+            background = UiKit.rounded(this@PengajarNilaiHasilKuisActivity, ContextCompat.getColor(this@PengajarNilaiHasilKuisActivity, R.color.inst_soft), 12)
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(12) }
         }
         val qIcon = TextView(this).apply { text = "📋"; textSize = 20f }
@@ -184,19 +186,19 @@ class PengajarNilaiHasilKuisActivity : AppCompatActivity() {
         tvKuisTitle = TextView(this).apply {
             text = "Kuis Struktur Data"
             textSize = 14f
-            setTextColor(Color.parseColor("#1D5EFF"))
+            setTextColor(ContextCompat.getColor(this@PengajarNilaiHasilKuisActivity, R.color.inst_primary))
             setTypeface(null, Typeface.BOLD)
         }
         qTextCol.addView(tvKuisTitle)
         tvKuisSub = TextView(this).apply {
             text = "Pertemuan 2 • 12 Jun 2025"
             textSize = 12f
-            setTextColor(Color.rgb(117, 139, 169))
+            setTextColor(ContextCompat.getColor(this@PengajarNilaiHasilKuisActivity, R.color.inst_muted))
         }
         qTextCol.addView(tvKuisSub, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(2) })
         quizCard.addView(qTextCol, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
 
-        val qArrow = TextView(this).apply { text = "▾"; textSize = 16f; setTextColor(Color.parseColor("#1D5EFF")) }
+        val qArrow = TextView(this).apply { text = "▾"; textSize = 16f; setTextColor(ContextCompat.getColor(this@PengajarNilaiHasilKuisActivity, R.color.inst_primary)) }
         quizCard.addView(qArrow)
 
         headerCard.addView(quizCard)
@@ -213,11 +215,11 @@ class PengajarNilaiHasilKuisActivity : AppCompatActivity() {
         val c1 = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(12), dp(12), dp(12), dp(12))
-            background = UiKit.rounded(this@PengajarNilaiHasilKuisActivity, Color.parseColor("#E6F7EF"), 14)
+            background = UiKit.rounded(this@PengajarNilaiHasilKuisActivity, ContextCompat.getColor(this@PengajarNilaiHasilKuisActivity, R.color.inst_success_soft), 14)
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = dp(4) }
         }
-        c1.addView(TextView(this).apply { text = "Selesai"; textSize = 11f; setTextColor(Color.parseColor("#1FAF6E")); setTypeface(null, Typeface.BOLD) })
-        tvStatSelesai = TextView(this).apply { text = "0"; textSize = 18f; setTextColor(Color.parseColor("#1FAF6E")); setTypeface(null, Typeface.BOLD) }
+        c1.addView(TextView(this).apply { text = "Selesai"; textSize = 11f; setTextColor(ContextCompat.getColor(this@PengajarNilaiHasilKuisActivity, R.color.inst_success)); setTypeface(null, Typeface.BOLD) })
+        tvStatSelesai = TextView(this).apply { text = "0"; textSize = 18f; setTextColor(ContextCompat.getColor(this@PengajarNilaiHasilKuisActivity, R.color.inst_success)); setTypeface(null, Typeface.BOLD) }
         c1.addView(tvStatSelesai, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(2) })
         statRow.addView(c1)
 
@@ -225,11 +227,11 @@ class PengajarNilaiHasilKuisActivity : AppCompatActivity() {
         val c2 = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(12), dp(12), dp(12), dp(12))
-            background = UiKit.rounded(this@PengajarNilaiHasilKuisActivity, Color.parseColor("#FFE9EC"), 14)
+            background = UiKit.rounded(this@PengajarNilaiHasilKuisActivity, ContextCompat.getColor(this@PengajarNilaiHasilKuisActivity, R.color.inst_danger_soft), 14)
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(2); rightMargin = dp(2) }
         }
-        c2.addView(TextView(this).apply { text = "Belum Selesai"; textSize = 11f; setTextColor(Color.parseColor("#FF4D6A")); setTypeface(null, Typeface.BOLD) })
-        tvStatBelum = TextView(this).apply { text = "0"; textSize = 18f; setTextColor(Color.parseColor("#FF4D6A")); setTypeface(null, Typeface.BOLD) }
+        c2.addView(TextView(this).apply { text = "Belum Selesai"; textSize = 11f; setTextColor(ContextCompat.getColor(this@PengajarNilaiHasilKuisActivity, R.color.inst_danger)); setTypeface(null, Typeface.BOLD) })
+        tvStatBelum = TextView(this).apply { text = "0"; textSize = 18f; setTextColor(ContextCompat.getColor(this@PengajarNilaiHasilKuisActivity, R.color.inst_danger)); setTypeface(null, Typeface.BOLD) }
         c2.addView(tvStatBelum, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(2) })
         statRow.addView(c2)
 
@@ -237,11 +239,11 @@ class PengajarNilaiHasilKuisActivity : AppCompatActivity() {
         val c3 = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(12), dp(12), dp(12), dp(12))
-            background = UiKit.rounded(this@PengajarNilaiHasilKuisActivity, Color.parseColor("#E8F0FF"), 14)
+            background = UiKit.rounded(this@PengajarNilaiHasilKuisActivity, ContextCompat.getColor(this@PengajarNilaiHasilKuisActivity, R.color.inst_soft), 14)
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(4) }
         }
-        c3.addView(TextView(this).apply { text = "Rata-rata"; textSize = 11f; setTextColor(Color.parseColor("#1D5EFF")); setTypeface(null, Typeface.BOLD) })
-        tvStatRata = TextView(this).apply { text = "-"; textSize = 18f; setTextColor(Color.parseColor("#1D5EFF")); setTypeface(null, Typeface.BOLD) }
+        c3.addView(TextView(this).apply { text = "Rata-rata"; textSize = 11f; setTextColor(ContextCompat.getColor(this@PengajarNilaiHasilKuisActivity, R.color.inst_primary)); setTypeface(null, Typeface.BOLD) })
+        tvStatRata = TextView(this).apply { text = "-"; textSize = 18f; setTextColor(ContextCompat.getColor(this@PengajarNilaiHasilKuisActivity, R.color.inst_primary)); setTypeface(null, Typeface.BOLD) }
         c3.addView(tvStatRata, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(2) })
         statRow.addView(c3)
 
@@ -252,7 +254,7 @@ class PengajarNilaiHasilKuisActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(12), 0, dp(12), 0)
-            background = UiKit.rounded(this@PengajarNilaiHasilKuisActivity, Color.WHITE, 12, Color.parseColor("#DCE7F4"), 1)
+            background = UiKit.rounded(this@PengajarNilaiHasilKuisActivity, ContextCompat.getColor(this@PengajarNilaiHasilKuisActivity, R.color.inst_white), 12, ContextCompat.getColor(this@PengajarNilaiHasilKuisActivity, R.color.inst_border), 1)
         }
         val sIcon = TextView(this).apply { text = "🔍"; textSize = 16f }
         searchBox.addView(sIcon)
@@ -278,9 +280,9 @@ class PengajarNilaiHasilKuisActivity : AppCompatActivity() {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(4), dp(8), dp(4), dp(4))
         }
-        val hLeft = TextView(this).apply { text = "Nama Pelajar"; textSize = 12f; setTextColor(Color.rgb(117, 139, 169)); setTypeface(null, Typeface.BOLD) }
+        val hLeft = TextView(this).apply { text = "Nama Pelajar"; textSize = 12f; setTextColor(ContextCompat.getColor(this@PengajarNilaiHasilKuisActivity, R.color.inst_muted)); setTypeface(null, Typeface.BOLD) }
         listHeader.addView(hLeft, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        val hRight = TextView(this).apply { text = "Nilai & Status"; textSize = 12f; setTextColor(Color.rgb(117, 139, 169)); setTypeface(null, Typeface.BOLD) }
+        val hRight = TextView(this).apply { text = "Nilai & Status"; textSize = 12f; setTextColor(ContextCompat.getColor(this@PengajarNilaiHasilKuisActivity, R.color.inst_muted)); setTypeface(null, Typeface.BOLD) }
         listHeader.addView(hRight)
         content.addView(listHeader, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(12) })
 
@@ -303,7 +305,7 @@ class PengajarNilaiHasilKuisActivity : AppCompatActivity() {
             val emptyTv = TextView(this).apply {
                 text = "Belum ada hasil kuis"
                 textSize = 14f
-                setTextColor(Color.rgb(117, 139, 169))
+                setTextColor(ContextCompat.getColor(this@PengajarNilaiHasilKuisActivity, R.color.inst_muted))
                 gravity = Gravity.CENTER
                 setPadding(0, dp(32), 0, dp(32))
             }
@@ -323,16 +325,16 @@ class PengajarNilaiHasilKuisActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(14), dp(14), dp(14), dp(14))
-            background = UiKit.rounded(this@PengajarNilaiHasilKuisActivity, Color.WHITE, 16, Color.parseColor("#DCE7F4"), 1)
+            background = UiKit.rounded(this@PengajarNilaiHasilKuisActivity, ContextCompat.getColor(this@PengajarNilaiHasilKuisActivity, R.color.inst_white), 16, ContextCompat.getColor(this@PengajarNilaiHasilKuisActivity, R.color.inst_border), 1)
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(8) }
         }
 
         val avatar = TextView(this).apply {
             text = NameUtils.getInisial(item.namaPelajar)
             textSize = 12f
-            setTextColor(Color.WHITE)
+            setTextColor(ContextCompat.getColor(this@PengajarNilaiHasilKuisActivity, R.color.inst_white))
             gravity = Gravity.CENTER
-            background = UiKit.rounded(this@PengajarNilaiHasilKuisActivity, NameUtils.getWarnaAvatar(item.namaPelajar), 20)
+            background = UiKit.rounded(this@PengajarNilaiHasilKuisActivity, NameUtils.getWarnaAvatar(this@PengajarNilaiHasilKuisActivity, item.namaPelajar), 20)
         }
         card.addView(avatar, LinearLayout.LayoutParams(dp(36), dp(36)))
 
@@ -343,14 +345,14 @@ class PengajarNilaiHasilKuisActivity : AppCompatActivity() {
         val nameTv = TextView(this).apply {
             text = item.namaPelajar
             textSize = 14f
-            setTextColor(Color.rgb(25, 54, 95))
+            setTextColor(ContextCompat.getColor(this@PengajarNilaiHasilKuisActivity, R.color.inst_navy))
             setTypeface(null, Typeface.BOLD)
         }
         nameCol.addView(nameTv)
         val nimTv = TextView(this).apply {
             text = item.nim
             textSize = 11f
-            setTextColor(Color.rgb(117, 139, 169))
+            setTextColor(ContextCompat.getColor(this@PengajarNilaiHasilKuisActivity, R.color.inst_muted))
         }
         nameCol.addView(nimTv, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(2) })
         card.addView(nameCol, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
@@ -364,7 +366,7 @@ class PengajarNilaiHasilKuisActivity : AppCompatActivity() {
             val scoreTv = TextView(this).apply {
                 text = "${item.nilai ?: 0}"
                 textSize = 16f
-                setTextColor(Color.rgb(25, 54, 95))
+                setTextColor(ContextCompat.getColor(this@PengajarNilaiHasilKuisActivity, R.color.inst_navy))
                 setTypeface(null, Typeface.BOLD)
                 gravity = Gravity.END
             }
@@ -374,8 +376,8 @@ class PengajarNilaiHasilKuisActivity : AppCompatActivity() {
                 text = "Selesai"
                 textSize = 11f
                 setTypeface(null, Typeface.BOLD)
-                setTextColor(Color.parseColor("#1FAF6E"))
-                background = UiKit.rounded(this@PengajarNilaiHasilKuisActivity, Color.parseColor("#E6F7EF"), 8)
+                setTextColor(ContextCompat.getColor(this@PengajarNilaiHasilKuisActivity, R.color.inst_success))
+                background = UiKit.rounded(this@PengajarNilaiHasilKuisActivity, ContextCompat.getColor(this@PengajarNilaiHasilKuisActivity, R.color.inst_success_soft), 8)
                 setPadding(dp(8), dp(4), dp(8), dp(4))
                 gravity = Gravity.CENTER
             }
@@ -384,8 +386,8 @@ class PengajarNilaiHasilKuisActivity : AppCompatActivity() {
             val btnDetail = TextView(this).apply {
                 text = "Lihat Jawaban"
                 textSize = 11f
-                setTextColor(Color.parseColor("#1D5EFF"))
-                background = UiKit.rounded(this@PengajarNilaiHasilKuisActivity, Color.WHITE, 8, Color.parseColor("#1D5EFF"), 1)
+                setTextColor(ContextCompat.getColor(this@PengajarNilaiHasilKuisActivity, R.color.inst_primary))
+                background = UiKit.rounded(this@PengajarNilaiHasilKuisActivity, ContextCompat.getColor(this@PengajarNilaiHasilKuisActivity, R.color.inst_white), 8, ContextCompat.getColor(this@PengajarNilaiHasilKuisActivity, R.color.inst_primary), 1)
                 setPadding(dp(8), dp(4), dp(8), dp(4))
                 gravity = Gravity.CENTER
                 setOnClickListener {
@@ -401,7 +403,7 @@ class PengajarNilaiHasilKuisActivity : AppCompatActivity() {
             val dashTv = TextView(this).apply {
                 text = "-"
                 textSize = 16f
-                setTextColor(Color.rgb(117, 139, 169))
+                setTextColor(ContextCompat.getColor(this@PengajarNilaiHasilKuisActivity, R.color.inst_muted))
                 gravity = Gravity.END
             }
             rightCol.addView(dashTv)
@@ -410,8 +412,8 @@ class PengajarNilaiHasilKuisActivity : AppCompatActivity() {
                 text = "Belum Selesai"
                 textSize = 11f
                 setTypeface(null, Typeface.BOLD)
-                setTextColor(Color.parseColor("#FF4D6A"))
-                background = UiKit.rounded(this@PengajarNilaiHasilKuisActivity, Color.parseColor("#FFE9EC"), 8)
+                setTextColor(ContextCompat.getColor(this@PengajarNilaiHasilKuisActivity, R.color.inst_danger))
+                background = UiKit.rounded(this@PengajarNilaiHasilKuisActivity, ContextCompat.getColor(this@PengajarNilaiHasilKuisActivity, R.color.inst_danger_soft), 8)
                 setPadding(dp(8), dp(4), dp(8), dp(4))
                 gravity = Gravity.CENTER
             }

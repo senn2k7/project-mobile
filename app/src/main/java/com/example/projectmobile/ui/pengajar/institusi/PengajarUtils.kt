@@ -1,6 +1,8 @@
 package com.example.projectmobile.ui.pengajar.institusi
 
 import android.graphics.Color
+import android.content.Context
+import androidx.core.content.ContextCompat
 import com.example.projectmobile.R
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -9,16 +11,16 @@ import java.util.Locale
 object FileIconMapper {
     data class FileIconInfo(val iconRes: Int, val backgroundColor: Int)
 
-    fun getInfo(fileName: String, fileType: String): FileIconInfo {
+    fun getInfo(context: Context, fileName: String, fileType: String): FileIconInfo {
         val ext = fileName.substringAfterLast('.', "").lowercase()
         return when (ext) {
-            "pdf" -> FileIconInfo(R.drawable.ic_description, Color.parseColor("#E53935")) // Merah
-            "zip", "rar", "tar" -> FileIconInfo(R.drawable.ic_folder, Color.parseColor("#FB8C00")) // Oranye
-            "pptx", "ppt" -> FileIconInfo(R.drawable.ic_description, Color.parseColor("#FB8C00")) // Oranye
-            "docx", "doc" -> FileIconInfo(R.drawable.ic_description, Color.parseColor("#1D5EFF")) // Biru
-            "png", "jpg", "jpeg" -> FileIconInfo(R.drawable.ic_camera, Color.parseColor("#E53935")) // Merah
-            "kt", "java", "xml" -> FileIconInfo(R.drawable.ic_code, Color.parseColor("#1D5EFF")) // Biru
-            else -> FileIconInfo(R.drawable.ic_description, Color.parseColor("#7186A5")) // Abu-abu
+            "pdf" -> FileIconInfo(R.drawable.ic_description, ContextCompat.getColor(context, R.color.inst_status_red)) // Merah
+                        "zip", "rar", "tar" -> FileIconInfo(R.drawable.ic_folder, ContextCompat.getColor(context, R.color.inst_orange)) // Oranye
+                        "pptx", "ppt" -> FileIconInfo(R.drawable.ic_description, ContextCompat.getColor(context, R.color.inst_orange)) // Oranye
+                        "docx", "doc" -> FileIconInfo(R.drawable.ic_description, ContextCompat.getColor(context, R.color.inst_primary)) // Biru
+                        "png", "jpg", "jpeg" -> FileIconInfo(R.drawable.ic_camera, ContextCompat.getColor(context, R.color.inst_status_red)) // Merah
+                        "kt", "java", "xml" -> FileIconInfo(R.drawable.ic_code, ContextCompat.getColor(context, R.color.inst_primary)) // Biru
+                        else -> FileIconInfo(R.drawable.ic_description, ContextCompat.getColor(context, R.color.inst_muted)) // Abu-abu
         }
     }
 }
@@ -71,13 +73,13 @@ object NameUtils {
         }
     }
 
-    fun getWarnaAvatar(nama: String): Int {
+    fun getWarnaAvatar(context: Context, nama: String): Int {
         val colors = listOf(
-            Color.parseColor("#1D5EFF"),
-            Color.parseColor("#1FAF6E"),
-            Color.parseColor("#8A5CF5"),
-            Color.parseColor("#FB8C00"),
-            Color.parseColor("#E53935")
+            ContextCompat.getColor(context, R.color.inst_primary),
+            ContextCompat.getColor(context, R.color.inst_success),
+            ContextCompat.getColor(context, R.color.inst_purple),
+            ContextCompat.getColor(context, R.color.inst_orange),
+            ContextCompat.getColor(context, R.color.inst_status_red)
         )
         val hash = nama.hashCode()
         val index = Math.abs(hash) % colors.size

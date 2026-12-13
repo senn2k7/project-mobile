@@ -4,10 +4,10 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="8dp"
-    app:cardBackgroundColor="@color/white"
+    app:cardBackgroundColor="@color/inst_white"
     app:cardCornerRadius="16dp"
     app:cardElevation="0dp"
-    app:strokeColor="#DCE7F4"
+    app:strokeColor="@color/inst_border"
     app:strokeWidth="1dp">
 
     <LinearLayout
@@ -28,7 +28,7 @@
                 android:layout_height="20dp"
                 android:contentDescription="@string/app_name"
                 android:src="@drawable/ic_description"
-                app:tint="@color/white" />
+                app:tint="@color/inst_white" />
         </LinearLayout>
 
         <LinearLayout
@@ -42,9 +42,9 @@
                 android:id="@+id/tvMateriTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="sans-serif-medium"
+                android:fontFamily="sans-serif"
                 android:text="Pengenalan Android Studio.pdf"
-                android:textColor="#19365F"
+                android:textColor="@color/inst_navy"
                 android:textSize="14sp"
                 android:textStyle="bold" />
 
@@ -54,7 +54,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:text="2.4 MB"
-                android:textColor="#7186A5"
+                android:textColor="@color/inst_muted"
                 android:textSize="12sp" />
         </LinearLayout>
 
@@ -65,6 +65,6 @@
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/app_name"
             android:src="@drawable/ic_more_vert"
-            app:tint="#7186A5" />
+            app:tint="@color/inst_muted" />
     </LinearLayout>
 </androidx.cardview.widget.CardView>

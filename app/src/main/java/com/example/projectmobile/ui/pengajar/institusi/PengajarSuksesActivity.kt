@@ -4,6 +4,8 @@ import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
 import android.os.Bundle
+import com.example.projectmobile.R
+import androidx.core.content.ContextCompat
 import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
@@ -21,15 +23,15 @@ class PengajarSuksesActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = Color.rgb(245, 250, 255)
-        window.navigationBarColor = Color.rgb(245, 250, 255)
+        window.statusBarColor = ContextCompat.getColor(this@PengajarSuksesActivity, R.color.inst_bg)
+        window.navigationBarColor = ContextCompat.getColor(this@PengajarSuksesActivity, R.color.inst_bg)
 
         val type = intent.getStringExtra(EXTRA_TYPE) ?: "materi"
         setContentView(createScreen(type))
     }
 
     private fun createScreen(type: String): View {
-        val bgColor = Color.rgb(245, 250, 255)
+        val bgColor = ContextCompat.getColor(this@PengajarSuksesActivity, R.color.inst_bg)
         val rootLayout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(bgColor)
@@ -52,9 +54,9 @@ class PengajarSuksesActivity : AppCompatActivity() {
         val circleIcon = TextView(this).apply {
             text = "✓"
             textSize = 36f
-            setTextColor(Color.WHITE)
+            setTextColor(ContextCompat.getColor(this@PengajarSuksesActivity, R.color.inst_white))
             gravity = Gravity.CENTER
-            background = UiKit.rounded(this@PengajarSuksesActivity, Color.parseColor("#1FAF6E"), 40)
+            background = UiKit.rounded(this@PengajarSuksesActivity, ContextCompat.getColor(this@PengajarSuksesActivity, R.color.inst_success), 40)
         }
         content.addView(circleIcon, LinearLayout.LayoutParams(dp(80), dp(80)))
 
@@ -68,7 +70,7 @@ class PengajarSuksesActivity : AppCompatActivity() {
         val tvTitle = TextView(this).apply {
             text = titleText
             textSize = 20f
-            setTextColor(Color.rgb(25, 54, 95))
+            setTextColor(ContextCompat.getColor(this@PengajarSuksesActivity, R.color.inst_navy))
             setTypeface(null, Typeface.BOLD)
             gravity = Gravity.CENTER
         }
@@ -77,7 +79,7 @@ class PengajarSuksesActivity : AppCompatActivity() {
         val tvSub = TextView(this).apply {
             text = subText
             textSize = 14f
-            setTextColor(Color.rgb(117, 139, 169))
+            setTextColor(ContextCompat.getColor(this@PengajarSuksesActivity, R.color.inst_muted))
             gravity = Gravity.CENTER
         }
         content.addView(tvSub, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
@@ -86,7 +88,7 @@ class PengajarSuksesActivity : AppCompatActivity() {
         val summaryCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(16), dp(16), dp(16))
-            background = UiKit.rounded(this@PengajarSuksesActivity, Color.WHITE, 16)
+            background = UiKit.rounded(this@PengajarSuksesActivity, ContextCompat.getColor(this@PengajarSuksesActivity, R.color.inst_white), 16)
             elevation = dp(1).toFloat()
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(24) }
         }
@@ -103,16 +105,16 @@ class PengajarSuksesActivity : AppCompatActivity() {
         val bottomBar = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(12), dp(16), dp(16))
-            background = UiKit.rounded(this@PengajarSuksesActivity, Color.WHITE, 0)
+            background = UiKit.rounded(this@PengajarSuksesActivity, ContextCompat.getColor(this@PengajarSuksesActivity, R.color.inst_white), 0)
             elevation = dp(8).toFloat()
         }
 
         val btnPrimary = TextView(this).apply {
             text = btnPrimaryText
             textSize = 14f
-            setTextColor(Color.WHITE)
+            setTextColor(ContextCompat.getColor(this@PengajarSuksesActivity, R.color.inst_white))
             gravity = Gravity.CENTER
-            background = UiKit.rounded(this@PengajarSuksesActivity, Color.parseColor("#1D5EFF"), 14)
+            background = UiKit.rounded(this@PengajarSuksesActivity, ContextCompat.getColor(this@PengajarSuksesActivity, R.color.inst_primary), 14)
             setPadding(dp(16), dp(12), dp(16), dp(12))
             setTypeface(null, Typeface.BOLD)
             setOnClickListener {
@@ -138,9 +140,9 @@ class PengajarSuksesActivity : AppCompatActivity() {
         val btnKembali = TextView(this).apply {
             text = "Kembali ke Kelas"
             textSize = 14f
-            setTextColor(Color.parseColor("#1D5EFF"))
+            setTextColor(ContextCompat.getColor(this@PengajarSuksesActivity, R.color.inst_primary))
             gravity = Gravity.CENTER
-            background = UiKit.rounded(this@PengajarSuksesActivity, Color.WHITE, 12, Color.parseColor("#1D5EFF"), 1)
+            background = UiKit.rounded(this@PengajarSuksesActivity, ContextCompat.getColor(this@PengajarSuksesActivity, R.color.inst_white), 12, ContextCompat.getColor(this@PengajarSuksesActivity, R.color.inst_primary), 1)
             setPadding(dp(16), dp(12), dp(16), dp(12))
             setTypeface(null, Typeface.BOLD)
             setOnClickListener {
@@ -177,7 +179,7 @@ class PengajarSuksesActivity : AppCompatActivity() {
         val tvLabel = TextView(this).apply {
             text = label
             textSize = 13f
-            setTextColor(Color.rgb(117, 139, 169))
+            setTextColor(ContextCompat.getColor(this@PengajarSuksesActivity, R.color.inst_muted))
         }
         row.addView(tvLabel, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
 
@@ -186,8 +188,8 @@ class PengajarSuksesActivity : AppCompatActivity() {
                 text = value
                 textSize = 12f
                 setTypeface(null, Typeface.BOLD)
-                setTextColor(Color.parseColor("#1FAF6E"))
-                background = UiKit.rounded(this@PengajarSuksesActivity, Color.parseColor("#E6F7EF"), 8)
+                setTextColor(ContextCompat.getColor(this@PengajarSuksesActivity, R.color.inst_success))
+                background = UiKit.rounded(this@PengajarSuksesActivity, ContextCompat.getColor(this@PengajarSuksesActivity, R.color.inst_success_soft), 8)
                 setPadding(dp(8), dp(4), dp(8), dp(4))
             }
             row.addView(chip)
@@ -195,7 +197,7 @@ class PengajarSuksesActivity : AppCompatActivity() {
             val tvVal = TextView(this).apply {
                 text = value
                 textSize = 13f
-                setTextColor(Color.rgb(25, 54, 95))
+                setTextColor(ContextCompat.getColor(this@PengajarSuksesActivity, R.color.inst_navy))
                 setTypeface(null, Typeface.BOLD)
             }
             row.addView(tvVal)

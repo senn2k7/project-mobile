@@ -41,7 +41,7 @@ class PengajarSudahMengumpulkanAdapter(
         fun bind(item: Pengumpulan, onItemClick: (Pengumpulan) -> Unit) {
             tvNamaPelajar.text = item.namaPelajar
             tvAvatar.text = NameUtils.getInisial(item.namaPelajar)
-            tvAvatar.background = UiKit.rounded(itemView.context, NameUtils.getWarnaAvatar(item.namaPelajar), 20)
+            tvAvatar.background = UiKit.rounded(itemView.context, NameUtils.getWarnaAvatar(itemView.context, item.namaPelajar), 20)
             tvWaktuKumpul.text = "Dikumpulkan ${FormatTanggal.formatTanpaTahun(item.waktuKumpul)}"
             tvNamaFile.text = item.namaFile
 
@@ -56,7 +56,7 @@ class PengajarSudahMengumpulkanAdapter(
                 tvStatusNilai.setBackgroundResource(R.drawable.inst_bg_chip_status_wait)
             }
 
-            val iconInfo = FileIconMapper.getInfo(item.namaFile, item.tipeFile)
+            val iconInfo = FileIconMapper.getInfo(itemView.context, item.namaFile, item.tipeFile)
             ivFileIcon.setImageResource(iconInfo.iconRes)
             ivFileIcon.setColorFilter(iconInfo.backgroundColor)
 
@@ -90,7 +90,7 @@ class PengajarBelumMengumpulkanAdapter(
         fun bind(pelajar: PelajarKelas, onItemClick: (PelajarKelas) -> Unit) {
             tvNamaPelajarBelum.text = pelajar.nama
             tvAvatarBelum.text = NameUtils.getInisial(pelajar.nama)
-            tvAvatarBelum.background = UiKit.rounded(itemView.context, NameUtils.getWarnaAvatar(pelajar.nama), 20)
+            tvAvatarBelum.background = UiKit.rounded(itemView.context, NameUtils.getWarnaAvatar(itemView.context, pelajar.nama), 20)
 
             itemView.setOnClickListener { onItemClick(pelajar) }
         }
