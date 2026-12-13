@@ -139,6 +139,9 @@
             android:name=".ui.pengajar.institusi.PengajarDetailTugasActivity"
             android:exported="false" />
         <activity
+            android:name=".ui.pengajar.institusi.PengajarDetailMateriActivity"
+            android:exported="false" />
+        <activity
             android:name=".DetailHasilKuisActivity"
             android:exported="false" />
 

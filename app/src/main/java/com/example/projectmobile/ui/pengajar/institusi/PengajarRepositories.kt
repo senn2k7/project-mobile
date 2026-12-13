@@ -27,6 +27,7 @@ interface PengajarKelasRepository {
 
 interface MateriRepository {
     fun materiPerKelas(kelasId: String): Flow<List<Materi>>
+    fun materiById(kelasId: String, materiId: String): Flow<Materi?>
     suspend fun buatMateri(input: InputMateri): Result<String>
 }
 
@@ -149,6 +150,7 @@ class EmptyPengajarKelasRepository : PengajarKelasRepository {
 
 class EmptyMateriRepository : MateriRepository {
     override fun materiPerKelas(kelasId: String): Flow<List<Materi>> = flowOf(emptyList())
+    override fun materiById(kelasId: String, materiId: String): Flow<Materi?> = flowOf(null)
     override suspend fun buatMateri(input: InputMateri): Result<String> = Result.failure(Exception("Belum terhubung ke database"))
 }
 

@@ -147,11 +147,14 @@ class PengajarNotifikasiDetailActivity : AppCompatActivity() {
 
             TipeNotifikasiPengajar.MATERI_BARU -> {
                 if (kelasId.isNotBlank()) {
+                    btnBukaKelas.text = getString(R.string.notifikasi_buka_materi)
                     btnBukaKelas.visibility = View.VISIBLE
                     btnBukaKelas.setOnClickListener {
+                        val materiId = sumberId.split("_").lastOrNull() ?: sumberId
                         startActivity(
-                            Intent(this, PengajarDetailKelasActivity::class.java).apply {
-                                putExtra(PengajarDetailKelasActivity.EXTRA_KELAS_ID, kelasId)
+                            Intent(this, PengajarDetailMateriActivity::class.java).apply {
+                                putExtra(PengajarDetailMateriActivity.EXTRA_KELAS_ID, kelasId)
+                                putExtra(PengajarDetailMateriActivity.EXTRA_MATERI_ID, materiId)
                             }
                         )
                     }

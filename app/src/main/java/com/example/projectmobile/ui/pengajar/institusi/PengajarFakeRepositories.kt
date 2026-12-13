@@ -207,6 +207,10 @@ class FakeMateriRepository : MateriRepository {
         return flowOf(materiList.filter { it.kelasId == kelasId || it.kelasId == "1" })
     }
 
+    override fun materiById(kelasId: String, materiId: String): Flow<Materi?> {
+        return flowOf(materiList.firstOrNull { it.id == materiId })
+    }
+
     override suspend fun buatMateri(input: InputMateri): Result<String> {
         return Result.success("materi_sukses_${System.currentTimeMillis()}")
     }

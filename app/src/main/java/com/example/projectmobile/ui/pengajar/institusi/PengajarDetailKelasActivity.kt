@@ -139,7 +139,11 @@ class PengajarDetailKelasActivity : AppCompatActivity() {
         rvDetailKelas.layoutManager = LinearLayoutManager(this)
         materiAdapter = PengajarMateriAdapter(
             onItemClick = { materi ->
-                Toast.makeText(this, "Materi: ${materi.judul}", Toast.LENGTH_SHORT).show()
+                val intent = Intent(this, PengajarDetailMateriActivity::class.java).apply {
+                    putExtra(PengajarDetailMateriActivity.EXTRA_KELAS_ID, currentKelasId)
+                    putExtra(PengajarDetailMateriActivity.EXTRA_MATERI_ID, materi.id)
+                }
+                startActivity(intent)
             },
             onMenuClick = { _, _ ->
                 Toast.makeText(this, "Menu Materi", Toast.LENGTH_SHORT).show()

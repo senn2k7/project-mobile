@@ -90,7 +90,11 @@ class PengajarPengumpulanTugasActivity : AppCompatActivity() {
 
         rvBelumMengumpulkan.layoutManager = LinearLayoutManager(this)
         belumAdapter = PengajarBelumMengumpulkanAdapter { pelajar ->
-            Toast.makeText(this, "Pelajar: ${pelajar.nama} (TODO)", Toast.LENGTH_SHORT).show()
+            androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("Detail Pelajar")
+                .setMessage("Nama: ${pelajar.nama}\nStatus: Belum Mengumpulkan")
+                .setPositiveButton("Tutup", null)
+                .show()
         }
         rvBelumMengumpulkan.adapter = belumAdapter
     }
