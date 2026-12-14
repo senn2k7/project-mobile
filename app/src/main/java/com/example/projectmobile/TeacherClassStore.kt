@@ -49,15 +49,9 @@ data class TeacherClass(
     val category: String,
     val level: String,
     val capacity: Int,
-    /** Ruang/kelas yang diisi manual pengajar saat membuat kelas. */
-    val ruang: String = "",
     val createdAt: Long,
     val ownerUid: String = "",
-    val participantCount: Int = 0,
-    /** Hari pertemuan (0=Senin...6=Minggu, modulo 7). */ val hari: Int = 0,
-    /** Tanggal pertemuan pertama dalam milidetik epoch. */ val tanggal: Long = 0L,
-    /** Jam mulai format HH:mm. */ val jamMulai: String = "",
-    /** Jam selesai format HH:mm. */ val jamSelesai: String = ""
+    val participantCount: Int = 0
 )
 
 /**
@@ -68,31 +62,13 @@ object TeacherClassStore {
 
     val TOPICS = listOf("Pemrograman", "Matematika", "Sains", "Bahasa", "Desain", "Bisnis", "Lainnya")
     val CATEGORIES = listOf("Akademik", "Keterampilan", "Persiapan Ujian", "Hobi", "Lainnya")
-    val LEVELS = listOf("SMA", "SMK", "D1", "D2", "D3", "D4", "S1", "S2", "S3")
+    val LEVELS = listOf("Pemula", "Menengah", "Lanjutan")
     const val MAX_DESC = 300
 
     private const val PREFS = "teacher_class_prefs"
     private const val KEY = "classes"
 
     private fun sp(ctx: Context) = UserPrefs.of(ctx, PREFS)
-
-    /** Nama hari, indeksnya sama dengan konvensi pertemuan: 0=Senin ... 6=Minggu. */
-    val HARI_NAMA = listOf("Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu")
-
-    /**
-     * Tanggal berikutnya (atau hari ini) yang jadwalnya cocok dengan [hari].
-     * Maju dengan modulo 7: kalau hari itu sudah lewat relatif [dari], hasilnya masuk
-     * minggu depan, tidak mundur.
-     */
-    fun tanggalUntukHari(hari: Int, dari: Long): Long {
-        if (hari !in 0..6) return dari
-        val cal = Calendar.getInstance()
-        cal.timeInMillis = dari
-        // Calendar.DAY_OF_WEEK: 1=Minggu ... 7=Sabtu -> ubah ke 0=Senin
-        val current = (cal.get(Calendar.DAY_OF_WEEK) - 2 + 7) % 7
-        cal.add(Calendar.DAY_OF_MONTH, (hari - current + 7) % 7)
-        return cal.timeInMillis
-    }
 
     fun iconFor(topic: String): Int = when (topic) {
         "Pemrograman" -> R.drawable.ic_code
@@ -119,14 +95,9 @@ object TeacherClassStore {
                         category = o.optString("category"),
                         level = o.optString("level"),
                         capacity = o.optInt("capacity", 30),
-                        ruang = o.optString("ruang"),
                         createdAt = o.optLong("createdAt"),
                         ownerUid = o.optString("ownerUid"),
-                        participantCount = o.optInt("participantCount", 0),
-                        hari = o.optInt("hari", 0),
-                        tanggal = o.optLong("tanggal", 0L),
-                        jamMulai = o.optString("jamMulai"),
-                        jamSelesai = o.optString("jamSelesai")
+                        participantCount = o.optInt("participantCount", 0)
                     )
                 )
             }
@@ -148,14 +119,9 @@ object TeacherClassStore {
                     put("category", c.category)
                     put("level", c.level)
                     put("capacity", c.capacity)
-                    put("ruang", c.ruang)
                     put("createdAt", c.createdAt)
                     put("ownerUid", c.ownerUid)
                     put("participantCount", c.participantCount)
-                    put("hari", c.hari)
-                    put("tanggal", c.tanggal)
-                    put("jamMulai", c.jamMulai)
-                    put("jamSelesai", c.jamSelesai)
                 }
             )
         }
@@ -213,12 +179,7 @@ object TeacherClassStore {
         category: String,
         level: String,
         capacity: Int,
-        ownerUid: String,
-        ruang: String = "",
-        hari: Int = 0,
-        tanggal: Long = 0L,
-        jamMulai: String = "",
-        jamSelesai: String = ""
+        ownerUid: String
     ): TeacherClass {
         require(ownerUid.isNotBlank()) { "UID pemilik kelas wajib tersedia." }
 
@@ -230,13 +191,8 @@ object TeacherClassStore {
             category = category,
             level = level,
             capacity = capacity,
-            ruang = ruang.trim(),
             createdAt = System.currentTimeMillis(),
-            ownerUid = ownerUid,
-            hari = hari,
-            tanggal = tanggal,
-            jamMulai = jamMulai,
-            jamSelesai = jamSelesai
+            ownerUid = ownerUid
         )
     }
 
