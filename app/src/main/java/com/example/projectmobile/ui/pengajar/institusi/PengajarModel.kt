@@ -27,18 +27,17 @@ data class ProfilPelajar(
 )
 
 data class PengajarKelas(
- val id: String = "",
- val namaMataKuliah: String = "",
- val namaKelas: String = "",
- val kodeKelas: String = "",
- val jenisInstitusi: String = "",
- val semester: String = "",
- val ikon: String = "ic_book",
- val warna: String = "#1D5EFF",
- val jumlahPelajar: Int = 0,
- val guruId: String = "",
- val arsip: Boolean = false,
- val ruang: String = ""
+    val id: String = "",
+    val namaMataKuliah: String = "",
+    val namaKelas: String = "",
+    val kodeKelas: String = "",
+    val jenisInstitusi: String = "",
+    val semester: String = "",
+    val ikon: String = "ic_book",
+    val warna: String = "#1D5EFF",
+    val jumlahPelajar: Int = 0,
+    val guruId: String = "",
+    val arsip: Boolean = false
 )
 
 data class Kelas(
@@ -57,8 +56,7 @@ data class Kelas(
     val dosenPengampu: String = "",
     val dosenFotoUrl: String = "",
     val tanggalPertemuan: Long = 0L,
-    val pertemuanKe: Int = 0,
-    val ruang: String = ""
+    val pertemuanKe: Int = 0
 )
 
 data class Materi(
