@@ -28,8 +28,9 @@ class GabungKelasActivity : AppCompatActivity() {
         root.addView(UiKit.topBar(this, "") { finish() })
         val (scroll, content) = UiKit.scroll(this)
 
+        val title = intent.getStringExtra("EXTRA_TITLE") ?: "Gabung Kelas Mandiri"
         content.addView(
-            UiKit.tv(this, "Gabung Kelas Mandiri", 26f, UiKit.NAVY, true),
+            UiKit.tv(this, title, 26f, UiKit.NAVY, true),
             UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 8)
         )
         content.addView(
