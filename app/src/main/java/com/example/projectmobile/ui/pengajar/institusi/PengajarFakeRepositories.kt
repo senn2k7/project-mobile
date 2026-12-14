@@ -28,6 +28,7 @@ class FakeProfilPelajarRepository : ProfilPelajarRepository {
         fotoUrl = ""
     )
     override fun getProfilPelajar(): Flow<ProfilPelajar?> = flowOf(profil)
+    override suspend fun updateProfil(input: InputProfilPelajar): Result<Unit> = Result.success(Unit)
 }
 
 class FakePengajarKelasRepository : PengajarKelasRepository {

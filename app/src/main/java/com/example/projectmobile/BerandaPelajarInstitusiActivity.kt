@@ -19,8 +19,11 @@ import com.example.projectmobile.ui.pengajar.institusi.KelasRepository
 import com.example.projectmobile.ui.pengajar.institusi.KuisRepository
 import com.example.projectmobile.ui.pengajar.institusi.NameUtils
 import com.example.projectmobile.ui.pengajar.institusi.PengajarRepositoryProvider
+import com.example.projectmobile.ui.pengajar.institusi.ProfilPelajarRepository
 import com.example.projectmobile.ui.pengajar.institusi.TugasRepository
 import com.example.projectmobile.KelolaAiAsistenPelajarActivity
+import com.example.projectmobile.PelajarSession
+import com.example.projectmobile.ProfileStore
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
@@ -37,6 +40,7 @@ class BerandaPelajarInstitusiActivity : AppCompatActivity() {
     private val kelasRepo: KelasRepository = PengajarRepositoryProvider.provideKelasRepo()
     private val tugasRepo: TugasRepository = PengajarRepositoryProvider.provideTugasRepo()
     private val kuisRepo: KuisRepository = PengajarRepositoryProvider.provideKuisRepo()
+    private val profilRepo: ProfilPelajarRepository = PengajarRepositoryProvider.provideProfilPelajarRepo()
 
     private lateinit var tvAvatarInisial: TextView
     private lateinit var tvSapaan: TextView
@@ -58,24 +62,24 @@ class BerandaPelajarInstitusiActivity : AppCompatActivity() {
         setupBottomNav()
         setupListeners()
         loadStatsAndClasses()
-    }
-
-    override fun onResume() {
-        super.onResume()
         updateProfilHeader()
     }
 
     private fun updateProfilHeader() {
         val role = intent.getStringExtra(PilihPeranActivity.EXTRA_ROLE) ?: PilihPeranActivity.ROLE_PELAJAR
         val mode = intent.getStringExtra(ModePembelajaranActivity.EXTRA_MODE_PEMBELAJARAN) ?: ModePembelajaranActivity.MODE_INSTITUSI
-        val nama = ProfileStore.get(this, role, mode, ProfileStore.NAMA)
-
-        if (nama.isNotBlank()) {
-            tvSapaan.text = getString(R.string.halo_sapaan, nama)
-            tvAvatarInisial.text = NameUtils.getInisial(nama)
-        } else {
-            tvSapaan.text = "Halo! 👋"
-            tvAvatarInisial.text = "?"
+        lifecycleScope.launch {
+            profilRepo.getProfilPelajar().collect { profil ->
+                val nama = profil?.nama?.takeIf { it.isNotBlank() }
+                    ?: ProfileStore.get(this@BerandaPelajarInstitusiActivity, role, mode, ProfileStore.NAMA)
+                if (nama.isNotBlank()) {
+                    tvSapaan.text = getString(R.string.halo_sapaan, nama)
+                    tvAvatarInisial.text = NameUtils.getInisial(nama)
+                } else {
+                    tvSapaan.text = "Halo! 👋"
+                    tvAvatarInisial.text = "?"
+                }
+            }
         }
     }
 

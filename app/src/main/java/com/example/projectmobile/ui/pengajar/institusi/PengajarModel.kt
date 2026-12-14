@@ -20,6 +20,9 @@ data class ProfilPelajar(
     val uid: String = "",
     val nama: String = "",
     val nim: String = "",
+    val email: String = "",
+    val programStudi: String = "",
+    val institusi: String = "",
     val fotoUrl: String = ""
 )
 

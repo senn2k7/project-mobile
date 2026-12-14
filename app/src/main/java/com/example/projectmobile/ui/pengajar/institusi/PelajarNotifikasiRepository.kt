@@ -1,10 +1,12 @@
 package com.example.projectmobile.ui.pengajar.institusi
 
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.*
+import kotlinx.coroutines.channels.awaitClose
 import kotlin.coroutines.resume
+import com.google.firebase.firestore.FirebaseFirestoreException
 import com.example.projectmobile.FirebaseAuthManager
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
@@ -57,39 +59,56 @@ class FirestorePelajarNotifikasiRepository : PelajarNotifikasiRepository {
     private val db = FirebaseFirestore.getInstance()
     private val COLLECTION = "notifikasi_pelajar"
 
-    override fun getNotifikasi(pelajarId: String): Flow<List<NotifikasiPelajar>> = flow {
+    override fun getNotifikasi(pelajarId: String): Flow<List<NotifikasiPelajar>> = callbackFlow {
         val uid = FirebaseAuthManager.currentUser?.uid.orEmpty()
         val targetId = pelajarId.takeIf { it.isNotBlank() } ?: uid
 
-        val list = suspendCancellableCoroutine<List<NotifikasiPelajar>> { continuation ->
-            db.collection(COLLECTION)
-                .whereEqualTo("pelajarId", targetId)
-                .orderBy("createdAt", Query.Direction.DESCENDING)
-                .get()
-                .addOnSuccessListener { snapshot ->
-                    val result = mutableListOf<NotifikasiPelajar>()
-                    for (doc in snapshot.documents) {
-                        val data = doc.data!! // aman karena onSuccess, tapi tetap bisa null jika empty
-                        result.add(NotifikasiPelajar(
-                            id = doc.id,
-                            judul = data["judul"]?.toString()?.takeIf { it.isNotEmpty() } ?: "",
-                            isi = data["isi"]?.toString()?.takeIf { it.isNotEmpty() } ?: "",
-                            tipe = TipeNotifikasiPelajar.valueOf(
-                                data["tipe"]?.toString()?.takeIf { it.isNotEmpty() } ?: "PENGUMUMAN_KELAS"
-                            ),
-                            sudahDibaca = data["sudahDibaca"] as? Boolean ?: false,
-                            createdAt = (data["createdAt"] as? Number)?.toLong() ?: 0L,
-                            sumberId = data["sumberId"]?.toString()?.takeIf { it.isNotEmpty() } ?: ""
-                        ))
-                    }
-                    if (continuation.isActive) continuation.resume(result)
+        // Emit initial value from single get
+        db.collection(COLLECTION)
+            .whereEqualTo("pelajarId", targetId)
+            .orderBy("createdAt", Query.Direction.DESCENDING)
+            .get()
+            .addOnSuccessListener { snapshot ->
+                val result = mutableListOf<NotifikasiPelajar>()
+                for (doc in snapshot?.documents ?: emptyList()) {
+                    val data = doc.data!!
+                    result.add(NotifikasiPelajar(
+                        id = doc.id,
+                        judul = data["judul"]?.toString()?.takeIf { it.isNotEmpty() } ?: "",
+                        isi = data["isi"]?.toString()?.takeIf { it.isNotEmpty() } ?: "",
+                        tipe = TipeNotifikasiPelajar.valueOf(
+                            data["tipe"]?.toString()?.takeIf { it.isNotEmpty() } ?: "PENGUMUMAN_KELAS"
+                        ),
+                        sudahDibaca = data["sudahDibaca"] as? Boolean ?: false,
+                        createdAt = (data["createdAt"] as? Number)?.toLong() ?: 0L,
+                        sumberId = data["sumberId"]?.toString()?.takeIf { it.isNotEmpty() } ?: ""
+                    ))
                 }
-                .addOnFailureListener { e ->
-                    if (continuation.isActive) continuation.resume(emptyList())
-                }
+                trySend(result)
+            }
+
+        // Listen for realtime updates
+        val docRef = db.collection(COLLECTION).whereEqualTo("pelajarId", targetId).orderBy("createdAt", Query.Direction.DESCENDING)
+        val registration = docRef.addSnapshotListener { snapshot, _ ->
+            val result = mutableListOf<NotifikasiPelajar>()
+            for (doc in snapshot?.documents ?: emptyList()) {
+                val data = doc.data!!
+                result.add(NotifikasiPelajar(
+                    id = doc.id,
+                    judul = data["judul"]?.toString()?.takeIf { it.isNotEmpty() } ?: "",
+                    isi = data["isi"]?.toString()?.takeIf { it.isNotEmpty() } ?: "",
+                    tipe = TipeNotifikasiPelajar.valueOf(
+                        data["tipe"]?.toString()?.takeIf { it.isNotEmpty() } ?: "PENGUMUMAN_KELAS"
+                    ),
+                    sudahDibaca = data["sudahDibaca"] as? Boolean ?: false,
+                    createdAt = (data["createdAt"] as? Number)?.toLong() ?: 0L,
+                    sumberId = data["sumberId"]?.toString()?.takeIf { it.isNotEmpty() } ?: ""
+                ))
+            }
+            trySend(result)
         }
 
-        emit(list)
+        awaitClose { registration.remove() }
     }
 
     override suspend fun tandaiDibaca(id: String): Result<Unit> =
