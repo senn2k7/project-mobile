@@ -124,6 +124,9 @@
             android:name=".ui.pengajar.institusi.PengajarNotifikasiDetailActivity"
             android:exported="false" />
         <activity
+            android:name=".ui.pengajar.institusi.PengajarDetailPengumumanActivity"
+            android:exported="false" />
+        <activity
             android:name=".ui.pengajar.institusi.PengajarPenilaianTugasActivity"
             android:exported="false" />
         <activity

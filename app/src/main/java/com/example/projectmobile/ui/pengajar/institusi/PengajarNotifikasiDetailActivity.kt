@@ -96,11 +96,7 @@ class PengajarNotifikasiDetailActivity : AppCompatActivity() {
     }
 
     private fun setupContextualActions(notifType: TipeNotifikasiPengajar?, sumberId: String, kelasId: String) {
-        // PENGUMUMAN_KELAS tetap tanpa aksi: tidak mempunyai sumber tujuan.
-        // ponytail: MATERI_BARU hanya membuka kelas pemilik via kelasId, bukan
-        // preview materi presisi. Naikkan limit ini bila ada detail materi
-        // pengajar dengan extra ID materi terverifikasi.
-        if (sumberId.isBlank()) return
+        if (sumberId.isBlank() && notifType != TipeNotifikasiPengajar.PENGUMUMAN_KELAS) return
 
         val btnBukaTugas = findViewById<TextView>(R.id.btnBukaTugas)
         val btnLihatPengumpulan = findViewById<TextView>(R.id.btnLihatPengumpulan)
@@ -108,6 +104,21 @@ class PengajarNotifikasiDetailActivity : AppCompatActivity() {
         val btnBukaKelas = findViewById<TextView>(R.id.btnBukaKelas)
 
         when (notifType) {
+            TipeNotifikasiPengajar.PENGUMUMAN_KELAS -> {
+                btnBukaKelas.visibility = View.VISIBLE
+                btnBukaKelas.text = getString(R.string.notifikasi_buka_pengumuman)
+                btnBukaKelas.setOnClickListener {
+                    startActivity(
+                        Intent(this, PengajarDetailPengumumanActivity::class.java).apply {
+                            putExtra(PengajarDetailPengumumanActivity.EXTRA_PENGUMUMAN_ID, sumberId)
+                            putExtra(PengajarDetailPengumumanActivity.EXTRA_JUDUL, intent.getStringExtra(EXTRA_NOTIF_TITLE))
+                            putExtra(PengajarDetailPengumumanActivity.EXTRA_ISI, intent.getStringExtra(EXTRA_NOTIF_BODY))
+                            putExtra(PengajarDetailPengumumanActivity.EXTRA_TANGGAL, intent.getLongExtra(EXTRA_NOTIF_TIME, 0L))
+                        }
+                    )
+                }
+            }
+
             TipeNotifikasiPengajar.TUGAS_BARU,
             TipeNotifikasiPengajar.PENGINGAT_DEADLINE -> {
                 btnBukaTugas.visibility = View.VISIBLE

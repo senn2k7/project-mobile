@@ -182,6 +182,8 @@
     <string name="detail_materi_unduh">Unduh Materi</string>
     <string name="detail_materi_tidak_ditemukan">Materi tidak ditemukan</string>
     <string name="notifikasi_buka_materi">Buka Materi</string>
+    <string name="notifikasi_buka_pengumuman">Buka Pengumuman</string>
+    <string name="detail_pengumuman_tidak_ditemukan">Pengumuman tidak ditemukan</string>
     <string name="inst_pengajar_edit_tugas">Edit Tugas</string>
     <string name="inst_pengajar_filter_semua">Semua</string>
     <string name="inst_pengajar_filter_institusi">Institusi</string>
