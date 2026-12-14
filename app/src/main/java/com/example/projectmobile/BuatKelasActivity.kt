@@ -199,14 +199,20 @@ class BuatKelasActivity : AppCompatActivity() {
         descBox.addView(tvCount, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 6))
         card.addView(descBox, LinearLayout.LayoutParams(UiKit.MATCH, UiKit.WRAP))
 
-        // Topik, kategori, tingkat
-        card.addView(label("Mata Pelajaran / Topik", required = true))
-        ddTopic = InlineDropdown("Pilih topik kelas", ed?.topic ?: "", TeacherClassStore.TOPICS, R.drawable.ic_folder)
-        card.addView(ddTopic.view)
+        // Topik, kategori (hanya untuk mandiri)
+        if (mode != ModePembelajaranActivity.MODE_INSTITUSI) {
+            card.addView(label("Mata Pelajaran / Topik", required = true))
+            ddTopic = InlineDropdown("Pilih topik kelas", ed?.topic ?: "", TeacherClassStore.TOPICS, R.drawable.ic_folder)
+            card.addView(ddTopic.view)
 
-        card.addView(label("Kategori", required = true))
-        ddCategory = InlineDropdown("Pilih kategori", ed?.category ?: "", TeacherClassStore.CATEGORIES, R.drawable.ic_flag)
-        card.addView(ddCategory.view)
+            card.addView(label("Kategori", required = true))
+            ddCategory = InlineDropdown("Pilih kategori", ed?.category ?: "", TeacherClassStore.CATEGORIES, R.drawable.ic_flag)
+            card.addView(ddCategory.view)
+        } else {
+            // Institusi: inisialisasi dropdown dengan nilai kosong
+            ddTopic = InlineDropdown("", "", emptyList(), R.drawable.ic_folder)
+            ddCategory = InlineDropdown("", "", emptyList(), R.drawable.ic_flag)
+        }
 
         card.addView(label("Jenjang Pendidikan", required = true))
         ddLevel = InlineDropdown("Pilih jenjang pendidikan", ed?.level ?: "", TeacherClassStore.LEVELS, R.drawable.ic_description)
@@ -221,7 +227,14 @@ class BuatKelasActivity : AppCompatActivity() {
         card.addView(etRuang)
 
         // Kapasitas peserta
-        card.addView(label("Kapasitas Peserta", required = false))
+        if (mode == ModePembelajaranActivity.MODE_INSTITUSI) {
+            card.addView(
+                UiKit.tv(this, "Kapasitas Peserta", 14f, UiKit.NAVY, true),
+                UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 16, bottom = 8)
+            )
+        } else {
+            card.addView(label("Kapasitas Peserta", required = false))
+        }
         val stepper = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -233,8 +246,12 @@ class BuatKelasActivity : AppCompatActivity() {
         stepper.addView(tvCapacity, UiKit.params(this, 0, UiKit.WRAP, start = 12, weight = 1f))
         btnMinus = stepButton("−") { changeCapacity(-5) }
         btnPlus = stepButton("+") { changeCapacity(5) }
-        stepper.addView(btnMinus, UiKit.params(this, px(36), px(36), end = 6))
-        stepper.addView(btnPlus, UiKit.params(this, px(36), px(36)))
+        
+        // Institusi: sembunyikan tombol +/-
+        if (mode != ModePembelajaranActivity.MODE_INSTITUSI) {
+            stepper.addView(btnMinus, UiKit.params(this, px(36), px(36), end = 6))
+            stepper.addView(btnPlus, UiKit.params(this, px(36), px(36)))
+        }
         stepperBox = stepper
         card.addView(stepper, LinearLayout.LayoutParams(UiKit.MATCH, px(52)))
 
@@ -257,8 +274,8 @@ class BuatKelasActivity : AppCompatActivity() {
             )
         } else {
             card.addView(
-                UiKit.tv(this, "Kelas institusi dibatasi maksimal $maxCapacity peserta.", 12f, UiKit.MUTED),
-                UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 2, start = 4)
+                UiKit.tv(this, "Kapasitas kelas institusi ditetapkan maksimal 30 peserta.", 12f, UiKit.MUTED),
+                UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 8, start = 4)
             )
         }
         applyCapacityState()
@@ -469,9 +486,18 @@ class BuatKelasActivity : AppCompatActivity() {
             etName.requestFocus()
             return
         }
-        if (ddTopic.selected.isBlank() || ddCategory.selected.isBlank() || ddLevel.selected.isBlank()) {
-            UiKit.toast(this, "Lengkapi topik, kategori, dan tingkat belajar")
-            return
+        
+        // Validasi field wajib: institusi hanya cek jenjang, mandiri cek semua
+        if (mode == ModePembelajaranActivity.MODE_INSTITUSI) {
+            if (ddLevel.selected.isBlank()) {
+                UiKit.toast(this, "Pilih jenjang pendidikan")
+                return
+            }
+        } else {
+            if (ddTopic.selected.isBlank() || ddCategory.selected.isBlank() || ddLevel.selected.isBlank()) {
+                UiKit.toast(this, "Lengkapi topik, kategori, dan tingkat belajar")
+                return
+            }
         }
         if (hariPilihan !in 0..6) {
             UiKit.toast(this, "Pilih hari pertemuan.")
