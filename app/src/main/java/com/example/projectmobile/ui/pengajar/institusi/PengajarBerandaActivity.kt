@@ -16,8 +16,11 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.example.projectmobile.BuatKelasActivity
 import com.example.projectmobile.DetailKelasActivity
+import com.example.projectmobile.ModePembelajaranActivity
 import com.example.projectmobile.NotifikasiActivity
+import com.example.projectmobile.PilihPeranActivity
 import com.example.projectmobile.R
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.flow.collectLatest
@@ -62,9 +65,17 @@ class PengajarBerandaActivity : AppCompatActivity() {
         })
 
         findViewById<TextView>(R.id.tvLihatSemua).setOnClickListener {
-            val intent = Intent(this, PengajarKelasSayaActivity::class.java)
-            startActivity(intent)
+        val intent = Intent(this, PengajarKelasSayaActivity::class.java)
+        startActivity(intent)
         }
+
+        findViewById<TextView>(R.id.btnBuatKelas).setOnClickListener {
+        val intent = Intent(this, BuatKelasActivity::class.java).apply {
+        putExtra(ModePembelajaranActivity.EXTRA_MODE_PEMBELAJARAN, ModePembelajaranActivity.MODE_INSTITUSI)
+        }
+        startActivity(intent)
+        }
+
 
         findViewById<View>(R.id.btnNotification).setOnClickListener {
             startActivity(Intent(this, PengajarNotifikasiInstitusiActivity::class.java))

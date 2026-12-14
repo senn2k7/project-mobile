@@ -192,6 +192,7 @@
     <string name="inst_pengajar_cari_kelas_hint">Cari kelas...</string>
     <string name="inst_pengajar_pengumpulan_tugas">Pengumpulan Tugas</string>
     <string name="inst_pengajar_pelajar_tidak_ditemukan">Pelajar tidak ditemukan</string>
+<string name="inst_pengajar_buat_kelas">+ Buat Kelas</string>
     <string name="inst_pengajar_cari_pelajar_hint">Cari nama pelajar...</string>
     <string name="inst_pengajar_belum_ada_tugas">Belum ada tugas</string>
 </resources>

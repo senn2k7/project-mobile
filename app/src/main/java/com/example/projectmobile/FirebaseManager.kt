@@ -435,6 +435,7 @@ object FirebaseManager {
     fun saveTeacherClass(
         teacherClass: TeacherClass,
         teacherName: String,
+        maxCapacity: Int = TeacherClassStore.CAPACITY_DEFAULT,
         onSuccess: () -> Unit,
         onFailure: (String) -> Unit
     ) {
@@ -455,18 +456,37 @@ object FirebaseManager {
             return
         }
 
-        if (
+if (
             teacherClass.code.isBlank() ||
             teacherClass.name.isBlank() ||
-            teacherClass.topic.isBlank() ||
             teacherClass.category.isBlank() ||
             teacherClass.level.isBlank() ||
-            (
-                teacherClass.capacity != TeacherClassStore.CAPACITY_UNLIMITED &&
-                    (teacherClass.capacity !in 5..200 || teacherClass.capacity % 5 != 0)
-            )
+            teacherClass.capacity != TeacherClassStore.CAPACITY_UNLIMITED &&
+                (teacherClass.capacity !in 5..maxCapacity || teacherClass.capacity % 5 != 0)
         ) {
             onFailure("Data kelas tidak valid. Periksa kembali informasi kelas.")
+            return
+        }
+        if (teacherClass.jamMulai.isBlank() || teacherClass.jamSelesai.isBlank()) {
+            onFailure("Jam mulai dan jam selesai wajib diisi.")
+            return
+        }
+        if (!Regex("^([01]\\d|2[0-3]):[0-5]\\d$").matches(teacherClass.jamMulai) ||
+            !Regex("^([01]\\d|2[0-3]):[0-5]\\d$").matches(teacherClass.jamSelesai)
+        ) {
+            onFailure("Format jam harus HH:mm, contoh 08:00.")
+            return
+        }
+        if (teacherClass.jamMulai >= teacherClass.jamSelesai) {
+            onFailure("Jam selesai harus setelah jam mulai.")
+            return
+        }
+        if (teacherClass.tanggal == 0L) {
+            onFailure("Tanggal pertemuan wajib dipilih.")
+            return
+        }
+        if (teacherClass.hari !in 0..6) {
+            onFailure("Hari pertemuan tidak valid.")
             return
         }
 
@@ -477,10 +497,15 @@ object FirebaseManager {
             "code" to teacherClass.code,
             "name" to teacherClass.name.trim(),
             "description" to teacherClass.description.trim(),
-            "topic" to teacherClass.topic,
             "category" to teacherClass.category,
+            "topic" to teacherClass.topic,
             "level" to teacherClass.level,
             "capacity" to teacherClass.capacity,
+            "ruang" to teacherClass.ruang.trim(),
+            "hari" to teacherClass.hari,
+            "tanggal" to teacherClass.tanggal,
+            "jamMulai" to teacherClass.jamMulai,
+            "jamSelesai" to teacherClass.jamSelesai,
             "participantCount" to 0,
             "ownerUid" to uid,
             "teacherName" to teacherName.trim(),
@@ -562,7 +587,12 @@ object FirebaseManager {
                 "topic" to teacherClass.topic,
                 "category" to teacherClass.category,
                 "level" to teacherClass.level,
-                "capacity" to teacherClass.capacity
+                "capacity" to teacherClass.capacity,
+                "ruang" to teacherClass.ruang.trim(),
+                "hari" to teacherClass.hari,
+                "tanggal" to teacherClass.tanggal,
+                "jamMulai" to teacherClass.jamMulai,
+                "jamSelesai" to teacherClass.jamSelesai
             )
 
             transaction.update(classRef, updates)
@@ -733,9 +763,14 @@ object FirebaseManager {
                             level = document.getString("level").orEmpty(),
                             capacity = document.getLong("capacity")?.toInt()
                                 ?: TeacherClassStore.CAPACITY_DEFAULT,
+                            ruang = document.getString("ruang").orEmpty(),
                             createdAt = createdAt,
                             ownerUid = uid,
-                            participantCount = document.getLong("participantCount")?.toInt() ?: 0
+                            participantCount = document.getLong("participantCount")?.toInt() ?: 0,
+                            hari = document.getLong("hari")?.toInt() ?: 0,
+                            tanggal = document.getLong("tanggal") ?: 0L,
+                            jamMulai = document.getString("jamMulai").orEmpty(),
+                            jamSelesai = document.getString("jamSelesai").orEmpty()
                         )
                     }
                 }.sortedByDescending { it.createdAt }
@@ -789,9 +824,14 @@ object FirebaseManager {
                             category = document.getString("category").orEmpty(),
                             level = document.getString("level").orEmpty(),
                             capacity = document.getLong("capacity")?.toInt() ?: TeacherClassStore.CAPACITY_DEFAULT,
+                            ruang = document.getString("ruang").orEmpty(),
                             createdAt = createdAt,
                             ownerUid = uid,
-                            participantCount = document.getLong("participantCount")?.toInt() ?: 0
+                            participantCount = document.getLong("participantCount")?.toInt() ?: 0,
+                            hari = document.getLong("hari")?.toInt() ?: 0,
+                            tanggal = document.getLong("tanggal") ?: 0L,
+                            jamMulai = document.getString("jamMulai").orEmpty(),
+                            jamSelesai = document.getString("jamSelesai").orEmpty()
                         )
                     }
                 }.sortedByDescending { it.createdAt }
@@ -888,9 +928,14 @@ object FirebaseManager {
                             level = document.getString("level").orEmpty(),
                             capacity = document.getLong("capacity")?.toInt()
                                 ?: TeacherClassStore.CAPACITY_DEFAULT,
+                            ruang = document.getString("ruang").orEmpty(),
                             createdAt = createdAt,
                             ownerUid = uid,
-                            participantCount = document.getLong("participantCount")?.toInt() ?: 0
+                            participantCount = document.getLong("participantCount")?.toInt() ?: 0,
+                            hari = document.getLong("hari")?.toInt() ?: 0,
+                            tanggal = document.getLong("tanggal") ?: 0L,
+                            jamMulai = document.getString("jamMulai").orEmpty(),
+                            jamSelesai = document.getString("jamSelesai").orEmpty()
                         )
                     }
                 }.sortedByDescending { it.createdAt }

@@ -22,7 +22,12 @@ import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
 
 /** Form "Buat Kelas" (pengajar, mode mandiri). Dipakai juga untuk mengedit kelas. */
 class BuatKelasActivity : AppCompatActivity() {
@@ -36,8 +41,15 @@ class BuatKelasActivity : AppCompatActivity() {
     private lateinit var ddTopic: InlineDropdown
     private lateinit var ddCategory: InlineDropdown
     private lateinit var ddLevel: InlineDropdown
+    private lateinit var ddHari: InlineDropdown
+    private lateinit var etTanggal: EditText
+    private lateinit var etJamMulai: EditText
+    private lateinit var etJamSelesai: EditText
+    private var hariPilihan = 0
+    private val fmtTanggal = SimpleDateFormat("dd/MM/yyyy", Locale.US).apply { isLenient = false }
     private val dropdowns = mutableListOf<InlineDropdown>()
     private lateinit var tvCapacity: TextView
+    private lateinit var etRuang: EditText
     private lateinit var stepperBox: LinearLayout
     private lateinit var btnMinus: TextView
     private lateinit var btnPlus: TextView
@@ -49,11 +61,13 @@ class BuatKelasActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         role = PilihPeranActivity.ROLE_PENGAJAR
-        mode = ModePembelajaranActivity.MODE_MANDIRI
+        mode = intent.getStringExtra(ModePembelajaranActivity.EXTRA_MODE_PEMBELAJARAN)
+            ?: ModePembelajaranActivity.MODE_MANDIRI
         editing = intent.getStringExtra(EXTRA_CODE)?.let { TeacherClassStore.byCode(this, it) }
         val savedCapacity = editing?.capacity
-        unlimited = savedCapacity != null && TeacherClassStore.isUnlimited(savedCapacity)
-        capacity = if (savedCapacity == null || unlimited) 30 else savedCapacity
+        unlimited = mode != ModePembelajaranActivity.MODE_INSTITUSI &&
+            savedCapacity != null && TeacherClassStore.isUnlimited(savedCapacity)
+        capacity = if (savedCapacity == null || unlimited) 30 else savedCapacity.coerceIn(5, maxCapacity)
         setContentView(build())
     }
 
@@ -62,6 +76,72 @@ class BuatKelasActivity : AppCompatActivity() {
         val root = UiKit.root(this)
         root.addView(UiKit.topBar(this, if (ed == null) "Buat Kelas" else "Edit Kelas") { finish() })
         val (scroll, content) = UiKit.scroll(this)
+
+        // Jadwal Pertemuan (wajib): pilih hari, tanggal maju otomatis.
+        val scheduleCard = UiKit.card(this).apply { setPadding(px(16), px(4), px(16), px(16)) }
+        scheduleCard.addView(label("Jadwal Pertemuan", required = true))
+        scheduleCard.addView(
+            UiKit.tv(
+                this,
+                "Jadwal berulang mingguan. Tanggal otomatis maju ke hari yang sama saat hari diubah.",
+                12f,
+                UiKit.MUTED
+            ),
+            UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 2, bottom = 8)
+        )
+
+        hariPilihan = if (editing != null && editing!!.tanggal > 0L) {
+            hariDariTanggal(editing!!.tanggal)
+        } else {
+            editing?.hari ?: 0
+        }
+
+        scheduleCard.addView(label("Hari", required = true))
+        ddHari = InlineDropdown(
+            "Pilih hari",
+            TeacherClassStore.HARI_NAMA[hariPilihan.coerceIn(0, 6)],
+            TeacherClassStore.HARI_NAMA,
+            R.drawable.ic_calendar
+        )
+        ddHari.onSelect = { name ->
+            hariPilihan = TeacherClassStore.HARI_NAMA.indexOf(name).coerceAtLeast(0)
+            val now = System.currentTimeMillis()
+            val anchor = parseTanggal(etTanggal.text.toString()).takeIf { it >= now } ?: now
+            etTanggal.setText(formatTanggal(TeacherClassStore.tanggalUntukHari(hariPilihan, anchor)))
+        }
+        scheduleCard.addView(ddHari.view)
+
+        scheduleCard.addView(label("Tanggal Pertemuan Pertama", required = true))
+        etTanggal = UiKit.input(
+            this,
+            "dd/MM/yyyy",
+            if (editing != null && editing!!.tanggal > 0L) formatTanggal(editing!!.tanggal) else "",
+            InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS,
+            R.drawable.ic_calendar
+        )
+        scheduleCard.addView(etTanggal)
+
+        scheduleCard.addView(label("Jam Mulai", required = true))
+        etJamMulai = UiKit.input(
+            this,
+            "HH:mm",
+            if (editing != null) editing!!.jamMulai.ifBlank { "08:00" } else "08:00",
+            InputType.TYPE_CLASS_TEXT or InputType.TYPE_NUMBER_FLAG_DECIMAL,
+            R.drawable.ic_clock
+        )
+        scheduleCard.addView(etJamMulai)
+
+        scheduleCard.addView(label("Jam Selesai", required = true))
+        etJamSelesai = UiKit.input(
+            this,
+            "HH:mm",
+            if (editing != null) editing!!.jamSelesai.ifBlank { "09:40" } else "09:40",
+            InputType.TYPE_CLASS_TEXT or InputType.TYPE_NUMBER_FLAG_DECIMAL,
+            R.drawable.ic_clock
+        )
+        scheduleCard.addView(etJamSelesai)
+
+        content.addView(scheduleCard, UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 16, bottom = 16))
 
         content.addView(
             UiKit.tv(this, "Informasi kelas", 18f, UiKit.NAVY, true),
@@ -128,9 +208,17 @@ class BuatKelasActivity : AppCompatActivity() {
         ddCategory = InlineDropdown("Pilih kategori", ed?.category ?: "", TeacherClassStore.CATEGORIES, R.drawable.ic_flag)
         card.addView(ddCategory.view)
 
-        card.addView(label("Tingkat", required = true))
-        ddLevel = InlineDropdown("Pilih tingkat belajar", ed?.level ?: "", TeacherClassStore.LEVELS, R.drawable.ic_description)
+        card.addView(label("Jenjang Pendidikan", required = true))
+        ddLevel = InlineDropdown("Pilih jenjang pendidikan", ed?.level ?: "", TeacherClassStore.LEVELS, R.drawable.ic_description)
         card.addView(ddLevel.view)
+
+        // Ruang / kelas (diisi manual pengajar)
+        card.addView(label("Ruang / Kelas", required = true))
+        etRuang = UiKit.input(
+            this, "Contoh: Ruang 3A", ed?.ruang ?: "",
+            InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS, R.drawable.ic_home
+        )
+        card.addView(etRuang)
 
         // Kapasitas peserta
         card.addView(label("Kapasitas Peserta", required = false))
@@ -161,11 +249,18 @@ class BuatKelasActivity : AppCompatActivity() {
                 applyCapacityState()
             }
         }
-        card.addView(cbUnlimited, UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 8))
-        card.addView(
-            UiKit.tv(this, "Tanpa batas dibatasi sistem hingga ${TeacherClassStore.CAPACITY_DEFAULT} peserta.", 12f, UiKit.MUTED),
-            UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 2, start = 4)
-        )
+        if (mode != ModePembelajaranActivity.MODE_INSTITUSI) {
+            card.addView(cbUnlimited, UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 8))
+            card.addView(
+                UiKit.tv(this, "Tanpa batas dibatasi sistem hingga ${TeacherClassStore.CAPACITY_DEFAULT} peserta.", 12f, UiKit.MUTED),
+                UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 2, start = 4)
+            )
+        } else {
+            card.addView(
+                UiKit.tv(this, "Kelas institusi dibatasi maksimal $maxCapacity peserta.", 12f, UiKit.MUTED),
+                UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 2, start = 4)
+            )
+        }
         applyCapacityState()
 
         content.addView(card)
@@ -250,6 +345,9 @@ class BuatKelasActivity : AppCompatActivity() {
                 renderOptions()
             }
 
+        /** Dipanggil saat pengguna memilih pilihan (bukan saat inisialisasi). */
+        var onSelect: (String) -> Unit = {}
+
         init {
             selected = current
             dropdowns.add(this)
@@ -288,6 +386,7 @@ class BuatKelasActivity : AppCompatActivity() {
                     isFocusable = true
                     setOnClickListener {
                         selected = option
+                        onSelect(option)
                         collapse()
                     }
                 }
@@ -305,9 +404,13 @@ class BuatKelasActivity : AppCompatActivity() {
             setOnClickListener { onClick() }
         }
 
+    /** Batas kapasitas: institusi paten 30 peserta, mandiri tetap 195. */
+    private val maxCapacity: Int
+        get() = if (mode == ModePembelajaranActivity.MODE_INSTITUSI) 30 else 195
+
     private fun changeCapacity(delta: Int) {
         if (unlimited) return
-        capacity = (capacity + delta).coerceIn(5, 195)
+        capacity = (capacity + delta).coerceIn(5, maxCapacity)
         tvCapacity.text = "$capacity"
     }
 
@@ -336,6 +439,26 @@ class BuatKelasActivity : AppCompatActivity() {
         return view
     }
 
+    private fun formatTanggal(millis: Long): String =
+        if (millis > 0L) fmtTanggal.format(Date(millis)) else ""
+
+    private fun parseTanggal(text: String): Long =
+        runCatching { fmtTanggal.parse(text.trim())?.time ?: 0L }.getOrDefault(0L)
+
+    private fun hariDariTanggal(millis: Long): Int {
+        if (millis <= 0L) return 0
+        val cal = Calendar.getInstance()
+        cal.timeInMillis = millis
+        return (cal.get(Calendar.DAY_OF_WEEK) - 2 + 7) % 7
+    }
+
+    /** "8:00" / "08.00" -> "08:00"; null kalau bukan jam valid. */
+    private fun normalisasiJam(raw: String): String? {
+        val t = raw.trim().replace(".", ":")
+        val m = Regex("^([01]?\\d|2[0-3]):([0-5]\\d)$").matchEntire(t)
+        return m?.groupValues?.let { "%02d:%s".format(it[1].toInt(), it[2]) }
+    }
+
     private fun submit() {
         if (isSubmitting) return
 
@@ -350,9 +473,38 @@ class BuatKelasActivity : AppCompatActivity() {
             UiKit.toast(this, "Lengkapi topik, kategori, dan tingkat belajar")
             return
         }
+        if (hariPilihan !in 0..6) {
+            UiKit.toast(this, "Pilih hari pertemuan.")
+            return
+        }
+        val tanggal = parseTanggal(etTanggal.text.toString())
+        if (tanggal <= 0L) {
+            etTanggal.error = "Tanggal pertemuan wajib diisi (dd/MM/yyyy)"
+            etTanggal.requestFocus()
+            return
+        }
+        etTanggal.error = null
+
+        val jamMulai = normalisasiJam(etJamMulai.text.toString())
+        val jamSelesai = normalisasiJam(etJamSelesai.text.toString())
+        if (jamMulai == null || jamSelesai == null) {
+            UiKit.toast(this, "Format jam harus HH:mm, contoh 08:00")
+            etJamMulai.requestFocus()
+            return
+        }
+        if (jamMulai >= jamSelesai) {
+            UiKit.toast(this, "Jam selesai harus setelah jam mulai.")
+            return
+        }
 
         val desc = etDesc.text.toString().trim()
+        val ruang = etRuang.text.toString().trim()
         val ed = editing
+        if (ed == null && ruang.isEmpty()) {
+            etRuang.error = "Ruang / kelas wajib diisi"
+            etRuang.requestFocus()
+            return
+        }
         // "Tanpa Batas" disimpan sebagai batas sistem (200) karena Firestore Rules belum menerima nilai 0.
         val finalCapacity = if (unlimited) TeacherClassStore.CAPACITY_DEFAULT else capacity
 
@@ -371,7 +523,12 @@ class BuatKelasActivity : AppCompatActivity() {
                 ddCategory.selected,
                 ddLevel.selected,
                 finalCapacity,
-                uid
+                uid,
+                ruang,
+                hariPilihan,
+                tanggal,
+                jamMulai,
+                jamSelesai
             )
 
             isSubmitting = true
@@ -382,23 +539,30 @@ class BuatKelasActivity : AppCompatActivity() {
                 teacherName = ProfileStore.get(
                     this,
                     PilihPeranActivity.ROLE_PENGAJAR,
-                    ModePembelajaranActivity.MODE_MANDIRI,
+                    mode,
                     ProfileStore.NAMA
                 ),
+                maxCapacity = if (mode == ModePembelajaranActivity.MODE_INSTITUSI) 30
+                else TeacherClassStore.CAPACITY_DEFAULT,
                 onSuccess = {
                     if (isFinishing || isDestroyed) return@saveTeacherClass
 
                     TeacherClassStore.cacheCreated(this, pending)
 
-                    val next = UiKit.withProfile(
-                        Intent(this, KelasBerhasilActivity::class.java),
-                        role,
-                        mode
-                    )
-                    next.putExtra(KelasBerhasilActivity.EXTRA_CODE, pending.code)
-                    next.putExtra(KelasBerhasilActivity.EXTRA_CREATED, true)
-                    startActivity(next)
-                    finish()
+                    if (mode == ModePembelajaranActivity.MODE_INSTITUSI) {
+                        Toast.makeText(this, "Kelas berhasil dibuat", Toast.LENGTH_SHORT).show()
+                        finish()
+                    } else {
+                        val next = UiKit.withProfile(
+                            Intent(this, KelasBerhasilActivity::class.java),
+                            role,
+                            mode
+                        )
+                        next.putExtra(KelasBerhasilActivity.EXTRA_CODE, pending.code)
+                        next.putExtra(KelasBerhasilActivity.EXTRA_CREATED, true)
+                        startActivity(next)
+                        finish()
+                    }
                 },
                 onFailure = { message ->
                     if (isFinishing || isDestroyed) return@saveTeacherClass
@@ -417,7 +581,12 @@ class BuatKelasActivity : AppCompatActivity() {
             topic = ddTopic.selected,
             category = ddCategory.selected,
             level = ddLevel.selected,
-            capacity = finalCapacity
+            capacity = finalCapacity,
+            ruang = ruang,
+            hari = hariPilihan,
+            tanggal = tanggal,
+            jamMulai = jamMulai,
+            jamSelesai = jamSelesai
         )
 
         isSubmitting = true
