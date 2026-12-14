@@ -42,6 +42,7 @@ class FirestorePengajarKelasRepository : PengajarKelasRepository {
             guruId = str("ownerUid"),
             deskripsi = str("description"),
             dosenPengampu = str("teacherName"),
+            ruang = str("ruang"),
             arsip = data["archived"] as? Boolean ?: false
         )
     }
