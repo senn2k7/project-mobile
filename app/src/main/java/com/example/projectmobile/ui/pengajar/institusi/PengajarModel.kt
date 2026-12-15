@@ -1,5 +1,7 @@
 package com.example.projectmobile.ui.pengajar.institusi
 
+import com.example.projectmobile.PertemuanJadwal
+
 sealed class PengajarUiState<out T> {
     object Loading : PengajarUiState<Nothing>()
     data class Success<out T>(val data: T) : PengajarUiState<Nothing>()
@@ -37,7 +39,11 @@ data class PengajarKelas(
     val warna: String = "#1D5EFF",
     val jumlahPelajar: Int = 0,
     val guruId: String = "",
-    val arsip: Boolean = false
+    val arsip: Boolean = false,
+    /** Jenjang pendidikan (D1, D2, D3, D4, S1, S2, S3). */ val jenjang: String = "",
+    /** Nama ruang kelas. */ val ruang: String = "",
+    /** Epoch millis jadwal mulai. */ val jadwalMulai: Long = 0L,
+    /** Epoch millis jadwal selesai. */ val jadwalSelesai: Long = 0L
 )
 
 data class Kelas(
@@ -56,7 +62,20 @@ data class Kelas(
     val dosenPengampu: String = "",
     val dosenFotoUrl: String = "",
     val tanggalPertemuan: Long = 0L,
-    val pertemuanKe: Int = 0
+    val pertemuanKe: Int = 0,
+    /** "SMA", "SMP", "SD", "TK", "Lainnya". */
+    val jenjang: String = "",
+    /** Nama ruang kelas. */
+    val ruang: String = "",
+    /** Jumlah pertemuan kelas institusi (0 untuk mandiri). */
+    val jumlahPertemuan: Int = 0,
+    /** Daftar nomor pertemuan otomatis, contoh ["P1".."P15"]. */
+    val pertemuan: List<String> = emptyList(),
+    /** Daftar pertemuan jadwal institusi. */
+    val pertemuanJadwal: List<PertemuanJadwal> = emptyList(),
+    /** Epoch millis mulai & selesai jadwal (0 untuk mandiri). */
+    val jadwalMulai: Long = 0,
+    val jadwalSelesai: Long = 0
 )
 
 data class Materi(

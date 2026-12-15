@@ -47,12 +47,20 @@ class PengajarKelasAdapter(
             onItemClick: (PengajarKelas) -> Unit,
             onMenuClick: (PengajarKelas, View) -> Unit
         ) {
-            tvTitle.text = kelas.namaMataKuliah
-            tvSubtitle.text = if (isBeranda) {
-                "${kelas.jenisInstitusi} • ${kelas.namaKelas}"
-            } else {
-                "${kelas.namaKelas} • ${kelas.kodeKelas}"
-            }
+            // Atas: Nama Kelas - Jenjang
+            tvTitle.text = "${kelas.namaKelas} - ${kelas.jenjang}"
+            // Bawah: ruang + jadwal (jika ada)
+            val jadwalStr = if (kelas.jadwalMulai > 0L) {
+                val calendar = java.util.Calendar.getInstance()
+                calendar.timeInMillis = kelas.jadwalMulai
+                val hari = arrayOf("Ahad","Sen","Sel","Rab","Kamis","Jumat","Sabtu")[calendar.get(java.util.Calendar.DAY_OF_WEEK)-1]
+                val mulai = android.text.format.DateFormat.format("HH:mm", kelas.jadwalMulai).toString()
+                val selesai = android.text.format.DateFormat.format("HH:mm", kelas.jadwalSelesai).toString()
+                "${hari} ${mulai}-${selesai}"
+            } else ""
+            tvSubtitle.text = "${kelas.ruang} ${jadwalStr}".trim()
+            // Hapus spasi berlebih kalua kosong
+            if (tvSubtitle.text.isEmpty()) tvSubtitle.visibility = android.view.View.GONE else tvSubtitle.visibility = android.view.View.VISIBLE
             tvStudents.text = "${kelas.jumlahPelajar} pelajar"
 
             try {

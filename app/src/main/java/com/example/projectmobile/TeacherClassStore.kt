@@ -41,17 +41,52 @@ data class TeacherTask(
     val attachmentName: String = ""
 )
 
+data class PertemuanJadwal(
+    val ke: Int,
+    val mulai: Long,
+    val selesai: Long
+)
+
+fun generatePertemuan(mulai: Long, selesai: Long, jumlah: Int): List<PertemuanJadwal> {
+    require(jumlah in 1..100) { "Jumlah pertemuan harus 1 sampai 100." }
+    require(mulai > 0 && selesai > mulai) { "Jadwal pertemuan tidak valid." }
+    val durasi = selesai - mulai
+    return (1..jumlah).map { i ->
+        val cal = Calendar.getInstance().apply {
+            timeInMillis = mulai
+            add(Calendar.DAY_OF_YEAR, (i - 1) * 7)
+        }
+        val start = cal.timeInMillis
+        PertemuanJadwal(ke = i, mulai = start, selesai = start + durasi)
+    }
+}
+
 data class TeacherClass(
-    val code: String,
-    val name: String,
-    val description: String,
-    val topic: String,
-    val category: String,
-    val level: String,
-    val capacity: Int,
-    val createdAt: Long,
-    val ownerUid: String = "",
-    val participantCount: Int = 0
+ val code: String,
+ val name: String,
+ val description: String,
+ val topic: String,
+ val category: String,
+ val level: String,
+ val capacity: Int,
+ val createdAt: Long,
+ val ownerUid: String = "",
+ val participantCount: Int = 0,
+ /** "SMA", "SMP", "SD", "TK", "Lainnya". Kosong untuk kelas mandiri. */
+ val jenjang: String = "",
+ /** Nama ruang kelas. Kosong untuk kelas mandiri. */
+ val ruang: String = "",
+ /** "MANDIRI" atau "INSTITUSI". Default "MANDIRI" agar pemanggil lama tidak pecah. */
+ val mode: String = "MANDIRI",
+ /** Jumlah pertemuan otomatis (0 untuk mandiri). */
+ val jumlahPertemuan: Int = 0,
+ /** Daftar nomor pertemuan 1..N. */
+ val pertemuan: List<String> = emptyList(),
+ /** Epoch millis mulai & selesai jadwal (0 untuk mandiri). */
+ val jadwalMulai: Long = 0,
+ val jadwalSelesai: Long = 0,
+ /** Daftar pertemuan jadwal institusi. */
+ val pertemuanJadwal: List<PertemuanJadwal> = emptyList()
 )
 
 /**
@@ -97,7 +132,26 @@ object TeacherClassStore {
                         capacity = o.optInt("capacity", 30),
                         createdAt = o.optLong("createdAt"),
                         ownerUid = o.optString("ownerUid"),
-                        participantCount = o.optInt("participantCount", 0)
+                        participantCount = o.optInt("participantCount", 0),
+                        jenjang = o.optString("jenjang"),
+                        ruang = o.optString("ruang"),
+                        mode = o.optString("mode", "MANDIRI"),
+                        jumlahPertemuan = o.optInt("jumlahPertemuan", 0),
+                        pertemuan = o.optJSONArray("pertemuan")?.let { arr ->
+                            (0 until arr.length()).map { arr.optString(it) }
+                        } ?: emptyList(),
+                        pertemuanJadwal = o.optJSONArray("pertemuanJadwal")?.let { arr ->
+                            (0 until arr.length()).map {
+                                val item = arr.getJSONObject(it)
+                                PertemuanJadwal(
+                                    ke = item.optInt("ke", 1),
+                                    mulai = item.optLong("mulai", 0L),
+                                    selesai = item.optLong("selesai", 0L)
+                                )
+                            }
+                        } ?: emptyList(),
+                        jadwalMulai = o.optLong("jadwalMulai", 0),
+                        jadwalSelesai = o.optLong("jadwalSelesai", 0)
                     )
                 )
             }
@@ -122,6 +176,24 @@ object TeacherClassStore {
                     put("createdAt", c.createdAt)
                     put("ownerUid", c.ownerUid)
                     put("participantCount", c.participantCount)
+                    put("jenjang", c.jenjang)
+                    put("ruang", c.ruang)
+                    put("mode", c.mode)
+                    put("jumlahPertemuan", c.jumlahPertemuan)
+                    put("pertemuan", JSONArray(c.pertemuan))
+                    put("jadwalMulai", c.jadwalMulai)
+                    put("jadwalSelesai", c.jadwalSelesai)
+                    val pertemuanJadwalArr = JSONArray()
+                    for (p in c.pertemuanJadwal) {
+                        pertemuanJadwalArr.put(
+                            JSONObject().apply {
+                                put("ke", p.ke)
+                                put("mulai", p.mulai)
+                                put("selesai", p.selesai)
+                            }
+                        )
+                    }
+                    put("pertemuanJadwal", pertemuanJadwalArr)
                 }
             )
         }
@@ -135,6 +207,19 @@ object TeacherClassStore {
     fun replaceWithCloud(ctx: Context, classes: List<TeacherClass>) {
         write(ctx, classes.distinctBy { it.code.uppercase() })
     }
+
+    /**
+     * Mengganti cache untuk [mode] tertentu; kelas milik mode lain dipertahankan
+     * sehingga cache kelas mandiri tidak terhapus saat memuat kelas institusi.
+     */
+    fun replaceWithCloud(ctx: Context, classes: List<TeacherClass>, mode: String) {
+        val target = normalizeMode(mode)
+        val existing = read(ctx).filter { normalizeMode(it.mode) != target }
+        write(ctx, (existing + classes).distinctBy { it.code.uppercase() })
+    }
+
+    private fun normalizeMode(mode: String): String =
+        if (mode.trim().uppercase() == "INSTITUSI") "INSTITUSI" else "MANDIRI"
 
     /** Kelas terbaru di urutan pertama. */
     fun all(ctx: Context): List<TeacherClass> = read(ctx).sortedByDescending { it.createdAt }
@@ -193,6 +278,53 @@ object TeacherClassStore {
             capacity = capacity,
             createdAt = System.currentTimeMillis(),
             ownerUid = ownerUid
+        )
+    }
+
+    /**
+     * Menyiapkan data kelas institusi baru (kapasitas dikunci 30, ada jenjang & ruang, mode INSTITUSI).
+     */
+    fun createInstitusiPending(
+        ctx: Context,
+        name: String,
+        description: String,
+        jenjang: String,
+        ruang: String,
+        jumlahPertemuan: Int,
+        jadwalMulai: Long,
+        jadwalSelesai: Long,
+        ownerUid: String
+    ): TeacherClass {
+        require(ownerUid.isNotBlank()) { "UID pemilik kelas wajib tersedia." }
+        require(jenjang.isNotBlank()) { "Jenjang wajib dipilih." }
+        require(ruang.isNotBlank()) { "Ruang kelas wajib diisi." }
+        require(name.isNotBlank()) { "Nama kelas wajib diisi." }
+        require(jumlahPertemuan in 1..100) { "Jumlah pertemuan harus 1 sampai 100." }
+        require(jadwalMulai > System.currentTimeMillis()) { "Waktu jadwal mulai harus di masa depan." }
+        require(jadwalSelesai > jadwalMulai) { "Waktu selesai harus setelah waktu mulai." }
+
+        val pertemuan = (1..jumlahPertemuan).map { "P$it" }
+val pertemuanJadwal = generatePertemuan(jadwalMulai, jadwalSelesai, jumlahPertemuan)
+
+        return TeacherClass(
+            code = generateCode(ctx, name),
+            name = name.trim(),
+            description = description.trim(),
+            topic = jenjang, // mapping kompatibilitas
+            category = "Institusi",
+            level = "Reguler",
+            capacity = 30, // terkunci 30
+            createdAt = System.currentTimeMillis(),
+            ownerUid = ownerUid,
+            participantCount = 0,
+            jenjang = jenjang,
+            ruang = ruang.trim(),
+            mode = "INSTITUSI",
+            jumlahPertemuan = jumlahPertemuan,
+            pertemuan = pertemuan,
+            pertemuanJadwal = pertemuanJadwal,
+            jadwalMulai = jadwalMulai,
+            jadwalSelesai = jadwalSelesai
         )
     }
 
@@ -272,7 +404,18 @@ object TeacherClassStore {
     }
 
     fun share(activity: Activity, c: TeacherClass) {
-        val text = "Gabung ke kelas \"${c.name}\" di TemanStudi dengan kode: ${c.code}"
+        share(activity, c.code, c.name)
+    }
+
+    /** Varian untuk kelas institusi yang hanya punya kode & nama (tanpa objek [TeacherClass]). */
+    fun copyCode(ctx: Context, kode: String, nama: String = kode) {
+        val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        cm.setPrimaryClip(ClipData.newPlainText("Kode kelas", kode))
+        UiKit.toast(ctx, "Kode kelas disalin")
+    }
+
+    fun share(activity: Activity, kode: String, nama: String = kode) {
+        val text = "Gabung ke kelas \"$nama\" di TemanStudi dengan kode: $kode"
         val send = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
             putExtra(Intent.EXTRA_TEXT, text)

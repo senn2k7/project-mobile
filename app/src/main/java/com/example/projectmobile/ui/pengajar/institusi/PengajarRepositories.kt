@@ -31,6 +31,7 @@ interface PengajarKelasRepository {
     fun getKelasDiikuti(searchQuery: String = "", pelajarId: String = ""): Flow<List<PengajarKelas>>
     fun kelasById(id: String): Flow<Kelas?>
     suspend fun updateDeskripsi(kelasId: String, deskripsi: String): Result<Unit>
+    suspend fun tambahPertemuan(kelasId: String, mulaiMillis: Long, selesaiMillis: Long): Result<Int>
 }
 
 interface MateriRepository {
@@ -139,6 +140,7 @@ class EmptyPengajarKelasRepository : PengajarKelasRepository {
     override fun getKelasDiikuti(searchQuery: String, pelajarId: String): Flow<List<PengajarKelas>> = flowOf(emptyList())
     override fun kelasById(id: String): Flow<Kelas?> = flowOf(null)
     override suspend fun updateDeskripsi(kelasId: String, deskripsi: String): Result<Unit> = Result.failure(Exception("Belum terhubung ke database"))
+    override suspend fun tambahPertemuan(kelasId: String, mulaiMillis: Long, selesaiMillis: Long): Result<Int> = Result.failure(Exception("Belum terhubung ke database"))
 }
 
 class EmptyMateriRepository : MateriRepository {
@@ -236,7 +238,7 @@ class FirestoreTugasRepository : TugasRepository {
     }
 
     override fun tugasPerKelas(kelasId: String, filter: String): Flow<List<Tugas>> = callbackFlow {
-        val ref = db.collection("kelas_mandiri").document(kelasId).collection("tugas")
+        val ref = db.collection("kelas_institusi").document(kelasId).collection("tugas")
 
         ref.get().addOnSuccessListener { snapshot ->
             trySend(filtrer(daftar(snapshot, kelasId), filter))
@@ -301,7 +303,7 @@ class FirestoreTugasRepository : TugasRepository {
 
     override suspend fun buatTugas(input: InputTugas): Result<String> = suspendCancellableCoroutine { c ->
         val db = FirebaseFirestore.getInstance()
-        val ref = db.collection("kelas_mandiri").document(input.kelasId).collection("tugas").document()
+        val ref = db.collection("kelas_institusi").document(input.kelasId).collection("tugas").document()
 
         val payload = mapOf(
             "title" to input.judul,
@@ -323,7 +325,7 @@ class FirestoreTugasRepository : TugasRepository {
 
     override suspend fun updateTugas(tugasId: String, input: InputTugas): Result<Unit> = suspendCancellableCoroutine { c ->
         val db = FirebaseFirestore.getInstance()
-        val ref = db.collection("kelas_mandiri").document(input.kelasId).collection("tugas").document(tugasId)
+        val ref = db.collection("kelas_institusi").document(input.kelasId).collection("tugas").document(tugasId)
 
         val payload = mapOf(
             "title" to input.judul,

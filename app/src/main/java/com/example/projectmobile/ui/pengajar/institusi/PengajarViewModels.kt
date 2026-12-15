@@ -74,6 +74,12 @@ class DetailKelasViewModel(
             kelasRepo.updateDeskripsi(kelasId, deskripsi)
         }
     }
+
+    fun tambahPertemuan(mulaiMillis: Long, selesaiMillis: Long, onResult: (Result<Int>) -> Unit = {}) {
+        viewModelScope.launch {
+            onResult(kelasRepo.tambahPertemuan(kelasId, mulaiMillis, selesaiMillis))
+        }
+    }
 }
 
 class TugasViewModel(

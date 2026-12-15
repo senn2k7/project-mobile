@@ -1,6 +1,7 @@
 package com.example.projectmobile.ui.pengajar.institusi
 
 import com.example.projectmobile.AiGuardrail
+import com.example.projectmobile.PertemuanJadwal
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
@@ -161,6 +162,22 @@ class FakePengajarKelasRepository : PengajarKelasRepository {
         updated[idx] = updated[idx].copy(deskripsi = deskripsi)
         allKelasFlow.value = updated
         return Result.success(Unit)
+    }
+
+    override suspend fun tambahPertemuan(kelasId: String, mulaiMillis: Long, selesaiMillis: Long): Result<Int> {
+        val current = allKelasFlow.value
+        val idx = current.indexOfFirst { it.id == kelasId }
+        if (idx == -1) return Result.failure(Exception("Kelas tidak ditemukan"))
+        if (selesaiMillis <= mulaiMillis) return Result.failure(Exception("Selesai harus setelah mulai"))
+        val kelas = current[idx]
+        val nextKe = (kelas.pertemuanJadwal.maxOfOrNull { it.ke } ?: 0) + 1
+        val updated = current.toMutableList()
+        updated[idx] = kelas.copy(
+            pertemuanJadwal = kelas.pertemuanJadwal + PertemuanJadwal(nextKe, mulaiMillis, selesaiMillis),
+            jumlahPertemuan = kelas.pertemuanJadwal.size + 1
+        )
+        allKelasFlow.value = updated
+        return Result.success(nextKe)
     }
 }
 

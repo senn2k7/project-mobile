@@ -1,5 +1,6 @@
 package com.example.projectmobile
 
+import com.google.android.gms.tasks.Task
 import com.google.android.gms.tasks.Tasks
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
@@ -18,6 +19,13 @@ object FirebaseManager {
     private val db: FirebaseFirestore by lazy {
         FirebaseFirestore.getInstance()
     }
+
+    /**
+     * Koleksi kelas sesuai mode. Mode institution dan INSTITUSI dianggap sama;
+     * nilai lain (termasuk MANDIRI) memakai kelas_mandiri.
+     */
+    private fun getCollectionForMode(mode: String): String =
+        if (mode.trim().uppercase() == "INSTITUSI") "kelas_institusi" else "kelas_mandiri"
 
 
     data class JoinedStudent(val uid: String, val name: String)
@@ -455,23 +463,39 @@ object FirebaseManager {
             return
         }
 
-        if (
-            teacherClass.code.isBlank() ||
-            teacherClass.name.isBlank() ||
-            teacherClass.topic.isBlank() ||
-            teacherClass.category.isBlank() ||
-            teacherClass.level.isBlank() ||
-            (
-                teacherClass.capacity != TeacherClassStore.CAPACITY_UNLIMITED &&
-                    (teacherClass.capacity !in 5..200 || teacherClass.capacity % 5 != 0)
-            )
-        ) {
+val isInstitusi = teacherClass.mode == "INSTITUSI"
+         val isValid = if (isInstitusi) {
+             teacherClass.code.isNotBlank() &&
+                 teacherClass.name.isNotBlank() &&
+                 teacherClass.jenjang.isNotBlank() &&
+                 teacherClass.ruang.isNotBlank() &&
+                 teacherClass.capacity == 30 &&
+                 teacherClass.jumlahPertemuan in 1..100 &&
+                 teacherClass.jadwalMulai > 0 &&
+                 teacherClass.jadwalSelesai > teacherClass.jadwalMulai &&
+                 teacherClass.pertemuan.size == teacherClass.jumlahPertemuan &&
+                 teacherClass.pertemuanJadwal.size == teacherClass.jumlahPertemuan &&
+                 teacherClass.pertemuanJadwal.all { it.selesai > it.mulai && it.mulai > 0 }
+         } else {
+             !(teacherClass.code.isBlank() ||
+                 teacherClass.name.isBlank() ||
+                 teacherClass.topic.isBlank() ||
+                 teacherClass.category.isBlank() ||
+                 teacherClass.level.isBlank() ||
+                 (
+                     teacherClass.capacity != TeacherClassStore.CAPACITY_UNLIMITED &&
+                         (teacherClass.capacity !in 5..200 || teacherClass.capacity % 5 != 0)
+                 ))
+         }
+
+        if (!isValid) {
             onFailure("Data kelas tidak valid. Periksa kembali informasi kelas.")
             return
         }
 
-        val classRef = db.collection("kelas_mandiri")
-            .document(teacherClass.code)
+        val classRef = db.collection(
+            if (isInstitusi) "kelas_institusi" else "kelas_mandiri"
+        ).document(teacherClass.code)
 
         val classData = hashMapOf<String, Any>(
             "code" to teacherClass.code,
@@ -484,7 +508,15 @@ object FirebaseManager {
             "participantCount" to 0,
             "ownerUid" to uid,
             "teacherName" to teacherName.trim(),
-            "createdAt" to FieldValue.serverTimestamp()
+            "createdAt" to FieldValue.serverTimestamp(),
+            "jenjang" to teacherClass.jenjang,
+            "ruang" to teacherClass.ruang,
+            "mode" to teacherClass.mode,
+            "jumlahPertemuan" to teacherClass.jumlahPertemuan,
+            "pertemuan" to teacherClass.pertemuan,
+            "pertemuanJadwal" to teacherClass.pertemuanJadwal.map { mapOf("ke" to it.ke, "mulai" to it.mulai, "selesai" to it.selesai) },
+            "jadwalMulai" to teacherClass.jadwalMulai,
+            "jadwalSelesai" to teacherClass.jadwalSelesai
         )
 
         db.runTransaction { transaction ->
@@ -540,8 +572,33 @@ object FirebaseManager {
             return
         }
 
-        val classRef = db.collection("kelas_mandiri")
-            .document(teacherClass.code.trim().uppercase())
+        val isInstitusi = teacherClass.mode == "INSTITUSI"
+
+        val classRef = db.collection(
+            if (isInstitusi) "kelas_institusi" else "kelas_mandiri"
+        ).document(teacherClass.code.trim().uppercase())
+
+        val updates = hashMapOf<String, Any>(
+            "name" to teacherClass.name.trim(),
+            "description" to teacherClass.description.trim(),
+            "topic" to teacherClass.topic,
+            "category" to teacherClass.category,
+            "level" to teacherClass.level,
+            "capacity" to teacherClass.capacity
+        )
+
+        if (isInstitusi) {
+            updates["jenjang"] = teacherClass.jenjang
+            updates["ruang"] = teacherClass.ruang
+            updates["mode"] = teacherClass.mode
+            updates["jumlahPertemuan"] = teacherClass.jumlahPertemuan
+            updates["pertemuan"] = teacherClass.pertemuan
+            updates["pertemuanJadwal"] = teacherClass.pertemuanJadwal.map {
+                mapOf("ke" to it.ke, "mulai" to it.mulai, "selesai" to it.selesai)
+            }
+            updates["jadwalMulai"] = teacherClass.jadwalMulai
+            updates["jadwalSelesai"] = teacherClass.jadwalSelesai
+        }
 
         db.runTransaction { transaction ->
             val existing = transaction.get(classRef)
@@ -555,15 +612,6 @@ object FirebaseManager {
                     "Hanya pemilik kelas yang dapat mengubah kelas ini."
                 )
             }
-
-            val updates = hashMapOf<String, Any>(
-                "name" to teacherClass.name.trim(),
-                "description" to teacherClass.description.trim(),
-                "topic" to teacherClass.topic,
-                "category" to teacherClass.category,
-                "level" to teacherClass.level,
-                "capacity" to teacherClass.capacity
-            )
 
             transaction.update(classRef, updates)
             null
@@ -659,7 +707,8 @@ object FirebaseManager {
     fun getTeacherQuizzesForClass(
         classCode: String,
         onSuccess: (List<Quiz>) -> Unit,
-        onFailure: (String) -> Unit
+        onFailure: (String) -> Unit,
+        mode: String = "MANDIRI"
     ) {
         val uid = FirebaseAuthManager.currentUser?.uid
         if (uid.isNullOrBlank() || classCode.isBlank()) {
@@ -668,7 +717,7 @@ object FirebaseManager {
         }
 
         val normalizedCode = classCode.trim().uppercase()
-        db.collection("kelas_mandiri")
+        db.collection(getCollectionForMode(mode))
             .document(normalizedCode)
             .collection("kuis")
             .get()
@@ -735,7 +784,10 @@ object FirebaseManager {
                                 ?: TeacherClassStore.CAPACITY_DEFAULT,
                             createdAt = createdAt,
                             ownerUid = uid,
-                            participantCount = document.getLong("participantCount")?.toInt() ?: 0
+                            participantCount = document.getLong("participantCount")?.toInt() ?: 0,
+                            jenjang = document.getString("jenjang").orEmpty(),
+                            ruang = document.getString("ruang").orEmpty(),
+                            mode = document.getString("mode").orEmpty().ifBlank { "MANDIRI" }
                         )
                     }
                 }.sortedByDescending { it.createdAt }
@@ -854,7 +906,8 @@ object FirebaseManager {
 
     fun getTeacherClasses(
         onSuccess: (List<TeacherClass>) -> Unit,
-        onFailure: (String) -> Unit
+        onFailure: (String) -> Unit,
+        mode: String = "MANDIRI"
     ) {
         val uid = FirebaseAuthManager.currentUser?.uid
 
@@ -863,7 +916,7 @@ object FirebaseManager {
             return
         }
 
-        db.collection("kelas_mandiri")
+        db.collection(getCollectionForMode(mode))
             .whereEqualTo("ownerUid", uid)
             .get()
             .addOnSuccessListener { snapshot ->
@@ -903,7 +956,7 @@ object FirebaseManager {
     }
 
     /**
-     * Mencari kelas mandiri di Firestore.
+     * Mencari kelas (mandiri atau institusi) di Firestore.
      * Nama pengajar dibaca dari dokumen kelas, bukan profil privat.
      */
     fun findTeacherClass(
@@ -918,45 +971,49 @@ object FirebaseManager {
             return
         }
 
-        db.collection("kelas_mandiri")
-            .document(normalizedCode)
-            .get()
-            .addOnSuccessListener { classSnapshot ->
-                if (!classSnapshot.exists()) {
-                    onFailure("Kode kelas tidak ditemukan.")
-                    return@addOnSuccessListener
+        fun tryCollection(name: String) {
+            db.collection(name).document(normalizedCode).get()
+                .addOnSuccessListener { classSnapshot ->
+                    if (classSnapshot.exists()) {
+                        val className = classSnapshot.getString("name").orEmpty()
+                        val teacherName = classSnapshot.getString("teacherName")
+                            ?.takeIf { it.isNotBlank() }
+                            ?: "Pengajar TemanStudi"
+
+                        val topic = classSnapshot.getString("topic").orEmpty()
+                        val description = classSnapshot.getString("description").orEmpty()
+
+                        onSuccess(
+                            ClassInfo(
+                                code = normalizedCode,
+                                name = className,
+                                teacher = teacherName,
+                                field = topic,
+                                participants = 0,
+                                type = if (name == "kelas_institusi") ClassStore.TYPE_INSTITUSI else ClassStore.TYPE_MANDIRI,
+                                description = description.ifBlank {
+                                    if (name == "kelas_institusi") "Kelas institusi $className." else "Kelas mandiri $className."
+                                },
+                                iconRes = TeacherClassStore.iconFor(topic),
+                                nextMeeting = "Belum ada materi",
+                                schedule = "Belum dijadwalkan"
+                            )
+                        )
+                    } else {
+                        val next = if (name == "kelas_mandiri") "kelas_institusi" else null
+                        if (next != null) {
+                            tryCollection(next)
+                        } else {
+                            onFailure("Kode kelas tidak ditemukan.")
+                        }
+                    }
                 }
+                .addOnFailureListener { error ->
+                    onFailure(error.message ?: "Gagal mencari kelas di server.")
+                }
+        }
 
-                val className = classSnapshot.getString("name").orEmpty()
-                val teacherName = classSnapshot.getString("teacherName")
-                    ?.takeIf { it.isNotBlank() }
-                    ?: "Pengajar TemanStudi"
-
-                val topic = classSnapshot.getString("topic").orEmpty()
-                val description = classSnapshot.getString("description").orEmpty()
-
-                onSuccess(
-                    ClassInfo(
-                        code = normalizedCode,
-                        name = className,
-                        teacher = teacherName,
-                        field = topic,
-                        participants = 0,
-                        type = ClassStore.TYPE_MANDIRI,
-                        description = description.ifBlank {
-                            "Kelas mandiri $className."
-                        },
-                        iconRes = TeacherClassStore.iconFor(topic),
-                        nextMeeting = "Belum ada materi",
-                        schedule = "Belum dijadwalkan"
-                    )
-                )
-            }
-            .addOnFailureListener { error ->
-                onFailure(
-                    error.message ?: "Gagal mencari kelas di server."
-                )
-            }
+        tryCollection("kelas_mandiri")
     }
 
 
@@ -984,8 +1041,8 @@ object FirebaseManager {
             return
         }
 
-        val classRef = db.collection("kelas_mandiri")
-            .document(normalizedCode)
+        val mandiriRef = db.collection("kelas_mandiri").document(normalizedCode)
+        val institusiRef = db.collection("kelas_institusi").document(normalizedCode)
 
         val memberRef = db.collection("pelajar_mandiri")
             .document(uid)
@@ -993,7 +1050,11 @@ object FirebaseManager {
             .document(normalizedCode)
 
         db.runTransaction { transaction ->
-            val classSnapshot = transaction.get(classRef)
+            val mandiriSnapshot = transaction.get(mandiriRef)
+            val institusiSnapshot = transaction.get(institusiRef)
+            val classSnapshot = if (mandiriSnapshot.exists()) mandiriSnapshot else institusiSnapshot
+            val classRef = if (mandiriSnapshot.exists()) mandiriRef else institusiRef
+            val isInstitusiClass = classRef == institusiRef
 
             if (!classSnapshot.exists()) {
                 throw IllegalStateException("Kelas tidak ditemukan.")
@@ -1074,9 +1135,9 @@ object FirebaseManager {
                 teacher = teacherName,
                 field = topic,
                 participants = updatedCount.toInt(),
-                type = ClassStore.TYPE_MANDIRI,
+                type = if (isInstitusiClass) ClassStore.TYPE_INSTITUSI else ClassStore.TYPE_MANDIRI,
                 description = description.ifBlank {
-                    "Kelas mandiri $className."
+                    if (isInstitusiClass) "Kelas institusi $className." else "Kelas mandiri $className."
                 },
                 iconRes = TeacherClassStore.iconFor(topic),
                 nextMeeting = "Belum ada materi",
@@ -1117,9 +1178,19 @@ object FirebaseManager {
 
                 val classTasks = membershipDocuments.map { document ->
                     val code = document.getString("classCode") ?: document.id
-                    db.collection("kelas_mandiri")
-                        .document(code.trim().uppercase())
+                    val normalized = code.trim().uppercase()
+                    val mandiriTask = db.collection("kelas_mandiri")
+                        .document(normalized)
                         .get()
+                    val institusiTask = db.collection("kelas_institusi")
+                        .document(normalized)
+                        .get()
+                    Tasks.whenAllSuccess<DocumentSnapshot>(mandiriTask, institusiTask)
+                        .continueWithTask { pairTask: Task<List<DocumentSnapshot>> ->
+                            val snaps = pairTask.result
+                            val chosen = if (snaps[0].exists()) snaps[0] else snaps[1]
+                            Tasks.forResult(chosen)
+                        }
                 }
 
                 Tasks.whenAllSuccess<DocumentSnapshot>(classTasks)
@@ -1146,6 +1217,8 @@ object FirebaseManager {
                                 ?: membership.getString("description").orEmpty()
 
                             if (name.isNotBlank() && code.isNotBlank()) {
+                                val isInstitusi = classDocument.reference.path.startsWith("kelas_institusi/")
+
                                 classes.add(
                                     ClassInfo(
                                         code = code,
@@ -1153,9 +1226,9 @@ object FirebaseManager {
                                         teacher = teacher,
                                         field = topic,
                                         participants = (classDocument.getLong("participantCount") ?: 0L).toInt(),
-                                        type = ClassStore.TYPE_MANDIRI,
+                                        type = if (isInstitusi) ClassStore.TYPE_INSTITUSI else ClassStore.TYPE_MANDIRI,
                                         description = description.ifBlank {
-                                            "Kelas mandiri $name."
+                                            if (isInstitusi) "Kelas institusi $name." else "Kelas mandiri $name."
                                         },
                                         iconRes = TeacherClassStore.iconFor(topic),
                                         nextMeeting = "Belum ada materi",
@@ -1202,11 +1275,13 @@ object FirebaseManager {
             return
         }
 
-        val classRef = db.collection("kelas_mandiri")
-            .document(normalizedCode)
+        val mandiriRef = db.collection("kelas_mandiri").document(normalizedCode)
+        val institusiRef = db.collection("kelas_institusi").document(normalizedCode)
 
-        classRef.get()
-            .addOnSuccessListener { classSnapshot ->
+        Tasks.whenAllSuccess<DocumentSnapshot>(mandiriRef.get(), institusiRef.get())
+            .addOnSuccessListener { snapshots ->
+                val classSnapshot = if (snapshots[0].exists()) snapshots[0] else snapshots[1]
+                val classRef = if (snapshots[0].exists()) mandiriRef else institusiRef
                 if (!classSnapshot.exists()) {
                     onFailure("Kelas tidak ditemukan di server.")
                     return@addOnSuccessListener
@@ -1303,8 +1378,8 @@ object FirebaseManager {
             return
         }
 
-        val classRef = db.collection("kelas_mandiri")
-            .document(normalizedCode)
+        val mandiriRef = db.collection("kelas_mandiri").document(normalizedCode)
+        val institusiRef = db.collection("kelas_institusi").document(normalizedCode)
 
         val memberRef = db.collection("pelajar_mandiri")
             .document(uid)
@@ -1312,7 +1387,10 @@ object FirebaseManager {
             .document(normalizedCode)
 
         db.runTransaction { transaction ->
-            val classSnapshot = transaction.get(classRef)
+            val mandiriSnapshot = transaction.get(mandiriRef)
+            val institusiSnapshot = transaction.get(institusiRef)
+            val classSnapshot = if (mandiriSnapshot.exists()) mandiriSnapshot else institusiSnapshot
+            val classRef = if (mandiriSnapshot.exists()) mandiriRef else institusiRef
             val memberSnapshot = transaction.get(memberRef)
 
             if (!memberSnapshot.exists()) {
@@ -1363,7 +1441,8 @@ object FirebaseManager {
     fun getTeacherMaterials(
         classCode: String,
         onSuccess: (List<TeacherMaterial>) -> Unit,
-        onFailure: (String) -> Unit
+        onFailure: (String) -> Unit,
+        mode: String = "MANDIRI"
     ) {
         val normalizedCode = classCode.trim().uppercase()
 
@@ -1372,7 +1451,7 @@ object FirebaseManager {
             return
         }
 
-        db.collection("kelas_mandiri")
+        db.collection(getCollectionForMode(mode))
             .document(normalizedCode)
             .collection("materi")
             .get()
@@ -1545,10 +1624,11 @@ object FirebaseManager {
         classCode: String,
         materialId: String,
         onSuccess: (Map<String, String>) -> Unit,
-        onFailure: (String) -> Unit
+        onFailure: (String) -> Unit,
+        mode: String = "MANDIRI"
     ) {
         val code = classCode.trim().uppercase()
-        db.collection("kelas_mandiri").document(code)
+        db.collection(getCollectionForMode(mode)).document(code)
             .collection("materi").document(materialId)
             .collection("presensi")
             .get()
@@ -1720,11 +1800,12 @@ object FirebaseManager {
             }
     }
 
-    /** Memantau materi kelas mandiri secara real-time. Pemanggil bertanggung jawab untuk berhenti memantau saat halaman ditutup. */
+    /** Memantau materi kelas secara real-time. Pemanggil bertanggung jawab untuk berhenti memantau saat halaman ditutup. */
     fun listenTeacherMaterials(
         classCode: String,
         onUpdate: (List<TeacherMaterial>) -> Unit,
-        onFailure: (String) -> Unit
+        onFailure: (String) -> Unit,
+        mode: String = "MANDIRI"
     ): com.google.firebase.firestore.ListenerRegistration? {
         val uid = FirebaseAuthManager.currentUser?.uid
         if (uid.isNullOrBlank()) {
@@ -1738,7 +1819,7 @@ object FirebaseManager {
             return null
         }
 
-        return db.collection("kelas_mandiri").document(code).collection("materi")
+        return db.collection(getCollectionForMode(mode)).document(code).collection("materi")
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
                     onFailure(error.message ?: "Gagal memantau materi.")
@@ -1777,11 +1858,12 @@ object FirebaseManager {
             }
     }
 
-    /** Menyimpan atau memperbarui materi kelas mandiri milik pengajar. */
+    /** Menyimpan atau memperbarui materi kelas milik pengajar. */
     fun saveTeacherMaterial(
         material: TeacherMaterial,
         onSuccess: () -> Unit,
-        onFailure: (String) -> Unit
+        onFailure: (String) -> Unit,
+        mode: String = "MANDIRI"
     ) {
         val uid = FirebaseAuthManager.currentUser?.uid
         if (uid.isNullOrBlank()) {
@@ -1795,7 +1877,7 @@ object FirebaseManager {
             return
         }
 
-        val classRef = db.collection("kelas_mandiri").document(code)
+        val classRef = db.collection(getCollectionForMode(mode)).document(code)
         classRef.get()
             .addOnSuccessListener { classSnapshot ->
                 if (!classSnapshot.exists()) {
@@ -1857,7 +1939,8 @@ object FirebaseManager {
     fun getClassTasks(
         classCode: String,
         onSuccess: (List<TeacherTask>) -> Unit,
-        onFailure: (String) -> Unit
+        onFailure: (String) -> Unit,
+        mode: String = "MANDIRI"
     ) {
         val uid = FirebaseAuthManager.currentUser?.uid
         if (uid.isNullOrBlank()) {
@@ -1871,7 +1954,7 @@ object FirebaseManager {
             return
         }
 
-        val classRef = db.collection("kelas_mandiri").document(code)
+        val classRef = db.collection(getCollectionForMode(mode)).document(code)
         classRef.get()
             .addOnSuccessListener { classSnapshot ->
                 if (!classSnapshot.exists()) {
@@ -1936,7 +2019,8 @@ object FirebaseManager {
         classCode: String,
         materialId: String,
         onSuccess: () -> Unit,
-        onFailure: (String) -> Unit
+        onFailure: (String) -> Unit,
+        mode: String = "MANDIRI"
     ) {
         val uid = FirebaseAuthManager.currentUser?.uid
         if (uid.isNullOrBlank()) {
@@ -1950,7 +2034,7 @@ object FirebaseManager {
             return
         }
 
-        val classRef = db.collection("kelas_mandiri").document(code)
+        val classRef = db.collection(getCollectionForMode(mode)).document(code)
         val materialRef = classRef.collection("materi").document(materialId)
         classRef.get()
             .addOnSuccessListener { classSnapshot ->
@@ -1988,7 +2072,8 @@ object FirebaseManager {
         classCode: String,
         taskId: String,
         onSuccess: () -> Unit,
-        onFailure: (String) -> Unit
+        onFailure: (String) -> Unit,
+        mode: String = "MANDIRI"
     ) {
         val uid = FirebaseAuthManager.currentUser?.uid
         if (uid.isNullOrBlank()) {
@@ -2002,7 +2087,7 @@ object FirebaseManager {
             return
         }
 
-        val classRef = db.collection("kelas_mandiri").document(code)
+        val classRef = db.collection(getCollectionForMode(mode)).document(code)
         classRef.get()
             .addOnSuccessListener { classSnapshot ->
                 if (!classSnapshot.exists()) {

@@ -294,11 +294,11 @@ class PilihPeranActivity : AppCompatActivity() {
 
             val user = FirebaseAuthManager.currentUser
             if (user == null) {
-                Toast.makeText(
-                    this,
-                    "Sesi login tidak ditemukan. Silakan login kembali.",
-                    Toast.LENGTH_LONG
-                ).show()
+                // Redirect to login instead of blocking, since session may have expired
+                val intent = Intent(this, LoginActivity::class.java)
+                intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
+                startActivity(intent)
+                finish()
                 return@setOnClickListener
             }
 

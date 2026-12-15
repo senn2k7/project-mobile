@@ -28,7 +28,7 @@ class KelolaKelasActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         role = PilihPeranActivity.ROLE_PENGAJAR
-        mode = ModePembelajaranActivity.MODE_MANDIRI
+        mode = intent.getStringExtra(ModePembelajaranActivity.EXTRA_MODE_PEMBELAJARAN) ?: ModePembelajaranActivity.MODE_MANDIRI
         code = intent.getStringExtra(EXTRA_CODE) ?: ""
         tab = savedInstanceState?.getString(STATE_TAB) ?: intent.getStringExtra(EXTRA_TAB) ?: TAB_MATERI
     }
@@ -56,6 +56,7 @@ class KelolaKelasActivity : AppCompatActivity() {
         if (materialsListener != null) return
         materialsListener = FirebaseManager.listenTeacherMaterials(
             classCode = code,
+            mode = mode,
             onUpdate = { materials ->
                 runOnUiThread {
                     if (isFinishing || isDestroyed) return@runOnUiThread
@@ -78,17 +79,19 @@ class KelolaKelasActivity : AppCompatActivity() {
         startMaterialsListener()
 
         FirebaseManager.getTeacherClasses(
+            mode = mode,
             onSuccess = { classes ->
                 runOnUiThread {
                     if (requestId != cloudLoadRequest || isFinishing || isDestroyed) {
                         return@runOnUiThread
                     }
 
-                    TeacherClassStore.replaceWithCloud(this, classes)
+                    TeacherClassStore.replaceWithCloud(this, classes, mode)
 
                     // Sinkronkan kuis untuk kelas ini agar langsung terupdate
                     FirebaseManager.getTeacherQuizzesForClass(
                         classCode = code,
+                        mode = mode,
                         onSuccess = { quizzes ->
                             runOnUiThread {
                                 if (requestId != cloudLoadRequest || isFinishing || isDestroyed) return@runOnUiThread
@@ -110,6 +113,7 @@ class KelolaKelasActivity : AppCompatActivity() {
 
                     FirebaseManager.getTeacherMaterials(
                         classCode = code,
+                        mode = mode,
                         onSuccess = { materials ->
                             runOnUiThread {
                                 if (requestId != cloudLoadRequest || isFinishing || isDestroyed) {
@@ -126,6 +130,7 @@ class KelolaKelasActivity : AppCompatActivity() {
 
                                 FirebaseManager.getClassTasks(
                                     classCode = code,
+                                    mode = mode,
                                     onSuccess = { tasks ->
                                         runOnUiThread {
                                             if (requestId != cloudLoadRequest || isFinishing || isDestroyed) {
@@ -196,6 +201,7 @@ class KelolaKelasActivity : AppCompatActivity() {
             FirebaseManager.loadTeacherManualPresence(
                 classCode = code,
                 materialId = m.id,
+                mode = mode,
                 onSuccess = { cloud ->
                     cloud.forEach { (uid, status) ->
                         if (status.isNotBlank()) {

@@ -266,7 +266,7 @@
                         android:fontFamily="sans-serif"
                         android:gravity="center"
                         android:paddingHorizontal="16dp"
-                        android:text="@string/inst_pengajar_tab_materi"
+                        android:text="@string/inst_pengajar_tab_pertemuan"
                         android:textColor="@color/inst_white"
                         android:textSize="13sp"
                         android:textStyle="bold" />
@@ -345,34 +345,33 @@
                 android:layout_marginTop="16dp"
                 android:orientation="vertical">
 
+                <!-- Section Title (dynamic per tab) -->
                 <TextView
-                    android:id="@+id/tvSectionTitle"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="sans-serif"
-                    android:text="@string/inst_pengajar_daftar_materi"
-                    android:textColor="@color/inst_navy"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
+                android:id="@+id/tvSectionTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif"
+                android:textColor="@color/inst_navy"
+                android:textSize="16sp"
+                android:textStyle="bold" />
 
                 <androidx.recyclerview.widget.RecyclerView
-                    android:id="@+id/rvDetailKelas"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:nestedScrollingEnabled="false" />
+                android:id="@+id/rvDetailKelas"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:nestedScrollingEnabled="false" />
 
-                <!-- Empty View -->
+                <!-- Empty View (dynamic per tab) -->
                 <TextView
-                    android:id="@+id/tvEmptyDetail"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="32dp"
-                    android:gravity="center"
-                    android:text="@string/inst_pengajar_belum_ada_materi"
-                    android:textColor="@color/inst_muted"
-                    android:textSize="14sp"
-                    android:visibility="gone" />
+                android:id="@+id/tvEmptyDetail"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="32dp"
+                android:gravity="center"
+                android:textColor="@color/inst_muted"
+                android:textSize="14sp"
+                android:visibility="gone" />
             </LinearLayout>
 
         </LinearLayout>
@@ -395,7 +394,7 @@
             android:background="@drawable/bg_pengajar_button_primary"
             android:fontFamily="sans-serif"
             android:gravity="center"
-            android:text="@string/inst_pengajar_tambah_materi"
+            android:text="+ Tambah Pertemuan"
             android:textColor="@color/inst_white"
             android:textSize="15sp"
             android:textStyle="bold" />

@@ -124,6 +124,12 @@
             android:name=".ui.pengajar.institusi.PengajarNotifikasiDetailActivity"
             android:exported="false" />
         <activity
+            android:name=".ui.pengajar.institusi.PengajarBuatKelasActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.pengajar.institusi.PengajarKelasDibuatActivity"
+            android:exported="false" />
+        <activity
             android:name=".ui.pengajar.institusi.PengajarDetailPengumumanActivity"
             android:exported="false" />
         <activity

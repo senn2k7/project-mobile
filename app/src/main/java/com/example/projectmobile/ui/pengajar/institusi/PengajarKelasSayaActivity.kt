@@ -9,7 +9,6 @@ import android.view.View
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.TextView
-import android.widget.Toast
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.Lifecycle
@@ -17,6 +16,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.example.projectmobile.ClassActionSheet
 import com.example.projectmobile.DetailKelasActivity
 import com.example.projectmobile.R
 import androidx.core.content.ContextCompat
@@ -52,7 +52,18 @@ class PengajarKelasSayaActivity : AppCompatActivity() {
                 startActivity(intent)
             },
             onMenuClick = { kelas, _ ->
-                Toast.makeText(this, "Menu: ${kelas.namaMataKuliah}", Toast.LENGTH_SHORT).show()
+                ClassActionSheet.showForInstitusiKelas(
+                    this,
+                    kelas,
+                    onOpen = {
+                        startActivity(
+                            Intent(this, PengajarDetailKelasActivity::class.java).apply {
+                                putExtra(PengajarDetailKelasActivity.EXTRA_KELAS_ID, kelas.id)
+                            }
+                        )
+                    },
+                    onDelete = { ClassActionSheet.hapusKelasInstitusi(this, kelas) }
+                )
             }
         )
         rvKelas.adapter = adapter

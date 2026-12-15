@@ -1,18 +1,22 @@
 package com.example.projectmobile
 
 import android.app.Activity
+import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.content.res.ColorStateList
 import android.text.TextUtils
+import com.example.projectmobile.ui.pengajar.institusi.PengajarBuatKelasActivity
 import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.appcompat.app.AlertDialog
+import com.example.projectmobile.ui.pengajar.institusi.PengajarKelas
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 
@@ -153,6 +157,51 @@ object ClassActionSheet {
                 Row(R.drawable.ic_share, "Bagikan Kode") { TeacherClassStore.share(activity, c) }
             )
         )
+    }
+
+    /** Menu aksi untuk satu kelas institusi; [onDelete] null berarti opsi hapus tidak ditampilkan. */
+    fun showForInstitusiKelas(
+        activity: Activity,
+        k: PengajarKelas,
+        onOpen: () -> Unit,
+        onDelete: (() -> Unit)? = null
+    ) {
+        val rows = mutableListOf(
+            Row(R.drawable.ic_login, "Buka Kelas", onClick = onOpen),
+            Row(R.drawable.ic_copy, "Salin Kode", k.kodeKelas) {
+                TeacherClassStore.copyCode(activity, k.kodeKelas, k.namaKelas)
+            },
+            Row(R.drawable.ic_edit, "Edit Kelas") {
+                val intent = Intent(activity, PengajarBuatKelasActivity::class.java).apply {
+                    putExtra(PengajarBuatKelasActivity.EXTRA_KODE, k.kodeKelas)
+                }
+                activity.startActivity(intent)
+            }
+        )
+        if (onDelete != null) {
+            rows.add(Row(R.drawable.ic_delete, "Hapus Kelas", danger = true) { onDelete() })
+        }
+        show(activity, "Aksi Kelas ${k.namaMataKuliah}", rows)
+    }
+
+    /** Konfirmasi lalu hapus kelas institusi dari Firestore dan cache lokal. */
+    fun hapusKelasInstitusi(activity: Activity, k: PengajarKelas, onDone: () -> Unit = {}) {
+        AlertDialog.Builder(activity)
+            .setTitle("Hapus Kelas?")
+            .setMessage("Kelas \"${k.namaKelas}\" beserta seluruh data, tugas, dan pelajar akan terhapus permanen.")
+            .setPositiveButton("Hapus") { _, _ ->
+                FirebaseManager.deleteTeacherClass(
+                    k.kodeKelas,
+                    onSuccess = {
+                        TeacherClassStore.deleteClass(activity, k.kodeKelas)
+                        UiKit.toast(activity, "Kelas dihapus")
+                        onDone()
+                    },
+                    onFailure = { UiKit.toast(activity, it) }
+                )
+            }
+            .setNegativeButton("Batal", null)
+            .show()
     }
 
     /** Memilih satu kelas dari daftar (menggantikan dialog gelap bawaan). */

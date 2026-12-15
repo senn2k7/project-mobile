@@ -13,7 +13,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 
 /**
- * Pembacaan kelas pengajar institusi langsung dari Firestore `kelas_mandiri`
+ * Pembacaan kelas pengajar institusi langsung dari Firestore `kelas_institusi`
  * (dokumen dibuat oleh FirebaseManager.saveTeacherClass: code, name, description,
  * topic, category, level, capacity, participantCount, ownerUid, teacherName).
  * Realtime lewat addSnapshotListener; listener dilepas saat flow ditutup.
@@ -31,6 +31,16 @@ class FirestorePengajarKelasRepository : PengajarKelasRepository {
             }
             return ""
         }
+        fun parsePertemuanJadwal(): List<com.example.projectmobile.PertemuanJadwal> {
+            return (data["pertemuanJadwal"] as? List<*>)?.mapNotNull { item ->
+                (item as? Map<*, *>)?.let { map ->
+                    val ke = (map["ke"] as? Number)?.toInt() ?: 0
+                    val mulai = (map["mulai"] as? Number)?.toLong() ?: 0L
+                    val selesai = (map["selesai"] as? Number)?.toLong() ?: 0L
+                    if (ke > 0 && mulai > 0 && selesai > mulai) com.example.projectmobile.PertemuanJadwal(ke, mulai, selesai) else null
+                }
+            } ?: emptyList()
+        }
         return Kelas(
             id = doc.id,
             namaMataKuliah = str("topic", "name"),
@@ -42,7 +52,14 @@ class FirestorePengajarKelasRepository : PengajarKelasRepository {
             guruId = str("ownerUid"),
             deskripsi = str("description"),
             dosenPengampu = str("teacherName"),
-            arsip = data["archived"] as? Boolean ?: false
+            arsip = data["archived"] as? Boolean ?: false,
+            jenjang = str("jenjang"),
+            ruang = str("ruang"),
+            jumlahPertemuan = (data["jumlahPertemuan"] as? Number)?.toInt() ?: 0,
+            pertemuan = (data["pertemuan"] as? List<*>)?.map { it.toString() } ?: emptyList(),
+            pertemuanJadwal = parsePertemuanJadwal(),
+            jadwalMulai = (data["jadwalMulai"] as? Number)?.toLong() ?: 0L,
+            jadwalSelesai = (data["jadwalSelesai"] as? Number)?.toLong() ?: 0L
         )
     }
 
@@ -77,7 +94,11 @@ class FirestorePengajarKelasRepository : PengajarKelasRepository {
                 ikon = if (it.jenisInstitusi.contains("data", true)) "ic_database" else "ic_book",
                 jumlahPelajar = it.jumlahPelajar,
                 guruId = it.guruId,
-                arsip = it.arsip
+                arsip = it.arsip,
+                jenjang = it.jenjang,
+                ruang = it.ruang,
+                jadwalMulai = it.jadwalMulai,
+                jadwalSelesai = it.jadwalSelesai
             )
         }
     }
@@ -95,7 +116,7 @@ class FirestorePengajarKelasRepository : PengajarKelasRepository {
             close()
             return@callbackFlow
         }
-        val registration = db.collection("kelas_mandiri")
+        val registration = db.collection("kelas_institusi")
             .whereEqualTo("ownerUid", targetGuru)
             .addSnapshotListener { snapshot, _ ->
                 val list = snapshot?.documents?.map { mapKelas(it) } ?: emptyList()
@@ -113,7 +134,7 @@ class FirestorePengajarKelasRepository : PengajarKelasRepository {
             close()
             return@callbackFlow
         }
-        val registration = db.collection("kelas_mandiri").document(id)
+        val registration = db.collection("kelas_institusi").document(id)
             .addSnapshotListener { snapshot, _ ->
                 trySend(if (snapshot != null && snapshot.exists()) mapKelas(snapshot) else null)
             }
@@ -126,16 +147,51 @@ class FirestorePengajarKelasRepository : PengajarKelasRepository {
                 if (c.isActive) c.resume(Result.failure(Exception("Kode kelas kosong")))
                 return@suspendCancellableCoroutine
             }
-            db.collection("kelas_mandiri").document(kelasId)
+            db.collection("kelas_institusi").document(kelasId)
                 .set(mapOf("description" to deskripsi), SetOptions.merge())
                 .addOnSuccessListener { if (c.isActive) c.resume(Result.success(Unit)) }
                 .addOnFailureListener { e -> if (c.isActive) c.resume(Result.failure(e)) }
+        }
+
+    override suspend fun tambahPertemuan(kelasId: String, mulaiMillis: Long, selesaiMillis: Long): Result<Int> =
+        suspendCancellableCoroutine { c ->
+            if (kelasId.isBlank()) {
+                if (c.isActive) c.resume(Result.failure(Exception("Kode kelas kosong")))
+                return@suspendCancellableCoroutine
+            }
+            if (selesaiMillis <= mulaiMillis) {
+                if (c.isActive) c.resume(Result.failure(Exception("Selesai harus setelah mulai")))
+                return@suspendCancellableCoroutine
+            }
+            val ref = db.collection("kelas_institusi").document(kelasId)
+            db.runTransaction { transaction ->
+                val snap = transaction.get(ref)
+                if (!snap.exists()) throw IllegalArgumentException("Kelas tidak ditemukan")
+                val data = snap.data ?: emptyMap<String, Any>()
+                val current = (data["pertemuanJadwal"] as? List<*>)?.mapNotNull { it as? Map<*, *> } ?: emptyList()
+                val nextKe = (current.mapNotNull { (it["ke"] as? Number)?.toInt() }.maxOrNull() ?: 0) + 1
+                val baru = mapOf(
+                    "ke" to nextKe,
+                    "mulai" to mulaiMillis,
+                    "selesai" to selesaiMillis
+                )
+                val jumlahPertemuan = maxOf((data["jumlahPertemuan"] as? Number)?.toInt() ?: 0, current.size + 1)
+                transaction.update(
+                                                    ref,
+                                                    mapOf(
+                                                        "pertemuanJadwal" to (current + baru),
+                                                        "jumlahPertemuan" to jumlahPertemuan
+                                                    )
+                )
+                nextKe
+            }.addOnSuccessListener { ke -> if (c.isActive) c.resume(Result.success(ke)) }
+             .addOnFailureListener { e -> if (c.isActive) c.resume(Result.failure(e)) }
         }
 }
 
 /**
  * Statistik beranda dihitung langsung dari Firestore milik pengajar yang login:
- * kelas diampu + total pelajar dari `kelas_mandiri.participantCount`,
+ * kelas diampu + total pelajar dari `kelas_institusi.participantCount`,
  * tugas aktif dari `tugas.deadlineMillis`, dan perlu dinilai = pengumpulan
  * pada tugas yang tenggatnya lewat dan belum punya field `score`.
  */
@@ -167,7 +223,7 @@ class FirestorePengajarStatistikRepository : PengajarStatistikRepository {
             )
         }
 
-        val kelasReg = db.collection("kelas_mandiri")
+        val kelasReg = db.collection("kelas_institusi")
             .whereEqualTo("ownerUid", uid)
             .addSnapshotListener { snapshot, _ ->
                 val docs = snapshot?.documents ?: emptyList()
