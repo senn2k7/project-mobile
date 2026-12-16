@@ -112,10 +112,10 @@ class PengajarDetailPertemuanActivity : AppCompatActivity() {
         }
         body.addView(info, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, bottom = 14))
 
-        body.addView(UiKit.fieldLabel(this, "Topik Pertemuan"))
+        body.addView(UiKit.fieldLabel(this, "Topik Pertemuan"), UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 20))
         etTopik = UiKit.input(this, "Masukkan topik pertemuan", p?.topik.orEmpty(), InputType.TYPE_CLASS_TEXT)
-        body.addView(etTopik, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 10))
-        etTopik.setTextSize(1, 16f)
+        body.addView(etTopik, UiKit.params(this, UiKit.MATCH, 80, top = 14))
+        etTopik.setTextSize(1, 18f)
 
         body.addView(UiKit.fieldLabel(this, "File Lampiran", required = false), UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 16))
         tvFileNama = UiKit.tv(this, "", 13f, UiKit.MUTED)
@@ -124,7 +124,7 @@ class PengajarDetailPertemuanActivity : AppCompatActivity() {
 
         tvUploadFile = UiKit.tv(this, "Tap untuk upload file", 14f, UiKit.MUTED)
         tvUploadFile.setOnClickListener { pilihFile.launch(arrayOf("*/*")) }
-        body.addView(tvUploadFile, UiKit.params(this, UiKit.MATCH, 64, top = 10))
+        body.addView(tvUploadFile, UiKit.params(this, UiKit.MATCH, 80, top = 16))
 
         tvPresensi = UiKit.tv(this, "", 13f, UiKit.NAVY, true)
         refreshPresensi()
@@ -132,7 +132,7 @@ class PengajarDetailPertemuanActivity : AppCompatActivity() {
         body.addView(tvPresensi, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 8))
 
         val btnSimpan = UiKit.primaryButton(this, "Simpan") { simpan() }
-        body.addView(btnSimpan, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 24))
+        body.addView(btnSimpan, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 32))
         btnSimpan.setTextSize(1, 15f)
 
         setContentView(root)
