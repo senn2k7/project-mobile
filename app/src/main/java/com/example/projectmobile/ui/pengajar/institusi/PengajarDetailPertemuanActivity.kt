@@ -22,15 +22,18 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import android.webkit.MimeTypeMap
 import com.example.projectmobile.FirebaseAuthManager
 import com.example.projectmobile.MateriStorageApi
 import com.example.projectmobile.PertemuanJadwal
 import com.example.projectmobile.R
+import com.example.projectmobile.TeacherClassStore
 import com.example.projectmobile.UiKit
 import com.example.projectmobile.px
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.collect
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.launch
@@ -53,13 +56,11 @@ class PengajarDetailPertemuanActivity : AppCompatActivity() {
     private var pertemuan: PertemuanJadwal? = null
 
     private lateinit var etTopik: EditText
-    private lateinit var tvFileNama: TextView
     private lateinit var tvPresensi: TextView
     private lateinit var tvDropArea: LinearLayout
     private lateinit var tvDropLabel: TextView
     private lateinit var tvDropHint: TextView
     private lateinit var tvCounter: TextView
-    private lateinit var btnPilihFile: TextView
 
     private var fileUri: Uri? = null
     private var pilihanNamaFile = ""
@@ -94,12 +95,61 @@ class PengajarDetailPertemuanActivity : AppCompatActivity() {
         window.navigationBarColor = Color.parseColor("#F8FAFC")
 
         lifecycleScope.launch {
-            val kelas = PengajarRepositoryProvider.provideKelasRepo().kelasById(kelasId).first()
-            kodeKelas = kelas?.kodeKelas.orEmpty()
-            pertemuan = kelas?.pertemuanJadwal?.firstOrNull { it.ke == ke }
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                // Jalur cloud → aplikasi: setiap perubahan dokumen kelas langsung memperbarui layar.
+                PengajarRepositoryProvider.provideKelasRepo().kelasById(kelasId).collect { kelas ->
+                    terimaCloud(kelas)
+                }
+            }
+        }
+    }
+
+    private suspend fun terimaCloud(kelas: Kelas?) {
+        val p = kelas?.pertemuanJadwal?.firstOrNull { it.ke == ke }
+        if (kelas == null || p == null) {
+            Toast.makeText(this, "Pertemuan tidak ditemukan", Toast.LENGTH_SHORT).show()
+            finish()
+            return
+        }
+        kodeKelas = kelas.kodeKelas
+        pertemuan = p
+        if (!::etTopik.isInitialized) {
             PertemuanPresensi.seedRosterIfEmpty(this@PengajarDetailPertemuanActivity, kelasId)
             buildUi()
+        } else {
+            if (!etTopik.hasFocus() && etTopik.text.toString() != p.topik.orEmpty()) {
+                etTopik.setText(p.topik.orEmpty())
+                etTopik.setSelection(etTopik.text.length)
+            }
+            if (fileUri == null) refreshFileLabel()
+            refreshPresensi()
         }
+        simpanCacheLokal(kelas)
+    }
+
+    /** Jalur aplikasi → penyimpanan lokal: cache kelas ikut diperbarui dari data cloud. */
+    private fun simpanCacheLokal(kelas: Kelas) {
+        val lama = TeacherClassStore.byCode(this, kelas.kodeKelas) ?: return
+        if (lama.pertemuanJadwal == kelas.pertemuanJadwal && lama.participantCount == kelas.jumlahPelajar) return
+        TeacherClassStore.update(
+            this,
+            lama.copy(
+                name = kelas.namaKelas.ifBlank { lama.name },
+                description = kelas.deskripsi,
+                topic = kelas.namaMataKuliah.ifBlank { lama.topic },
+                category = kelas.jenisInstitusi.ifBlank { lama.category },
+                level = kelas.semester.ifBlank { lama.level },
+                participantCount = kelas.jumlahPelajar,
+                jenjang = kelas.jenjang.ifBlank { lama.jenjang },
+                ruang = kelas.ruang.ifBlank { lama.ruang },
+                prodi = kelas.prodi.ifBlank { lama.prodi },
+                jumlahPertemuan = if (kelas.jumlahPertemuan > 0) kelas.jumlahPertemuan else lama.jumlahPertemuan,
+                pertemuan = kelas.pertemuan.ifEmpty { lama.pertemuan },
+                pertemuanJadwal = kelas.pertemuanJadwal,
+                jadwalMulai = kelas.jadwalMulai,
+                jadwalSelesai = kelas.jadwalSelesai
+            )
+        )
     }
 
     private fun buildUi() {
@@ -114,10 +164,10 @@ class PengajarDetailPertemuanActivity : AppCompatActivity() {
             return
         }
         val info = UiKit.card(this).apply {
-            background = UiKit.rounded(this@PengajarDetailPertemuanActivity, Color.parseColor("#FAF6EC"), 12, Color.parseColor("#E5E0D5"))
+            background = UiKit.rounded(this@PengajarDetailPertemuanActivity, Color.parseColor("#EFF6FF"), 12, Color.parseColor("#DCE7F4"))
             setPadding(px(16), px(14), px(16), px(14))
         }
-        info.addView(UiKit.tv(this, "Pertemuan $ke", 20f, Color.parseColor("#1E293B"), true))
+        info.addView(UiKit.tv(this, "Pertemuan $ke", 20f, Color.parseColor("#19365F"), true))
         if (p != null && p.mulai > 0) {
             val fmt = SimpleDateFormat("EEE, d MMM yyyy • HH:mm", Locale("id", "ID"))
             val jam = SimpleDateFormat("HH:mm", Locale("id", "ID"))
@@ -142,10 +192,11 @@ class PengajarDetailPertemuanActivity : AppCompatActivity() {
             filters = (filters ?: emptyArray()) + InputFilter.LengthFilter(MAX_TOPIK)
             background = UiKit.rounded(this@PengajarDetailPertemuanActivity, Color.WHITE, 12, Color.parseColor("#E2E8F0"))
             textSize = 14f
-            setTextColor(Color.parseColor("#1E293B"))
-            setHintTextColor(Color.parseColor("#64748B"))
+            setTextColor(Color.parseColor("#19365F"))
+            setHintTextColor(Color.parseColor("#7186A5"))
         }
-        tvCounter = UiKit.tv(this, "0 / 200", 11f, Color.parseColor("#64748B"))
+        body.addView(etTopik, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 8))
+        tvCounter = UiKit.tv(this, "0 / 200", 11f, Color.parseColor("#7186A5"))
         body.addView(tvCounter, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 6))
         etTopik.addTextChangedListener(object : TextWatcher {
             override fun afterTextChanged(s: Editable?) { refreshCounter() }
@@ -155,32 +206,27 @@ class PengajarDetailPertemuanActivity : AppCompatActivity() {
         refreshCounter()
 
         body.addView(UiKit.fieldLabel(this, "File Lampiran", required = false), UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 24))
-        tvFileNama = UiKit.tv(this, "Belum ada file lampiran", 12f, Color.parseColor("#64748B"))
-        body.addView(tvFileNama, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 6))
 
         val activity = this@PengajarDetailPertemuanActivity
         tvDropArea = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(px(16), px(18), px(16), px(18))
+            setPadding(px(16), px(22), px(16), px(22))
             isClickable = true
             isFocusable = true
             contentDescription = "Pilih file lampiran"
             setOnClickListener { pilihFile.launch(arrayOf("*/*")) }
             // Ikon unggah dengan warna #64748B, latar #EFF6FF
-            addView(UiKit.badge(activity, R.drawable.ic_upload, Color.parseColor("#64748B"), Color.parseColor("#EFF6FF"), 56, 28, 24))
+            addView(UiKit.badge(activity, R.drawable.ic_upload, Color.parseColor("#19365F"), Color.parseColor("#EFF6FF"), 56, 28, 24))
             // Label
-            tvDropLabel = UiKit.tv(activity, "Upload File Lampiran", 15f, Color.parseColor("#1D4ED8"), true)
+            tvDropLabel = UiKit.tv(activity, "Upload File Lampiran", 15f, Color.parseColor("#1D4ED8"), true).apply {
+                gravity = Gravity.CENTER
+            }
             addView(tvDropLabel, UiKit.params(activity, UiKit.MATCH, UiKit.WRAP, top = 12, bottom = 2))
-            tvDropHint = UiKit.tv(activity, "Pilih file ke sini", 12f, Color.parseColor("#64748B"))
+            tvDropHint = UiKit.tv(activity, "Pilih file ke sini", 12f, Color.parseColor("#7186A5")).apply {
+                gravity = Gravity.CENTER
+            }
             addView(tvDropHint, UiKit.params(activity, UiKit.MATCH, UiKit.WRAP))
-            // Tombol Pilih File - warna putih
-            btnPilihFile = UiKit.primaryButton(activity, "Pilih File") { pilihFile.launch(arrayOf("*/*")) }
-            btnPilihFile.background = UiKit.rounded(activity, Color.parseColor("#2563EB"), 0)
-            btnPilihFile.setTextColor(Color.parseColor("#FFFFFF"))
-            btnPilihFile.setTextSize(1, 14f)
-            btnPilihFile.layoutParams = UiKit.params(activity, UiKit.MATCH, 48, top = 14)
-            addView(btnPilihFile)
         }
         // Apply border dashed ke drop area
         tvDropArea.background = dashedDropBackground(false)
@@ -192,11 +238,11 @@ class PengajarDetailPertemuanActivity : AppCompatActivity() {
 
         // Info box presensi - bg #EFF6FF, icon biru #1D4EDL, radius 8dp
         body.addView(UiKit.infoBox(this, "Status presensi mengikuti Presensi Manual.").apply {
-            background = UiKit.rounded(this@PengajarDetailPertemuanActivity, Color.parseColor("#EFF6FF"), 8, Color.parseColor("#E5E0D5"))
+            background = UiKit.rounded(this@PengajarDetailPertemuanActivity, Color.parseColor("#EFF6FF"), 8, Color.parseColor("#DCE7F4"))
         }, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 20))
 
         val btnSimpan = UiKit.primaryButton(this, "Simpan Perubahan") { simpan() }
-        btnSimpan.background = UiKit.rounded(this, Color.parseColor("#2563EB"), 0)
+        btnSimpan.background = UiKit.rounded(this, Color.parseColor("#2563EB"), 14)
         btnSimpan.setMinimumHeight(px(56))
         btnSimpan.setPadding(px(12), px(0), px(12), px(0))
         btnSimpan.setTextColor(Color.parseColor("#FFFFFF"))
@@ -208,13 +254,11 @@ class PengajarDetailPertemuanActivity : AppCompatActivity() {
     }
 
     private fun refreshFileLabel() {
-        if (!::tvFileNama.isInitialized) return
+        if (!::tvDropArea.isInitialized) return
         val nama = pilihanNamaFile.ifBlank { pertemuan?.lampiranNama.orEmpty() }
         val adaFile = fileUri != null || nama.isNotBlank()
-        tvFileNama.text = if (nama.isBlank()) "Belum ada file lampiran" else "File: $nama"
-        tvDropLabel.text = if (adaFile) "Ganti File" else "Upload File Lampiran"
-        tvDropHint.text = if (adaFile) "Pilih file baru untuk mengganti" else "Pilih file ke sini"
-        btnPilihFile.text = if (adaFile) "Ganti File" else "Pilih File"
+        tvDropLabel.text = if (adaFile) "Ganti File Lampiran" else "Upload File Lampiran"
+        tvDropHint.text = if (adaFile) nama.ifBlank { "Pilih file baru untuk mengganti" } else "Pilih file ke sini"
         tvDropArea.background = dashedDropBackground(adaFile)
     }
 
@@ -230,7 +274,7 @@ class PengajarDetailPertemuanActivity : AppCompatActivity() {
             shape = GradientDrawable.RECTANGLE
             cornerRadius = px(12).toFloat()
             setColor(if (adaFile) Color.parseColor("#EFF6FF") else Color.WHITE)
-            setStroke(px(2), if (adaFile) Color.parseColor("#3B82F6") else Color.parseColor("#E2E8F0"), px(8).toFloat(), px(6).toFloat())
+            setStroke(px(2), if (adaFile) Color.parseColor("#3B82F6") else Color.parseColor("#94A3B8"), px(8).toFloat(), px(6).toFloat())
         }
 
     private fun refreshPresensi() {

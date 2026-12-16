@@ -13,6 +13,8 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import com.example.projectmobile.R
 import com.example.projectmobile.UiKit
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.ListenerRegistration
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -140,7 +142,7 @@ class PengajarKelasDibuatActivity : AppCompatActivity() {
                         this@PengajarKelasDibuatActivity,
                         getString(R.string.inst_pengajar_kelas_jadwal_kelas),
                         if (jadwalMulai > 0) "${fmtTanggal.format(Date(jadwalMulai))} • ${fmtJam.format(Date(jadwalMulai))} - ${fmtJam.format(Date(jadwalSelesai))}" else "-"
-                    )
+                    ).also { tvJadwalKelas = it.getChildAt(1) as TextView }
                 )
                 addView(UiKit.divider(this@PengajarKelasDibuatActivity))
                 addView(
@@ -148,7 +150,7 @@ class PengajarKelasDibuatActivity : AppCompatActivity() {
                         this@PengajarKelasDibuatActivity,
                         getString(R.string.inst_pengajar_kelas_pertemuan),
                         getString(R.string.inst_pengajar_info_pertemuan_terbentuk, jumlah)
-                    )
+                    ).also { tvJumlahPertemuan = it.getChildAt(1) as TextView }
                 )
                 addView(UiKit.divider(this@PengajarKelasDibuatActivity))
                 addView(
@@ -156,7 +158,7 @@ class PengajarKelasDibuatActivity : AppCompatActivity() {
                         this@PengajarKelasDibuatActivity,
                         getString(R.string.inst_pengajar_kelas_kapasitas_label),
                         getString(R.string.inst_pengajar_kelas_kapasitas, "30")
-                    )
+                    ).also { tvKapasitas = it.getChildAt(1) as TextView }
                 )
             },
             UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 12)
@@ -194,6 +196,43 @@ class PengajarKelasDibuatActivity : AppCompatActivity() {
 
         setContentView(root)
         supportActionBar?.hide()
+        pantauKelas(kode)
+    }
+
+    private var listenerKelas: ListenerRegistration? = null
+    private var tvJadwalKelas: TextView? = null
+    private var tvJumlahPertemuan: TextView? = null
+    private var tvKapasitas: TextView? = null
+
+    /** Jalur cloud → aplikasi: rincian kelas mengikuti perubahan dokumen di Firestore. */
+    private fun pantauKelas(kode: String) {
+        if (kode.isBlank()) return
+        listenerKelas = FirebaseFirestore.getInstance()
+            .collection("kelas_institusi")
+            .document(kode)
+            .addSnapshotListener { snap, _ ->
+                if (snap == null || !snap.exists()) return@addSnapshotListener
+                val jumlah = (snap.getLong("jumlahPertemuan") ?: 0L).toInt()
+                if (jumlah > 0) {
+                    tvJumlahPertemuan?.text = getString(R.string.inst_pengajar_info_pertemuan_terbentuk, jumlah)
+                }
+                val kapasitas = (snap.getLong("capacity") ?: 0L).toInt()
+                if (kapasitas > 0) {
+                    tvKapasitas?.text = getString(R.string.inst_pengajar_kelas_kapasitas, kapasitas.toString())
+                }
+                val mulai = snap.getLong("jadwalMulai") ?: 0L
+                val selesai = snap.getLong("jadwalSelesai") ?: 0L
+                if (mulai > 0 && selesai > mulai) {
+                    tvJadwalKelas?.text =
+                        "${fmtTanggal.format(Date(mulai))} • ${fmtJam.format(Date(mulai))} - ${fmtJam.format(Date(selesai))}"
+                }
+            }
+    }
+
+    override fun onDestroy() {
+        listenerKelas?.remove()
+        listenerKelas = null
+        super.onDestroy()
     }
 
     private fun baris(ctx: Context, label: String, value: String): LinearLayout =
