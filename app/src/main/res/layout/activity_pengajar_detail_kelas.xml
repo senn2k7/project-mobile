@@ -46,336 +46,333 @@
             app:tint="@color/inst_navy" />
     </LinearLayout>
 
-    <!-- Scrollable Content -->
-    <ScrollView
+    <!-- Fixed Header & Controls Container -->
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:clipToPadding="false"
-        android:fillViewport="true">
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="16dp"
+        android:paddingTop="4dp"
+        android:paddingBottom="12dp">
 
-        <LinearLayout
+        <!-- Header Card -->
+        <androidx.cardview.widget.CardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:padding="16dp">
+            app:cardBackgroundColor="@color/inst_white"
+            app:cardCornerRadius="16dp"
+            app:cardElevation="0dp"
+            app:strokeColor="@color/inst_border"
+            app:strokeWidth="1dp">
 
-            <!-- Header Card -->
-            <androidx.cardview.widget.CardView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                app:cardBackgroundColor="@color/inst_white"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="0dp"
-                app:strokeColor="@color/inst_border"
-                app:strokeWidth="1dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="16dp">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <FrameLayout
-                            android:layout_width="48dp"
-                            android:layout_height="48dp"
-                            android:background="@drawable/bg_stat_blue">
-
-                            <ImageView
-                                android:layout_width="24dp"
-                                android:layout_height="24dp"
-                                android:layout_gravity="center"
-                                android:contentDescription="@string/app_name"
-                                android:src="@drawable/ic_code"
-                                app:tint="@color/inst_white" />
-                        </FrameLayout>
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="12dp"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:id="@+id/tvNamaKuliah"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:fontFamily="sans-serif"
-                                android:text="Pemrograman Mobile"
-                                android:textColor="@color/inst_navy"
-                                android:textSize="16sp"
-                                android:textStyle="bold"
-                                tools:text="Pemrograman Mobile" />
-
-                            <TextView
-                                android:id="@+id/tvInstitusiKelas"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="2dp"
-                                android:text="Universitas • Kelas A"
-                                android:textColor="@color/inst_muted"
-                                android:textSize="13sp"
-                                tools:text="Universitas • Kelas A" />
-                        </LinearLayout>
-                    </LinearLayout>
-
-                    <TextView
-                        android:id="@+id/tvKodeKelas"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:fontFamily="sans-serif"
-                        android:text="Kode Kelas: PM2025-A"
-                        android:textColor="@color/inst_primary"
-                        android:textSize="13sp"
-                        android:textStyle="bold"
-                        tools:text="Kode Kelas: PM2025-A" />
-
-                    <View
-                        android:layout_width="match_parent"
-                        android:layout_height="1dp"
-                        android:layout_marginVertical="12dp"
-                        android:background="@color/inst_border" />
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <ImageView
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
-                            android:background="@drawable/bg_icon_circle"
-                            android:contentDescription="@string/app_name"
-                            android:padding="8dp"
-                            android:src="@drawable/ic_person"
-                            app:tint="@color/inst_primary" />
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="10dp"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:id="@+id/tvNamaPengajar"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:fontFamily="sans-serif"
-                                android:text="Budi Santoso"
-                                android:textColor="@color/inst_navy"
-                                android:textSize="14sp"
-                                android:textStyle="bold"
-                                tools:text="Budi Santoso" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@string/inst_pengajar_peran"
-                                android:textColor="@color/inst_muted"
-                                android:textSize="12sp" />
-                        </LinearLayout>
-                    </LinearLayout>
-
-                </LinearLayout>
-            </androidx.cardview.widget.CardView>
-
-            <!-- Deskripsi Kelas Card -->
-            <androidx.cardview.widget.CardView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                app:cardBackgroundColor="@color/inst_white"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="0dp"
-                app:strokeColor="@color/inst_border"
-                app:strokeWidth="1dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="16dp">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <TextView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:fontFamily="sans-serif"
-                            android:text="@string/inst_pengajar_deskripsi_kelas"
-                            android:textColor="@color/inst_navy"
-                            android:textSize="15sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:id="@+id/btnEditDeskripsi"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:fontFamily="sans-serif"
-                            android:text="@string/inst_pengajar_edit_deskripsi"
-                            android:textColor="@color/inst_primary"
-                            android:textSize="12sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-
-                    <TextView
-                        android:id="@+id/tvDeskripsi"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:maxLines="3"
-                        android:text="@string/inst_pengajar_belum_ada_deskripsi"
-                        android:textColor="@color/inst_muted"
-                        android:textSize="13sp"
-                        tools:text="Belum ada deskripsi" />
-                </LinearLayout>
-            </androidx.cardview.widget.CardView>
-
-            <!-- Horizontal Scroll Tabs -->
-            <HorizontalScrollView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:scrollbars="none">
-
-                <LinearLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:id="@+id/tabMateri"
-                        android:layout_width="wrap_content"
-                        android:layout_height="36dp"
-                        android:background="@drawable/bg_tab_selected"
-                        android:fontFamily="sans-serif"
-                        android:gravity="center"
-                        android:paddingHorizontal="16dp"
-                        android:text="@string/inst_pengajar_tab_pertemuan"
-                        android:textColor="@color/inst_white"
-                        android:textSize="13sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/tabTugas"
-                        android:layout_width="wrap_content"
-                        android:layout_height="36dp"
-                        android:layout_marginStart="8dp"
-                        android:background="@drawable/bg_tab_unselected"
-                        android:fontFamily="sans-serif"
-                        android:gravity="center"
-                        android:paddingHorizontal="16dp"
-                        android:text="@string/inst_pengajar_tab_tugas"
-                        android:textColor="@color/inst_muted"
-                        android:textSize="13sp" />
-
-                    <TextView
-                        android:id="@+id/tabLihatHasilKuis"
-                        android:layout_width="wrap_content"
-                        android:layout_height="36dp"
-                        android:layout_marginStart="8dp"
-                        android:background="@drawable/bg_tab_unselected"
-                        android:fontFamily="sans-serif"
-                        android:gravity="center"
-                        android:paddingHorizontal="16dp"
-                        android:text="@string/inst_pengajar_tab_hasil_kuis"
-                        android:textColor="@color/inst_muted"
-                        android:textSize="13sp" />
-
-                    <TextView
-                        android:id="@+id/tabBuatKuis"
-                        android:layout_width="wrap_content"
-                        android:layout_height="36dp"
-                        android:layout_marginStart="8dp"
-                        android:background="@drawable/bg_tab_unselected"
-                        android:fontFamily="sans-serif"
-                        android:gravity="center"
-                        android:paddingHorizontal="16dp"
-                        android:text="@string/inst_pengajar_tab_buat_kuis"
-                        android:textColor="@color/inst_muted"
-                        android:textSize="13sp" />
-
-                    <TextView
-                        android:id="@+id/tabDiskusi"
-                        android:layout_width="wrap_content"
-                        android:layout_height="36dp"
-                        android:layout_marginStart="8dp"
-                        android:background="@drawable/bg_tab_unselected"
-                        android:fontFamily="sans-serif"
-                        android:gravity="center"
-                        android:paddingHorizontal="16dp"
-                        android:text="@string/inst_pengajar_tab_diskusi"
-                        android:textColor="@color/inst_muted"
-                        android:textSize="13sp" />
-                </LinearLayout>
-            </HorizontalScrollView>
-
-            <!-- Presensi Manual -->
-            <TextView
-                android:id="@+id/btnPresensiManual"
-                android:layout_width="match_parent"
-                android:layout_height="40dp"
-                android:layout_marginTop="12dp"
-                android:background="@drawable/bg_pengajar_button_outline"
-                android:fontFamily="sans-serif"
-                android:gravity="center"
-                android:text="@string/inst_pengajar_presensi_manual"
-                android:textColor="@color/inst_primary"
-                android:textSize="12sp" />
-
-            <!-- Section Title & List Container -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:orientation="vertical">
+                android:orientation="vertical"
+                android:padding="16dp">
 
-                <!-- Section Title (dynamic per tab) -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <FrameLayout
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:background="@drawable/bg_stat_blue">
+
+                        <ImageView
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
+                            android:layout_gravity="center"
+                            android:contentDescription="@string/app_name"
+                            android:src="@drawable/ic_code"
+                            app:tint="@color/inst_white" />
+                    </FrameLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/tvNamaKuliah"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="sans-serif"
+                            android:text="Pemrograman Mobile"
+                            android:textColor="@color/inst_navy"
+                            android:textSize="16sp"
+                            android:textStyle="bold"
+                            tools:text="Pemrograman Mobile" />
+
+                        <TextView
+                            android:id="@+id/tvInstitusiKelas"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="Universitas • Kelas A"
+                            android:textColor="@color/inst_muted"
+                            android:textSize="13sp"
+                            tools:text="Universitas • Kelas A" />
+                    </LinearLayout>
+                </LinearLayout>
+
                 <TextView
-                android:id="@+id/tvSectionTitle"
+                    android:id="@+id/tvKodeKelas"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:fontFamily="sans-serif"
+                    android:text="Kode Kelas: PM2025-A"
+                    android:textColor="@color/inst_primary"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    tools:text="Kode Kelas: PM2025-A" />
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginVertical="12dp"
+                    android:background="@color/inst_border" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:background="@drawable/bg_icon_circle"
+                        android:contentDescription="@string/app_name"
+                        android:padding="8dp"
+                        android:src="@drawable/ic_person"
+                        app:tint="@color/inst_primary" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/tvNamaPengajar"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="sans-serif"
+                            android:text="Budi Santoso"
+                            android:textColor="@color/inst_navy"
+                            android:textSize="14sp"
+                            android:textStyle="bold"
+                            tools:text="Budi Santoso" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/inst_pengajar_peran"
+                            android:textColor="@color/inst_muted"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+                </LinearLayout>
+
+            </LinearLayout>
+        </androidx.cardview.widget.CardView>
+
+        <!-- Deskripsi Kelas Card -->
+        <androidx.cardview.widget.CardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            app:cardBackgroundColor="@color/inst_white"
+            app:cardCornerRadius="16dp"
+            app:cardElevation="0dp"
+            app:strokeColor="@color/inst_border"
+            app:strokeWidth="1dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:fontFamily="sans-serif"
+                        android:text="@string/inst_pengajar_deskripsi_kelas"
+                        android:textColor="@color/inst_navy"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/btnEditDeskripsi"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif"
+                        android:text="@string/inst_pengajar_edit_deskripsi"
+                        android:textColor="@color/inst_primary"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tvDeskripsi"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:maxLines="3"
+                    android:text="@string/inst_pengajar_belum_ada_deskripsi"
+                    android:textColor="@color/inst_muted"
+                    android:textSize="13sp"
+                    tools:text="Belum ada deskripsi" />
+            </LinearLayout>
+        </androidx.cardview.widget.CardView>
+
+        <!-- Horizontal Scroll Tabs -->
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:scrollbars="none">
+
+            <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="sans-serif"
-                android:textColor="@color/inst_navy"
-                android:textSize="16sp"
-                android:textStyle="bold" />
+                android:orientation="horizontal">
 
-                <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/rvDetailKelas"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:nestedScrollingEnabled="false" />
-
-                <!-- Empty View (dynamic per tab) -->
                 <TextView
-                android:id="@+id/tvEmptyDetail"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="32dp"
-                android:gravity="center"
-                android:textColor="@color/inst_muted"
-                android:textSize="14sp"
-                android:visibility="gone" />
-            </LinearLayout>
+                    android:id="@+id/tabMateri"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:background="@drawable/bg_tab_selected"
+                    android:fontFamily="sans-serif"
+                    android:gravity="center"
+                    android:paddingHorizontal="16dp"
+                    android:text="@string/inst_pengajar_tab_pertemuan"
+                    android:textColor="@color/inst_white"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
 
-        </LinearLayout>
-    </ScrollView>
+                <TextView
+                    android:id="@+id/tabTugas"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/bg_tab_unselected"
+                    android:fontFamily="sans-serif"
+                    android:gravity="center"
+                    android:paddingHorizontal="16dp"
+                    android:text="@string/inst_pengajar_tab_tugas"
+                    android:textColor="@color/inst_muted"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:id="@+id/tabLihatHasilKuis"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/bg_tab_unselected"
+                    android:fontFamily="sans-serif"
+                    android:gravity="center"
+                    android:paddingHorizontal="16dp"
+                    android:text="@string/inst_pengajar_tab_hasil_kuis"
+                    android:textColor="@color/inst_muted"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:id="@+id/tabBuatKuis"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/bg_tab_unselected"
+                    android:fontFamily="sans-serif"
+                    android:gravity="center"
+                    android:paddingHorizontal="16dp"
+                    android:text="@string/inst_pengajar_tab_buat_kuis"
+                    android:textColor="@color/inst_muted"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:id="@+id/tabDiskusi"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/bg_tab_unselected"
+                    android:fontFamily="sans-serif"
+                    android:gravity="center"
+                    android:paddingHorizontal="16dp"
+                    android:text="@string/inst_pengajar_tab_diskusi"
+                    android:textColor="@color/inst_muted"
+                    android:textSize="13sp" />
+            </LinearLayout>
+        </HorizontalScrollView>
+
+        <!-- Presensi Manual -->
+        <TextView
+            android:id="@+id/btnPresensiManual"
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_pengajar_button_outline"
+            android:fontFamily="sans-serif"
+            android:gravity="center"
+            android:text="@string/inst_pengajar_presensi_manual"
+            android:textColor="@color/inst_primary"
+            android:textSize="12sp" />
+
+    </LinearLayout>
+
+    <!-- Scrollable RecyclerView Container with weight=1 so ONLY list scrolls -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:paddingHorizontal="16dp"
+        android:clipToPadding="false">
+
+        <!-- Section Title -->
+        <TextView
+            android:id="@+id/tvSectionTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:fontFamily="sans-serif"
+            android:textColor="@color/inst_navy"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rvDetailKelas"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:paddingBottom="16dp" />
+
+        <!-- Empty View -->
+        <TextView
+            android:id="@+id/tvEmptyDetail"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="32dp"
+            android:gravity="center"
+            android:textColor="@color/inst_muted"
+            android:textSize="14sp"
+            android:visibility="gone" />
+    </LinearLayout>
 
     <!-- Pinned Bottom Action Bar -->
     <LinearLayout

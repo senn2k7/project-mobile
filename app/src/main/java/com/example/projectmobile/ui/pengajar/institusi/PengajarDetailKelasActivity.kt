@@ -2,10 +2,18 @@ package com.example.projectmobile.ui.pengajar.institusi
 
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
+import android.app.Activity
+import android.util.Log
 import android.content.Intent
 import android.graphics.Typeface
 import android.os.Bundle
 import android.view.View
+import android.text.InputType
+import android.widget.EditText
+import androidx.appcompat.app.AlertDialog
+import com.example.projectmobile.FirebaseAuthManager
+import com.example.projectmobile.FirebaseManager
+import com.example.projectmobile.UiKit
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.PopupMenu
@@ -25,7 +33,10 @@ import com.example.projectmobile.PertemuanJadwal
 import com.example.projectmobile.PilihPeranActivity
 import com.example.projectmobile.ProfileStore
 import com.example.projectmobile.R
+import com.example.projectmobile.TeacherClass
+import com.example.projectmobile.TeacherClassStore
 import com.example.projectmobile.generatePertemuan
+import com.example.projectmobile.susunPertemuanTampil
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -154,6 +165,113 @@ class PengajarDetailKelasActivity : AppCompatActivity() {
         btnBottomAction = findViewById(R.id.btnBottomAction)
     }
 
+    // Fungsi menampilkan dialog edit kelas ke cloud Firestore
+    private fun showEditKelasDialog() {
+        val kelas = (viewModel.kelasState.value as? PengajarUiState.Success<*>)?.data as? Kelas
+        if (kelas == null) {
+            Toast.makeText(this, "Data kelas tidak ditemukan", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        // Pastikan user login untuk update cloud
+        val uid = FirebaseAuthManager.currentUser?.uid
+        if (uid.isNullOrBlank()) {
+            Toast.makeText(this, "Silakan login kembali", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        // Dialog dengan field yang bisa diedit
+        val etNama = EditText(this).apply {
+            setText(kelas.namaKelas)
+            inputType = InputType.TYPE_CLASS_TEXT
+            setSingleLine(true)
+        }
+        val etRuang = EditText(this).apply {
+            setText(kelas.ruang)
+            inputType = InputType.TYPE_CLASS_TEXT
+            setSingleLine(true)
+        }
+        val etJenjang = EditText(this).apply {
+            setText(kelas.jenjang)
+            inputType = InputType.TYPE_TEXT_VARIATION_NORMAL
+            setSingleLine(true)
+        }
+        val etJumlah = EditText(this).apply {
+            setText(kelas.jumlahPertemuan.toString())
+            inputType = InputType.TYPE_CLASS_NUMBER
+            setSingleLine(true)
+        }
+
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(48, 24, 48, 8)
+            addView(UiKit.fieldLabel(this@PengajarDetailKelasActivity, "Nama Kelas", required = false))
+            addView(etNama)
+            addView(UiKit.fieldLabel(this@PengajarDetailKelasActivity, "Ruang", required = false))
+            addView(etRuang)
+            addView(UiKit.fieldLabel(this@PengajarDetailKelasActivity, "Jenjang", required = false))
+            addView(etJenjang)
+            addView(UiKit.fieldLabel(this@PengajarDetailKelasActivity, "Jumlah Pertemuan", required = false))
+            addView(etJumlah)
+        }
+
+        AlertDialog.Builder(this)
+            .setTitle("Edit Kelas")
+            .setView(container)
+            .setPositiveButton("Simpan") { _, _ ->
+                val newNama = etNama.text.toString().trim()
+                val newRuang = etRuang.text.toString().trim()
+                val newJenjang = etJenjang.text.toString().trim()
+                val newJumlahStr = etJumlah.text.toString().trim().toIntOrNull()
+
+                if (newNama.isEmpty() || newRuang.isEmpty() || newJenjang.isEmpty() || newJumlahStr !in 1..100) {
+                    Toast.makeText(this, "Data tidak lengkap atau jumlah 1-100", Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
+
+                // Bangun TeacherClass untuk update (semua field val, pakai copy)
+                val jumlahFinal = newJumlahStr!!
+                val jadwalBaru = if (jumlahFinal == kelas.pertemuanJadwal.size) {
+                    kelas.pertemuanJadwal
+                } else if (kelas.jadwalMulai > 0 && kelas.jadwalSelesai > kelas.jadwalMulai) {
+                    generatePertemuan(kelas.jadwalMulai, kelas.jadwalSelesai, jumlahFinal)
+                } else emptyList()
+
+                val updated = TeacherClass(
+                    code = kelas.kodeKelas,
+                    name = newNama,
+                    description = kelas.deskripsi,
+                    topic = kelas.namaMataKuliah,
+                    category = kelas.jenisInstitusi,
+                    level = kelas.semester,
+                    capacity = 30,
+                    createdAt = System.currentTimeMillis(),
+                    ownerUid = uid,
+                    jenjang = newJenjang,
+                    ruang = newRuang,
+                    mode = "INSTITUSI",
+                    jumlahPertemuan = jumlahFinal,
+                    pertemuan = (1..jumlahFinal).map { "P$it" },
+                    jadwalMulai = kelas.jadwalMulai,
+                    jadwalSelesai = kelas.jadwalSelesai,
+                    pertemuanJadwal = jadwalBaru
+                )
+
+                FirebaseManager.updateTeacherClass(
+                    updated,
+                    onSuccess = {
+                        Toast.makeText(this, "Kelas berhasil diupdate", Toast.LENGTH_SHORT).show()
+                        viewModel.loadData()
+                    },
+                    onFailure = { message ->
+                        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+                    }
+                )
+            }
+            .setNegativeButton("Batal", null)
+            .show()
+    }
+
     private fun setupRecyclerView() {
         rvDetailKelas.layoutManager = LinearLayoutManager(this)
         pertemuanAdapter = PengajarPertemuanAdapter(
@@ -204,14 +322,18 @@ class PengajarDetailKelasActivity : AppCompatActivity() {
         }
 
         findViewById<View>(R.id.btnMenu).setOnClickListener { anchor ->
-            val popup = PopupMenu(this, anchor)
-            popup.menu.add("Edit Deskripsi")
-            popup.setOnMenuItemClickListener { item ->
-                if (item.title == "Edit Deskripsi") showEditDeskripsiDialog()
-                true
+                val popup = PopupMenu(this, anchor)
+                popup.menu.add("Edit Deskripsi")
+                popup.menu.add("Edit Kelas")
+                popup.setOnMenuItemClickListener { item ->
+                    when (item.title.toString()) {
+                        "Edit Deskripsi" -> { showEditDeskripsiDialog(); true }
+                        "Edit Kelas" -> { showEditKelasDialog(); true }
+                        else -> true
+                    }
+                }
+                popup.show()
             }
-            popup.show()
-        }
 
         findViewById<TextView>(R.id.btnPresensiManual).setOnClickListener {
             startActivity(Intent(this, PengajarPresensiManualInstitusiActivity::class.java).apply {
@@ -282,18 +404,23 @@ class PengajarDetailKelasActivity : AppCompatActivity() {
     }
 
     /**
-     * Jumlah/list pertemuan mengikuti input pengajar (jumlahPertemuan dari cloud),
-     * jadwal dari pertemuanJadwal; kalau array kosong, generate dari jadwal kelas.
+     * Jumlah/list pertemuan selalu mengikuti input pengajar (jumlahPertemuan dari cloud),
+     * bukan jumlah entry yang tersimpan di pertemuanJadwal. Jika entry cloud sudah sesuai
+     * jumlahPertemuan pakai jadwalnya; jika tidak (lebih sedikit/lebih banyak/stale) regenerate
+     * dari jadwal kelas atau pad agar semua jumlahPertemuan tampil.
      */
     private fun daftarPertemuan(kelas: Kelas): List<PertemuanJadwal> {
-        if (kelas.pertemuanJadwal.isNotEmpty()) return kelas.pertemuanJadwal
-
-        val jumlah = kelas.jumlahPertemuan
-        if (jumlah <= 0) return emptyList()
-        if (kelas.jadwalMulai <= 0 || kelas.jadwalSelesai <= kelas.jadwalMulai) {
-            return (1..jumlah).map { ke -> PertemuanJadwal(ke = ke, mulai = 0L, selesai = 0L) }
-        }
-        return generatePertemuan(kelas.jadwalMulai, kelas.jadwalSelesai, jumlah)
+        Log.d("DEBUG_PERTEMUAN", "Kelas: ${kelas.kodeKelas}, JumlahInput: ${kelas.jumlahPertemuan}, CloudJadwal: ${kelas.pertemuanJadwal.size}")
+        val hasil = susunPertemuanTampil(
+            jumlah = kelas.jumlahPertemuan,
+            cloud = kelas.pertemuanJadwal,
+            lokal = TeacherClassStore.byCode(this, kelas.kodeKelas.ifBlank { kelas.id })
+                ?.pertemuanJadwal.orEmpty(),
+            jadwalMulai = kelas.jadwalMulai,
+            jadwalSelesai = kelas.jadwalSelesai
+        )
+        Log.d("DEBUG_PERTEMUAN", "Hasil Susun: ${hasil.size}")
+        return hasil
     }
 
     private fun showTambahPertemuanDialog() {

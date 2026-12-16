@@ -25,6 +25,7 @@ import com.example.projectmobile.ModePembelajaranActivity
 import com.example.projectmobile.PilihPeranActivity
 import com.example.projectmobile.ProfileStore
 import com.example.projectmobile.R
+import com.example.projectmobile.TeacherClass
 import com.example.projectmobile.TeacherClassStore
 import com.example.projectmobile.UiKit
 import com.example.projectmobile.generatePertemuan
@@ -384,14 +385,53 @@ form.addView(UiKit.fieldLabel(this, getString(R.string.inst_pengajar_kelas_nama)
         isSubmitting = true
         btnSimpan.isEnabled = false
 
-        FirebaseManager.saveTeacherClass(
-            pending,
-            teacherName = ProfileStore.get(
+        val cachedName = ProfileStore.get(
+            this,
+            PilihPeranActivity.ROLE_PENGAJAR,
+            ModePembelajaranActivity.MODE_INSTITUSI,
+            ProfileStore.NAMA
+        )
+
+        // Profil cache bisa kosong (mis. pengguna belum pernah membuka Profil di mode institusi).
+        // Muat ulang dari Firestore; fallback ke displayName dari akun login.
+        if (cachedName.isNotBlank()) {
+            saveKelas(pending, cachedName)
+            return
+        }
+
+        ProfileStore.refresh(this, PilihPeranActivity.ROLE_PENGAJAR, ModePembelajaranActivity.MODE_INSTITUSI) { ok ->
+            if (isFinishing || isDestroyed) return@refresh
+
+            val refreshed = ProfileStore.get(
                 this,
                 PilihPeranActivity.ROLE_PENGAJAR,
                 ModePembelajaranActivity.MODE_INSTITUSI,
                 ProfileStore.NAMA
-            ),
+            )
+            val teacherName = refreshed.ifBlank {
+                FirebaseAuthManager.currentUser?.displayName.orEmpty()
+            }
+
+            if (teacherName.isBlank()) {
+                isSubmitting = false
+                btnSimpan.isEnabled = true
+                UiKit.toast(this, getString(R.string.inst_pengajar_kelas_nama_wajib))
+                return@refresh
+            }
+            if (!ok) {
+                UiKit.toast(this, "Gagal memuat profil, nama dari akun login dipakai.")
+            }
+            saveKelas(pending, teacherName)
+        }
+    }
+
+    private fun saveKelas(pending: TeacherClass, teacherName: String) {
+        isSubmitting = true
+        btnSimpan.isEnabled = false
+
+        FirebaseManager.saveTeacherClass(
+            pending,
+            teacherName = teacherName,
             onSuccess = {
                 if (isFinishing || isDestroyed) return@saveTeacherClass
 

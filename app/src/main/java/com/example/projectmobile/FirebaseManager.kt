@@ -773,21 +773,35 @@ val isInstitusi = teacherClass.mode == "INSTITUSI"
                             ?: document.getLong("createdAt")
                             ?: 0L
 
+                        val jumlahPertemuan = document.getLong("jumlahPertemuan")?.toInt() ?: 0
+                        val pertemuan = (document.get("pertemuan") as? List<*>)?.map { it.toString() } ?: emptyList()
+                        val pertemuanJadwal = (document.get("pertemuanJadwal") as? List<*>)?.mapNotNull { item ->
+                                                            (item as? Map<*, *>)?.let { map ->
+                                                                val ke = (map["ke"] as? Number)?.toInt() ?: 0
+                                                                val mulai = (map["mulai"] as? Number)?.toLong() ?: 0L
+                                                                val selesai = (map["selesai"] as? Number)?.toLong() ?: 0L
+                                                                PertemuanJadwal(ke, mulai, selesai)
+                                                            }
+                                                            } ?: emptyList()
+
                         TeacherClass(
-                            code = code,
-                            name = name,
-                            description = document.getString("description").orEmpty(),
-                            topic = document.getString("topic").orEmpty(),
-                            category = document.getString("category").orEmpty(),
-                            level = document.getString("level").orEmpty(),
-                            capacity = document.getLong("capacity")?.toInt()
-                                ?: TeacherClassStore.CAPACITY_DEFAULT,
-                            createdAt = createdAt,
-                            ownerUid = uid,
-                            participantCount = document.getLong("participantCount")?.toInt() ?: 0,
-                            jenjang = document.getString("jenjang").orEmpty(),
-                            ruang = document.getString("ruang").orEmpty(),
-                            mode = document.getString("mode").orEmpty().ifBlank { "MANDIRI" }
+                                                            code = code,
+                                                            name = name,
+                                                            description = document.getString("description").orEmpty(),
+                                                            topic = document.getString("topic").orEmpty(),
+                                                            category = document.getString("category").orEmpty(),
+                                                            level = document.getString("level").orEmpty(),
+                                                            capacity = document.getLong("capacity")?.toInt()
+                                                                ?: TeacherClassStore.CAPACITY_DEFAULT,
+                                                            createdAt = createdAt,
+                                                            ownerUid = uid,
+                                                            participantCount = document.getLong("participantCount")?.toInt() ?: 0,
+                                                            jumlahPertemuan = jumlahPertemuan,
+                                                            pertemuan = pertemuan,
+                                                            pertemuanJadwal = pertemuanJadwal,
+                                                            jenjang = document.getString("jenjang").orEmpty(),
+                                                            ruang = document.getString("ruang").orEmpty(),
+                                                            mode = document.getString("mode").orEmpty().ifBlank { "MANDIRI" }
                         )
                     }
                 }.sortedByDescending { it.createdAt }
@@ -932,19 +946,33 @@ val isInstitusi = teacherClass.mode == "INSTITUSI"
                             ?: document.getLong("createdAt")
                             ?: 0L
 
+                        val jumlahPertemuan = document.getLong("jumlahPertemuan")?.toInt() ?: 0
+                        val pertemuan = (document.get("pertemuan") as? List<*>)?.map { it.toString() } ?: emptyList()
+                        val pertemuanJadwal = (document.get("pertemuanJadwal") as? List<*>)?.mapNotNull { item ->
+                                                            (item as? Map<*, *>)?.let { map ->
+                                                                val ke = (map["ke"] as? Number)?.toInt() ?: 0
+                                                                val mulai = (map["mulai"] as? Number)?.toLong() ?: 0L
+                                                                val selesai = (map["selesai"] as? Number)?.toLong() ?: 0L
+                                                                PertemuanJadwal(ke, mulai, selesai)
+                                                            }
+                                                            } ?: emptyList()
+
                         TeacherClass(
-                            code = code,
-                            name = name,
-                            description = document.getString("description").orEmpty(),
-                            topic = document.getString("topic").orEmpty(),
-                            category = document.getString("category").orEmpty(),
-                            level = document.getString("level").orEmpty(),
-                            capacity = document.getLong("capacity")?.toInt()
-                                ?: TeacherClassStore.CAPACITY_DEFAULT,
-                            createdAt = createdAt,
-                            ownerUid = uid,
-                            participantCount = document.getLong("participantCount")?.toInt() ?: 0
-                        )
+                                                            code = code,
+                                                            name = name,
+                                                            description = document.getString("description").orEmpty(),
+                                                            topic = document.getString("topic").orEmpty(),
+                                                            category = document.getString("category").orEmpty(),
+                                                            level = document.getString("level").orEmpty(),
+                                                            capacity = document.getLong("capacity")?.toInt()
+                                                                ?: TeacherClassStore.CAPACITY_DEFAULT,
+                                                            createdAt = createdAt,
+                                                            ownerUid = uid,
+                                                            participantCount = document.getLong("participantCount")?.toInt() ?: 0,
+                                                            jumlahPertemuan = jumlahPertemuan,
+                                                            pertemuan = pertemuan,
+                                                            pertemuanJadwal = pertemuanJadwal
+                                                            )
                     }
                 }.sortedByDescending { it.createdAt }
 

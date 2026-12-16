@@ -61,6 +61,32 @@ fun generatePertemuan(mulai: Long, selesai: Long, jumlah: Int): List<PertemuanJa
     }
 }
 
+/**
+ * Susun daftar pertemuan yang ditampilkan di Detail Kelas (2 jalur database):
+ * 1) cloud Firestore, 2) cache lokal SharedPreferences, 3) regenerate dari jadwal kelas.
+ */
+fun susunPertemuanTampil(
+    jumlah: Int,
+    cloud: List<PertemuanJadwal>,
+    lokal: List<PertemuanJadwal>,
+    jadwalMulai: Long,
+    jadwalSelesai: Long
+): List<PertemuanJadwal> {
+    if (jumlah <= 0) return emptyList()
+    fun rapikan(list: List<PertemuanJadwal>) = list
+        .filter { it.ke in 1..jumlah && it.selesai > it.mulai }
+        .distinctBy { it.ke }
+        .sortedBy { it.ke }
+    val dariCloud = rapikan(cloud)
+    if (dariCloud.size == jumlah) return dariCloud
+    val dariLokal = rapikan(lokal)
+    if (dariLokal.size == jumlah) return dariLokal
+    if (jadwalMulai > 0 && jadwalSelesai > jadwalMulai) {
+        return generatePertemuan(jadwalMulai, jadwalSelesai, jumlah)
+    }
+    return (1..jumlah).map { PertemuanJadwal(ke = it, mulai = 0L, selesai = 0L) }
+}
+
 data class TeacherClass(
  val code: String,
  val name: String,
