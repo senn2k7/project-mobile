@@ -114,16 +114,17 @@ class PengajarDetailPertemuanActivity : AppCompatActivity() {
 
         body.addView(UiKit.fieldLabel(this, "Topik Pertemuan"))
         etTopik = UiKit.input(this, "Masukkan topik pertemuan", p?.topik.orEmpty(), InputType.TYPE_CLASS_TEXT)
-        body.addView(etTopik, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 6))
+        body.addView(etTopik, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 10))
+        etTopik.setTextSize(1, 16f)
 
         body.addView(UiKit.fieldLabel(this, "File Lampiran", required = false), UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 16))
         tvFileNama = UiKit.tv(this, "", 13f, UiKit.MUTED)
         body.addView(tvFileNama, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 6))
         refreshFileLabel()
 
-        tvUploadFile = UiKit.tv(this, "Tap untuk upload file", 12f, UiKit.MUTED)
+        tvUploadFile = UiKit.tv(this, "Tap untuk upload file", 14f, UiKit.MUTED)
         tvUploadFile.setOnClickListener { pilihFile.launch(arrayOf("*/*")) }
-        body.addView(tvUploadFile, UiKit.params(this, UiKit.MATCH, 48, top = 10))
+        body.addView(tvUploadFile, UiKit.params(this, UiKit.MATCH, 64, top = 10))
 
         tvPresensi = UiKit.tv(this, "", 13f, UiKit.NAVY, true)
         refreshPresensi()
@@ -131,7 +132,8 @@ class PengajarDetailPertemuanActivity : AppCompatActivity() {
         body.addView(tvPresensi, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 8))
 
         val btnSimpan = UiKit.primaryButton(this, "Simpan") { simpan() }
-        body.addView(btnSimpan, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 20))
+        body.addView(btnSimpan, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 24))
+        btnSimpan.setTextSize(1, 15f)
 
         setContentView(root)
         root.addView(scroll, UiKit.scrollParams())
