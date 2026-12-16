@@ -14,12 +14,15 @@ import java.util.Date
 import java.util.Locale
 
 class PengajarPertemuanAdapter(
-    private val onItemClick: (PertemuanJadwal) -> Unit = {}
+    private val onItemClick: (PertemuanJadwal) -> Unit
 ) : ListAdapter<PertemuanJadwal, PengajarPertemuanAdapter.PertemuanViewHolder>(DiffCallback()) {
 
-    class DiffCallback : DiffUtil.ItemCallback<PertemuanJadwal>() {
-        override fun areItemsTheSame(oldItem: PertemuanJadwal, newItem: PertemuanJadwal): Boolean = oldItem.ke == newItem.ke
-        override fun areContentsTheSame(oldItem: PertemuanJadwal, newItem: PertemuanJadwal): Boolean = oldItem == newItem
+    private class DiffCallback : DiffUtil.ItemCallback<PertemuanJadwal>() {
+        override fun areItemsTheSame(oldItem: PertemuanJadwal, newItem: PertemuanJadwal): Boolean =
+            oldItem.ke == newItem.ke
+
+        override fun areContentsTheSame(oldItem: PertemuanJadwal, newItem: PertemuanJadwal): Boolean =
+            oldItem == newItem
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): PertemuanViewHolder {
@@ -28,19 +31,27 @@ class PengajarPertemuanAdapter(
     }
 
     override fun onBindViewHolder(holder: PertemuanViewHolder, position: Int) {
-        holder.bind(getItem(position), onItemClick)
+        holder.bind(getItem(position))
     }
 
-    class PertemuanViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
+    inner class PertemuanViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         private val tvTitle: TextView = itemView.findViewById(R.id.tvPertemuanTitle)
         private val tvJadwal: TextView = itemView.findViewById(R.id.tvPertemuanJadwal)
+        private val tvPresensi: TextView = itemView.findViewById(R.id.tvPertemuanPresensi)
+        private val tvTopik: TextView = itemView.findViewById(R.id.tvPertemuanTopik)
 
-        fun bind(pertemuan: PertemuanJadwal, onItemClick: (PertemuanJadwal) -> Unit) {
+        fun bind(pertemuan: PertemuanJadwal) {
             tvTitle.text = "Pertemuan ${pertemuan.ke}"
             tvJadwal.text = if (pertemuan.mulai > 0) {
                 "${formatTanggal(pertemuan.mulai)} • ${formatJam(pertemuan.mulai)}-${formatJam(pertemuan.selesai)}"
             } else {
                 "Jadwal belum diisi"
+            }
+            tvPresensi.text = if (pertemuan.sudahPresensi) "Sudah presensi" else "Belum presensi"
+            tvTopik.text = when {
+                pertemuan.topik.isNotBlank() -> "Topik: ${pertemuan.topik}"
+                pertemuan.lampiranNama.isNotBlank() -> pertemuan.lampiranNama
+                else -> ""
             }
             itemView.setOnClickListener { onItemClick(pertemuan) }
         }

@@ -154,16 +154,6 @@ class FakePengajarKelasRepository : PengajarKelasRepository {
         return allKelasFlow.map { list -> list.find { it.id == id } }
     }
 
-    override suspend fun updateDeskripsi(kelasId: String, deskripsi: String): Result<Unit> {
-        val current = allKelasFlow.value
-        val idx = current.indexOfFirst { it.id == kelasId }
-        if (idx == -1) return Result.failure(Exception("Kelas tidak ditemukan"))
-        val updated = current.toMutableList()
-        updated[idx] = updated[idx].copy(deskripsi = deskripsi)
-        allKelasFlow.value = updated
-        return Result.success(Unit)
-    }
-
     override suspend fun tambahPertemuan(kelasId: String, mulaiMillis: Long, selesaiMillis: Long): Result<Int> {
         val current = allKelasFlow.value
         val idx = current.indexOfFirst { it.id == kelasId }
@@ -178,6 +168,25 @@ class FakePengajarKelasRepository : PengajarKelasRepository {
         )
         allKelasFlow.value = updated
         return Result.success(nextKe)
+    }
+
+    override suspend fun updatePertemuan(kelasId: String, ke: Int, topik: String?, lampiranNama: String?, lampiranUrl: String?, sudahPresensi: Boolean?): Result<Unit> {
+        val current = allKelasFlow.value
+        val idx = current.indexOfFirst { it.id == kelasId }
+        if (idx == -1) return Result.failure(Exception("Kelas tidak ditemukan"))
+        val kelas = current[idx]
+        val updatedPertemuan = kelas.pertemuanJadwal.map {
+            if (it.ke != ke) it else it.copy(
+                topik = topik ?: it.topik,
+                lampiranNama = lampiranNama ?: it.lampiranNama,
+                lampiranUrl = lampiranUrl ?: it.lampiranUrl,
+                sudahPresensi = sudahPresensi ?: it.sudahPresensi
+            )
+        }
+        val updated = current.toMutableList()
+        updated[idx] = kelas.copy(pertemuanJadwal = updatedPertemuan)
+        allKelasFlow.value = updated
+        return Result.success(Unit)
     }
 }
 

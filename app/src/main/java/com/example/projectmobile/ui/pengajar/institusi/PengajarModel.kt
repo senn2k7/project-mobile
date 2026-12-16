@@ -41,7 +41,10 @@ data class PengajarKelas(
     val guruId: String = "",
     val arsip: Boolean = false,
     /** Jenjang pendidikan (D1, D2, D3, D4, S1, S2, S3). */ val jenjang: String = "",
-    /** Nama ruang kelas. */ val ruang: String = "",
+    /** Nama ruang kelas. */
+    val ruang: String = "",
+    /** Prodi atau fakultas (kelas institusi). */
+    val prodi: String = "",
     /** Epoch millis jadwal mulai. */ val jadwalMulai: Long = 0L,
     /** Epoch millis jadwal selesai. */ val jadwalSelesai: Long = 0L
 )
@@ -67,6 +70,8 @@ data class Kelas(
     val jenjang: String = "",
     /** Nama ruang kelas. */
     val ruang: String = "",
+    /** Prodi atau fakultas (kelas institusi). */
+    val prodi: String = "",
     /** Jumlah pertemuan kelas institusi (0 untuk mandiri). */
     val jumlahPertemuan: Int = 0,
     /** Daftar nomor pertemuan otomatis, contoh ["P1".."P15"]. */

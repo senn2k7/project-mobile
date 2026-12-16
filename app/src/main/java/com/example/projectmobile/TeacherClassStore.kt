@@ -42,9 +42,13 @@ data class TeacherTask(
 )
 
 data class PertemuanJadwal(
-    val ke: Int,
-    val mulai: Long,
-    val selesai: Long
+ val ke: Int,
+ val mulai: Long,
+ val selesai: Long,
+ val topik: String = "",
+ val lampiranNama: String = "",
+ val lampiranUrl: String = "",
+ val sudahPresensi: Boolean = false
 )
 
 fun generatePertemuan(mulai: Long, selesai: Long, jumlah: Int): List<PertemuanJadwal> {
@@ -102,6 +106,8 @@ data class TeacherClass(
  val jenjang: String = "",
  /** Nama ruang kelas. Kosong untuk kelas mandiri. */
  val ruang: String = "",
+ /** Prodi atau fakultas (kelas institusi; kosong untuk mandiri). */
+ val prodi: String = "",
  /** "MANDIRI" atau "INSTITUSI". Default "MANDIRI" agar pemanggil lama tidak pecah. */
  val mode: String = "MANDIRI",
  /** Jumlah pertemuan otomatis (0 untuk mandiri). */
@@ -161,6 +167,7 @@ object TeacherClassStore {
                         participantCount = o.optInt("participantCount", 0),
                         jenjang = o.optString("jenjang"),
                         ruang = o.optString("ruang"),
+                        prodi = o.optString("prodi"),
                         mode = o.optString("mode", "MANDIRI"),
                         jumlahPertemuan = o.optInt("jumlahPertemuan", 0),
                         pertemuan = o.optJSONArray("pertemuan")?.let { arr ->
@@ -172,7 +179,11 @@ object TeacherClassStore {
                                 PertemuanJadwal(
                                     ke = item.optInt("ke", 1),
                                     mulai = item.optLong("mulai", 0L),
-                                    selesai = item.optLong("selesai", 0L)
+                                    selesai = item.optLong("selesai", 0L),
+                                    topik = item.optString("topik", ""),
+                                    lampiranNama = item.optString("lampiranNama", ""),
+                                    lampiranUrl = item.optString("lampiranUrl", ""),
+                                    sudahPresensi = item.optBoolean("sudahPresensi", false)
                                 )
                             }
                         } ?: emptyList(),
@@ -204,6 +215,7 @@ object TeacherClassStore {
                     put("participantCount", c.participantCount)
                     put("jenjang", c.jenjang)
                     put("ruang", c.ruang)
+                    put("prodi", c.prodi)
                     put("mode", c.mode)
                     put("jumlahPertemuan", c.jumlahPertemuan)
                     put("pertemuan", JSONArray(c.pertemuan))
@@ -216,6 +228,10 @@ object TeacherClassStore {
                                 put("ke", p.ke)
                                 put("mulai", p.mulai)
                                 put("selesai", p.selesai)
+                                put("topik", p.topik)
+                                put("lampiranNama", p.lampiranNama)
+                                put("lampiranUrl", p.lampiranUrl)
+                                put("sudahPresensi", p.sudahPresensi)
                             }
                         )
                     }
@@ -316,6 +332,7 @@ object TeacherClassStore {
         description: String,
         jenjang: String,
         ruang: String,
+        prodi: String,
         jumlahPertemuan: Int,
         jadwalMulai: Long,
         jadwalSelesai: Long,
@@ -325,6 +342,7 @@ object TeacherClassStore {
         require(jenjang.isNotBlank()) { "Jenjang wajib dipilih." }
         require(ruang.isNotBlank()) { "Ruang kelas wajib diisi." }
         require(name.isNotBlank()) { "Nama kelas wajib diisi." }
+        require(prodi.isNotBlank()) { "Prodi atau fakultas wajib diisi." }
         require(jumlahPertemuan in 1..100) { "Jumlah pertemuan harus 1 sampai 100." }
         require(jadwalMulai > System.currentTimeMillis()) { "Waktu jadwal mulai harus di masa depan." }
         require(jadwalSelesai > jadwalMulai) { "Waktu selesai harus setelah waktu mulai." }
@@ -345,6 +363,7 @@ val pertemuanJadwal = generatePertemuan(jadwalMulai, jadwalSelesai, jumlahPertem
             participantCount = 0,
             jenjang = jenjang,
             ruang = ruang.trim(),
+            prodi = prodi.trim(),
             mode = "INSTITUSI",
             jumlahPertemuan = jumlahPertemuan,
             pertemuan = pertemuan,

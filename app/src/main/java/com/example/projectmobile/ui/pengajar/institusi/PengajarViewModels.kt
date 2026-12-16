@@ -69,15 +69,22 @@ class DetailKelasViewModel(
         _selectedTab.value = tab
     }
 
-    fun updateDeskripsi(deskripsi: String) {
-        viewModelScope.launch {
-            kelasRepo.updateDeskripsi(kelasId, deskripsi)
-        }
-    }
-
     fun tambahPertemuan(mulaiMillis: Long, selesaiMillis: Long, onResult: (Result<Int>) -> Unit = {}) {
         viewModelScope.launch {
             onResult(kelasRepo.tambahPertemuan(kelasId, mulaiMillis, selesaiMillis))
+        }
+    }
+
+    fun updatePertemuan(
+        ke: Int,
+        topik: String? = null,
+        lampiranNama: String? = null,
+        lampiranUrl: String? = null,
+        sudahPresensi: Boolean? = null,
+        onResult: (Result<Unit>) -> Unit = {}
+    ) {
+        viewModelScope.launch {
+            onResult(kelasRepo.updatePertemuan(kelasId, ke, topik, lampiranNama, lampiranUrl, sudahPresensi))
         }
     }
 }

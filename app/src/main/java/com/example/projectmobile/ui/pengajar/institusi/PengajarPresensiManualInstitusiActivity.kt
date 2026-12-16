@@ -291,6 +291,14 @@ class PengajarPresensiManualInstitusiActivity : AppCompatActivity() {
                             if (current == status) "" else status
                         )
                         refreshStatus()
+                        val penuh = PertemuanPresensi.penuh(
+                            this@PengajarPresensiManualInstitusiActivity, kelasId, pertemuanDipilih
+                        )
+                        lifecycleScope.launch {
+                            PengajarRepositoryProvider.provideKelasRepo().updatePertemuan(
+                                kelasId, pertemuanDipilih, sudahPresensi = penuh
+                            )
+                        }
                     }
                 }
                 buttons[status] = button

@@ -153,9 +153,8 @@
     <string name="inst_pengajar_belum_ada_kelas">Belum ada kelas</string>
     <string name="inst_pengajar_detail_kelas">Detail Kelas</string>
     <string name="inst_pengajar_peran">Pengajar</string>
-    <string name="inst_pengajar_deskripsi_kelas">Deskripsi Kelas</string>
-    <string name="inst_pengajar_edit_deskripsi">Edit Deskripsi</string>
-    <string name="inst_pengajar_belum_ada_deskripsi">Belum ada deskripsi</string>
+    <string name="inst_pengajar_deskripsi_kelas">Detail Kelas</string>
+    <string name="inst_pengajar_belum_ada_deskripsi">Belum ada detail kelas</string>
     <string name="inst_pengajar_tab_materi">Materi</string>
     <string name="inst_pengajar_tab_tugas">Tugas</string>
     <string name="inst_pengajar_tab_hasil_kuis">Lihat Hasil Kuis</string>
@@ -197,9 +196,12 @@
     <string name="inst_pengajar_buat_kelas">Buat Kelas</string>
     <string name="inst_pengajar_simpan_kelas">Simpan Kelas</string>
     <string name="inst_pengajar_kelas_informasi">Isi data kelas institusi. Kapasitas kelas terkunci 30 pelajar.</string>
-    <string name="inst_pengajar_kelas_nama">Nama Kelas</string>
-    <string name="inst_pengajar_kelas_nama_hint">Contoh: Matematika 10A</string>
-    <string name="inst_pengajar_kelas_nama_wajib">Nama kelas wajib diisi</string>
+    <string name="inst_pengajar_kelas_nama">Semester</string>
+    <string name="inst_pengajar_kelas_nama_hint">Contoh: 5C (5 = semester, C = kelas)</string>
+    <string name="inst_pengajar_kelas_nama_wajib">Semester wajib diisi</string>
+    <string name="inst_pengajar_kelas_prodi">Prodi atau Fakultas</string>
+    <string name="inst_pengajar_kelas_prodi_hint">Contoh: Teknik Informatika</string>
+    <string name="inst_pengajar_kelas_prodi_wajib">Prodi atau fakultas wajib diisi</string>
     <string name="inst_pengajar_kelas_jenjang">Jenjang</string>
     <string name="inst_pengajar_kelas_jenjang_hint">Pilih jenjang</string>
     <string name="inst_pengajar_kelas_jenjang_wajib">Jenjang wajib dipilih</string>

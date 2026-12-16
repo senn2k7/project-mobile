@@ -27,6 +27,7 @@ import com.example.projectmobile.ProfileStore
 import com.example.projectmobile.R
 import com.example.projectmobile.TeacherClass
 import com.example.projectmobile.TeacherClassStore
+import com.example.projectmobile.TeacherClassStore.createInstitusiPending
 import com.example.projectmobile.UiKit
 import com.example.projectmobile.generatePertemuan
 import java.text.SimpleDateFormat
@@ -43,6 +44,7 @@ class PengajarBuatKelasActivity : AppCompatActivity() {
     private var isSubmitting = false
     private lateinit var etNamaKelas: EditText
     private lateinit var etRuang: EditText
+    private lateinit var etProdi: EditText
     private lateinit var etPertemuan: EditText
     private lateinit var ddJenjang: UiKit.DropdownHandle
     private lateinit var tvJadwalKelas: TextView
@@ -108,6 +110,10 @@ form.addView(UiKit.fieldLabel(this, getString(R.string.inst_pengajar_kelas_nama)
         ddJenjang = UiKit.dropdown(this, getString(R.string.inst_pengajar_kelas_jenjang_hint), "", jenjangOptions)
         form.addView(ddJenjang.view)
 
+        form.addView(UiKit.fieldLabel(this, getString(R.string.inst_pengajar_kelas_prodi), required = true))
+        etProdi = UiKit.input(this, getString(R.string.inst_pengajar_kelas_prodi_hint), "")
+        form.addView(etProdi)
+
         form.addView(UiKit.fieldLabel(this, getString(R.string.inst_pengajar_kelas_ruang), required = true))
         etRuang = UiKit.input(this, getString(R.string.inst_pengajar_kelas_ruang_hint), "")
         form.addView(etRuang)
@@ -148,6 +154,7 @@ form.addView(UiKit.fieldLabel(this, getString(R.string.inst_pengajar_kelas_nama)
 
         clearErrorOnType(etNamaKelas)
         clearErrorOnType(etRuang)
+        clearErrorOnType(etProdi)
         clearErrorOnType(etPertemuan)
 
         etPertemuan.addTextChangedListener(object : TextWatcher {
@@ -331,6 +338,7 @@ form.addView(UiKit.fieldLabel(this, getString(R.string.inst_pengajar_kelas_nama)
 
         val name = etNamaKelas.text.toString().trim()
         val ruang = etRuang.text.toString().trim()
+        val prodi = etProdi.text.toString().trim()
         val jenjang = ddJenjang.selected
         val pertemuan = etPertemuan.text.toString().trim().toIntOrNull()
 
@@ -342,6 +350,11 @@ form.addView(UiKit.fieldLabel(this, getString(R.string.inst_pengajar_kelas_nama)
             }
             jenjang.isEmpty() -> {
                 UiKit.toast(this, getString(R.string.inst_pengajar_kelas_jenjang_wajib))
+                return
+            }
+            prodi.isEmpty() -> {
+                etProdi.error = getString(R.string.inst_pengajar_kelas_prodi_wajib)
+                etProdi.requestFocus()
                 return
             }
             ruang.isEmpty() -> {
@@ -376,6 +389,7 @@ form.addView(UiKit.fieldLabel(this, getString(R.string.inst_pengajar_kelas_nama)
             "",
             jenjang,
             ruang,
+            prodi,
             pertemuan!!,
             jadwalMulai,
             jadwalSelesai,
@@ -443,6 +457,7 @@ form.addView(UiKit.fieldLabel(this, getString(R.string.inst_pengajar_kelas_nama)
                         putExtra(PengajarKelasDibuatActivity.EXTRA_NAMA, pending.name)
                         putExtra(PengajarKelasDibuatActivity.EXTRA_JENJANG, pending.jenjang)
                         putExtra(PengajarKelasDibuatActivity.EXTRA_RUANG, pending.ruang)
+                        putExtra(PengajarKelasDibuatActivity.EXTRA_PRODI, pending.prodi)
                         putExtra(PengajarKelasDibuatActivity.EXTRA_JUMLAH, pending.jumlahPertemuan)
                         putExtra(PengajarKelasDibuatActivity.EXTRA_JADWAL_MULAI, pending.jadwalMulai)
                         putExtra(PengajarKelasDibuatActivity.EXTRA_JADWAL_SELESAI, pending.jadwalSelesai)

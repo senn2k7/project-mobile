@@ -36,6 +36,7 @@ class PengajarKelasDibuatActivity : AppCompatActivity() {
         val nama = intent.getStringExtra(EXTRA_NAMA).orEmpty()
         val jenjang = intent.getStringExtra(EXTRA_JENJANG).orEmpty()
         val ruang = intent.getStringExtra(EXTRA_RUANG).orEmpty()
+        val prodi = intent.getStringExtra(EXTRA_PRODI).orEmpty()
         val jumlah = intent.getIntExtra(EXTRA_JUMLAH, 0)
         val jadwalMulai = intent.getLongExtra(EXTRA_JADWAL_MULAI, 0L)
         val jadwalSelesai = intent.getLongExtra(EXTRA_JADWAL_SELESAI, 0L)
@@ -131,6 +132,10 @@ class PengajarKelasDibuatActivity : AppCompatActivity() {
                 )
                 addView(UiKit.divider(this@PengajarKelasDibuatActivity))
                 addView(
+                    baris(this@PengajarKelasDibuatActivity, getString(R.string.inst_pengajar_kelas_prodi), prodi)
+                )
+                addView(UiKit.divider(this@PengajarKelasDibuatActivity))
+                addView(
                     baris(
                         this@PengajarKelasDibuatActivity,
                         getString(R.string.inst_pengajar_kelas_jadwal_kelas),
@@ -222,6 +227,7 @@ class PengajarKelasDibuatActivity : AppCompatActivity() {
         const val EXTRA_NAMA = "extra_nama"
         const val EXTRA_JENJANG = "extra_jenjang"
         const val EXTRA_RUANG = "extra_ruang"
+        const val EXTRA_PRODI = "extra_prodi"
         const val EXTRA_JUMLAH = "extra_jumlah"
         const val EXTRA_JADWAL_MULAI = "extra_jadwal_mulai"
         const val EXTRA_JADWAL_SELESAI = "extra_jadwal_selesai"

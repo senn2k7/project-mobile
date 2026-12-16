@@ -37,7 +37,21 @@ class FirestorePengajarKelasRepository : PengajarKelasRepository {
                     val ke = (map["ke"] as? Number)?.toInt() ?: 0
                     val mulai = (map["mulai"] as? Number)?.toLong() ?: 0L
                     val selesai = (map["selesai"] as? Number)?.toLong() ?: 0L
-                    if (ke > 0 && mulai > 0 && selesai > mulai) com.example.projectmobile.PertemuanJadwal(ke, mulai, selesai) else null
+                    val topik = map["topik"]?.toString().orEmpty()
+                    val lampiranNama = map["lampiranNama"]?.toString().orEmpty()
+                    val lampiranUrl = map["lampiranUrl"]?.toString().orEmpty()
+                    val sudahPresensi = map["sudahPresensi"] as? Boolean ?: false
+                    if (ke > 0 && mulai > 0 && selesai > mulai) {
+                        com.example.projectmobile.PertemuanJadwal(
+                            ke = ke,
+                            mulai = mulai,
+                            selesai = selesai,
+                            topik = topik,
+                            lampiranNama = lampiranNama,
+                            lampiranUrl = lampiranUrl,
+                            sudahPresensi = sudahPresensi
+                        )
+                    } else null
                 }
             } ?: emptyList()
         }
@@ -55,6 +69,7 @@ class FirestorePengajarKelasRepository : PengajarKelasRepository {
             arsip = data["archived"] as? Boolean ?: false,
             jenjang = str("jenjang"),
             ruang = str("ruang"),
+            prodi = str("prodi"),
             jumlahPertemuan = (data["jumlahPertemuan"] as? Number)?.toInt() ?: 0,
             pertemuan = (data["pertemuan"] as? List<*>)?.map { it.toString() } ?: emptyList(),
             pertemuanJadwal = parsePertemuanJadwal(),
@@ -97,6 +112,7 @@ class FirestorePengajarKelasRepository : PengajarKelasRepository {
                 arsip = it.arsip,
                 jenjang = it.jenjang,
                 ruang = it.ruang,
+                prodi = it.prodi,
                 jadwalMulai = it.jadwalMulai,
                 jadwalSelesai = it.jadwalSelesai
             )
@@ -141,18 +157,6 @@ class FirestorePengajarKelasRepository : PengajarKelasRepository {
         awaitClose { registration.remove() }
     }
 
-    override suspend fun updateDeskripsi(kelasId: String, deskripsi: String): Result<Unit> =
-        suspendCancellableCoroutine { c ->
-            if (kelasId.isBlank()) {
-                if (c.isActive) c.resume(Result.failure(Exception("Kode kelas kosong")))
-                return@suspendCancellableCoroutine
-            }
-            db.collection("kelas_institusi").document(kelasId)
-                .set(mapOf("description" to deskripsi), SetOptions.merge())
-                .addOnSuccessListener { if (c.isActive) c.resume(Result.success(Unit)) }
-                .addOnFailureListener { e -> if (c.isActive) c.resume(Result.failure(e)) }
-        }
-
     override suspend fun tambahPertemuan(kelasId: String, mulaiMillis: Long, selesaiMillis: Long): Result<Int> =
         suspendCancellableCoroutine { c ->
             if (kelasId.isBlank()) {
@@ -187,6 +191,45 @@ class FirestorePengajarKelasRepository : PengajarKelasRepository {
             }.addOnSuccessListener { ke -> if (c.isActive) c.resume(Result.success(ke)) }
              .addOnFailureListener { e -> if (c.isActive) c.resume(Result.failure(e)) }
         }
+
+    override suspend fun updatePertemuan(
+        kelasId: String,
+        ke: Int,
+        topik: String?,
+        lampiranNama: String?,
+        lampiranUrl: String?,
+        sudahPresensi: Boolean?
+    ): Result<Unit> = suspendCancellableCoroutine { c ->
+        if (kelasId.isBlank()) {
+            if (c.isActive) c.resume(Result.failure(Exception("Kode kelas kosong")))
+            return@suspendCancellableCoroutine
+        }
+        val ref = db.collection("kelas_institusi").document(kelasId)
+        db.runTransaction { transaction ->
+            val snap = transaction.get(ref)
+            if (!snap.exists()) throw IllegalArgumentException("Kelas tidak ditemukan")
+            val data = snap.data ?: emptyMap<String, Any>()
+            val current = (data["pertemuanJadwal"] as? List<*>)?.mapNotNull { it as? Map<*, *> } ?: emptyList()
+            if (current.none { (it["ke"] as? Number)?.toInt() == ke }) {
+                throw IllegalArgumentException("Pertemuan ke-$ke tidak ditemukan")
+            }
+            val next = current.map { item ->
+                if ((item["ke"] as? Number)?.toInt() != ke) item
+                else {
+                    val mutable = HashMap<String, Any?>()
+                    for ((k, v) in item) mutable[k.toString()] = v
+                    if (topik != null) mutable["topik"] = topik
+                    if (lampiranNama != null) mutable["lampiranNama"] = lampiranNama
+                    if (lampiranUrl != null) mutable["lampiranUrl"] = lampiranUrl
+                    if (sudahPresensi != null) mutable["sudahPresensi"] = sudahPresensi
+                    mutable
+                }
+            }
+            transaction.update(ref, "pertemuanJadwal", next)
+            Unit
+        }.addOnSuccessListener { if (c.isActive) c.resume(Result.success(Unit)) }
+         .addOnFailureListener { e -> if (c.isActive) c.resume(Result.failure(e)) }
+    }
 }
 
 /**

@@ -58,7 +58,9 @@ class PengajarKelasAdapter(
                 val selesai = android.text.format.DateFormat.format("HH:mm", kelas.jadwalSelesai).toString()
                 "${hari} ${mulai}-${selesai}"
             } else ""
-            tvSubtitle.text = "${kelas.ruang} ${jadwalStr}".trim()
+            tvSubtitle.text = listOf(kelas.ruang, kelas.prodi, jadwalStr)
+                .filter { it.isNotBlank() }
+                .joinToString(" • ")
             // Hapus spasi berlebih kalua kosong
             if (tvSubtitle.text.isEmpty()) tvSubtitle.visibility = android.view.View.GONE else tvSubtitle.visibility = android.view.View.VISIBLE
             tvStudents.text = "${kelas.jumlahPelajar} pelajar"

@@ -216,16 +216,6 @@
                         android:textColor="@color/inst_navy"
                         android:textSize="15sp"
                         android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/btnEditDeskripsi"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="sans-serif"
-                        android:text="@string/inst_pengajar_edit_deskripsi"
-                        android:textColor="@color/inst_primary"
-                        android:textSize="12sp"
-                        android:textStyle="bold" />
                 </LinearLayout>
 
                 <TextView
@@ -233,7 +223,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
-                    android:maxLines="3"
+                    android:lineSpacingExtra="3dp"
                     android:text="@string/inst_pengajar_belum_ada_deskripsi"
                     android:textColor="@color/inst_muted"
                     android:textSize="13sp"

@@ -513,11 +513,21 @@ val isInstitusi = teacherClass.mode == "INSTITUSI"
             "ruang" to teacherClass.ruang,
             "mode" to teacherClass.mode,
             "jumlahPertemuan" to teacherClass.jumlahPertemuan,
-            "pertemuan" to teacherClass.pertemuan,
-            "pertemuanJadwal" to teacherClass.pertemuanJadwal.map { mapOf("ke" to it.ke, "mulai" to it.mulai, "selesai" to it.selesai) },
+            "pertemuanJadwal" to teacherClass.pertemuanJadwal.map {
+                mapOf(
+                    "ke" to it.ke,
+                    "mulai" to it.mulai,
+                    "selesai" to it.selesai,
+                    "topik" to it.topik,
+                    "lampiranNama" to it.lampiranNama,
+                    "lampiranUrl" to it.lampiranUrl,
+                    "sudahPresensi" to it.sudahPresensi
+                )
+            },
             "jadwalMulai" to teacherClass.jadwalMulai,
             "jadwalSelesai" to teacherClass.jadwalSelesai
         )
+        if (isInstitusi) classData["prodi"] = teacherClass.prodi
 
         db.runTransaction { transaction ->
             val existing = transaction.get(classRef)
@@ -590,11 +600,20 @@ val isInstitusi = teacherClass.mode == "INSTITUSI"
         if (isInstitusi) {
             updates["jenjang"] = teacherClass.jenjang
             updates["ruang"] = teacherClass.ruang
+            updates["prodi"] = teacherClass.prodi
             updates["mode"] = teacherClass.mode
             updates["jumlahPertemuan"] = teacherClass.jumlahPertemuan
             updates["pertemuan"] = teacherClass.pertemuan
             updates["pertemuanJadwal"] = teacherClass.pertemuanJadwal.map {
-                mapOf("ke" to it.ke, "mulai" to it.mulai, "selesai" to it.selesai)
+                mapOf(
+                    "ke" to it.ke,
+                    "mulai" to it.mulai,
+                    "selesai" to it.selesai,
+                    "topik" to it.topik,
+                    "lampiranNama" to it.lampiranNama,
+                    "lampiranUrl" to it.lampiranUrl,
+                    "sudahPresensi" to it.sudahPresensi
+                )
             }
             updates["jadwalMulai"] = teacherClass.jadwalMulai
             updates["jadwalSelesai"] = teacherClass.jadwalSelesai
@@ -780,7 +799,11 @@ val isInstitusi = teacherClass.mode == "INSTITUSI"
                                                                 val ke = (map["ke"] as? Number)?.toInt() ?: 0
                                                                 val mulai = (map["mulai"] as? Number)?.toLong() ?: 0L
                                                                 val selesai = (map["selesai"] as? Number)?.toLong() ?: 0L
-                                                                PertemuanJadwal(ke, mulai, selesai)
+                                                                val topik = map["topik"]?.toString().orEmpty()
+                                                                val lampiranNama = map["lampiranNama"]?.toString().orEmpty()
+                                                                val lampiranUrl = map["lampiranUrl"]?.toString().orEmpty()
+                                                                val sudahPresensi = map["sudahPresensi"] as? Boolean ?: false
+                                                                PertemuanJadwal(ke, mulai, selesai, topik, lampiranNama, lampiranUrl, sudahPresensi)
                                                             }
                                                             } ?: emptyList()
 
@@ -801,8 +824,9 @@ val isInstitusi = teacherClass.mode == "INSTITUSI"
                                                             pertemuanJadwal = pertemuanJadwal,
                                                             jenjang = document.getString("jenjang").orEmpty(),
                                                             ruang = document.getString("ruang").orEmpty(),
+                                                            prodi = document.getString("prodi").orEmpty(),
                                                             mode = document.getString("mode").orEmpty().ifBlank { "MANDIRI" }
-                        )
+                                                        )
                     }
                 }.sortedByDescending { it.createdAt }
 
@@ -953,7 +977,11 @@ val isInstitusi = teacherClass.mode == "INSTITUSI"
                                                                 val ke = (map["ke"] as? Number)?.toInt() ?: 0
                                                                 val mulai = (map["mulai"] as? Number)?.toLong() ?: 0L
                                                                 val selesai = (map["selesai"] as? Number)?.toLong() ?: 0L
-                                                                PertemuanJadwal(ke, mulai, selesai)
+                                                                val topik = map["topik"]?.toString().orEmpty()
+                                                                val lampiranNama = map["lampiranNama"]?.toString().orEmpty()
+                                                                val lampiranUrl = map["lampiranUrl"]?.toString().orEmpty()
+                                                                val sudahPresensi = map["sudahPresensi"] as? Boolean ?: false
+                                                                PertemuanJadwal(ke, mulai, selesai, topik, lampiranNama, lampiranUrl, sudahPresensi)
                                                             }
                                                             } ?: emptyList()
 
@@ -971,7 +999,11 @@ val isInstitusi = teacherClass.mode == "INSTITUSI"
                                                             participantCount = document.getLong("participantCount")?.toInt() ?: 0,
                                                             jumlahPertemuan = jumlahPertemuan,
                                                             pertemuan = pertemuan,
-                                                            pertemuanJadwal = pertemuanJadwal
+                                                            pertemuanJadwal = pertemuanJadwal,
+                                                            jenjang = document.getString("jenjang").orEmpty(),
+                                                            ruang = document.getString("ruang").orEmpty(),
+                                                            prodi = document.getString("prodi").orEmpty(),
+                                                            mode = document.getString("mode").orEmpty().ifBlank { "MANDIRI" }
                                                             )
                     }
                 }.sortedByDescending { it.createdAt }

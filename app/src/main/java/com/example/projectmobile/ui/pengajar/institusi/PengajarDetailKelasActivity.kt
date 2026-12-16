@@ -91,15 +91,25 @@ class PengajarDetailKelasActivity : AppCompatActivity() {
         setupRecyclerView()
 
         lifecycleScope.launch {
+            PertemuanPresensi.seedRosterIfEmpty(this@PengajarDetailKelasActivity, currentKelasId)
+            lastKelas?.let { if (viewModel.selectedTab.value == 0) renderPertemuan(it) }
+        }
+
+        lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
                     viewModel.kelasState.collectLatest { state ->
                         if (state is PengajarUiState.Success<*>) {
                             val kelas = state.data as Kelas
+                            lastKelas = kelas
                             tvNamaKuliah.text = kelas.namaMataKuliah
-                            tvInstitusiKelas.text = "${kelas.jenisInstitusi} • ${kelas.namaKelas}"
+                            tvInstitusiKelas.text = if (kelas.prodi.isBlank()) {
+                                "${kelas.jenisInstitusi} • ${kelas.namaKelas}"
+                            } else {
+                                "${kelas.jenisInstitusi} • ${kelas.namaKelas} • ${kelas.prodi}"
+                            }
                             tvKodeKelas.text = "Kode Kelas: ${kelas.kodeKelas}"
-                            tvDeskripsi.text = if (kelas.deskripsi.isNotBlank()) kelas.deskripsi else "Belum ada deskripsi"
+                            tvDeskripsi.text = detailKelasText(kelas)
 
                             val namaPengajar = kelas.dosenPengampu.ifBlank {
                                 ProfileStore.get(
@@ -196,6 +206,11 @@ class PengajarDetailKelasActivity : AppCompatActivity() {
             inputType = InputType.TYPE_TEXT_VARIATION_NORMAL
             setSingleLine(true)
         }
+        val etProdi = EditText(this).apply {
+            setText(kelas.prodi)
+            inputType = InputType.TYPE_CLASS_TEXT
+            setSingleLine(true)
+        }
         val etJumlah = EditText(this).apply {
             setText(kelas.jumlahPertemuan.toString())
             inputType = InputType.TYPE_CLASS_NUMBER
@@ -205,12 +220,14 @@ class PengajarDetailKelasActivity : AppCompatActivity() {
         val container = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(48, 24, 48, 8)
-            addView(UiKit.fieldLabel(this@PengajarDetailKelasActivity, "Nama Kelas", required = false))
+            addView(UiKit.fieldLabel(this@PengajarDetailKelasActivity, "Semester", required = false))
             addView(etNama)
             addView(UiKit.fieldLabel(this@PengajarDetailKelasActivity, "Ruang", required = false))
             addView(etRuang)
             addView(UiKit.fieldLabel(this@PengajarDetailKelasActivity, "Jenjang", required = false))
             addView(etJenjang)
+            addView(UiKit.fieldLabel(this@PengajarDetailKelasActivity, "Prodi atau Fakultas", required = false))
+            addView(etProdi)
             addView(UiKit.fieldLabel(this@PengajarDetailKelasActivity, "Jumlah Pertemuan", required = false))
             addView(etJumlah)
         }
@@ -222,6 +239,7 @@ class PengajarDetailKelasActivity : AppCompatActivity() {
                 val newNama = etNama.text.toString().trim()
                 val newRuang = etRuang.text.toString().trim()
                 val newJenjang = etJenjang.text.toString().trim()
+                val newProdi = etProdi.text.toString().trim()
                 val newJumlahStr = etJumlah.text.toString().trim().toIntOrNull()
 
                 if (newNama.isEmpty() || newRuang.isEmpty() || newJenjang.isEmpty() || newJumlahStr !in 1..100) {
@@ -249,6 +267,7 @@ class PengajarDetailKelasActivity : AppCompatActivity() {
                     ownerUid = uid,
                     jenjang = newJenjang,
                     ruang = newRuang,
+                    prodi = newProdi,
                     mode = "INSTITUSI",
                     jumlahPertemuan = jumlahFinal,
                     pertemuan = (1..jumlahFinal).map { "P$it" },
@@ -276,7 +295,10 @@ class PengajarDetailKelasActivity : AppCompatActivity() {
         rvDetailKelas.layoutManager = LinearLayoutManager(this)
         pertemuanAdapter = PengajarPertemuanAdapter(
             onItemClick = { pertemuan ->
-                Toast.makeText(this, "Pertemuan ke-${pertemuan.ke}", Toast.LENGTH_SHORT).show()
+                startActivity(Intent(this, PengajarDetailPertemuanActivity::class.java).apply {
+                    putExtra(PengajarDetailPertemuanActivity.EXTRA_KELAS_ID, currentKelasId)
+                    putExtra(PengajarDetailPertemuanActivity.EXTRA_PERTEMUAN, pertemuan.ke)
+                })
             }
         )
         tugasAdapter = PengajarTugasAdapter(
@@ -317,17 +339,11 @@ class PengajarDetailKelasActivity : AppCompatActivity() {
             })
         }
 
-        findViewById<View>(R.id.btnEditDeskripsi).setOnClickListener {
-            showEditDeskripsiDialog()
-        }
-
         findViewById<View>(R.id.btnMenu).setOnClickListener { anchor ->
                 val popup = PopupMenu(this, anchor)
-                popup.menu.add("Edit Deskripsi")
                 popup.menu.add("Edit Kelas")
                 popup.setOnMenuItemClickListener { item ->
                     when (item.title.toString()) {
-                        "Edit Deskripsi" -> { showEditDeskripsiDialog(); true }
                         "Edit Kelas" -> { showEditKelasDialog(); true }
                         else -> true
                     }
@@ -411,16 +427,39 @@ class PengajarDetailKelasActivity : AppCompatActivity() {
      */
     private fun daftarPertemuan(kelas: Kelas): List<PertemuanJadwal> {
         Log.d("DEBUG_PERTEMUAN", "Kelas: ${kelas.kodeKelas}, JumlahInput: ${kelas.jumlahPertemuan}, CloudJadwal: ${kelas.pertemuanJadwal.size}")
+        val lokal = TeacherClassStore.byCode(this, kelas.kodeKelas.ifBlank { kelas.id })
+            ?.pertemuanJadwal.orEmpty()
         val hasil = susunPertemuanTampil(
             jumlah = kelas.jumlahPertemuan,
             cloud = kelas.pertemuanJadwal,
-            lokal = TeacherClassStore.byCode(this, kelas.kodeKelas.ifBlank { kelas.id })
-                ?.pertemuanJadwal.orEmpty(),
+            lokal = lokal,
             jadwalMulai = kelas.jadwalMulai,
             jadwalSelesai = kelas.jadwalSelesai
         )
-        Log.d("DEBUG_PERTEMUAN", "Hasil Susun: ${hasil.size}")
-        return hasil
+        val cloudByKe = kelas.pertemuanJadwal.associateBy { it.ke }
+        val lokalByKe = lokal.associateBy { it.ke }
+        val merged = hasil.map { p ->
+            val c = cloudByKe[p.ke]
+            val l = lokalByKe[p.ke]
+            p.copy(
+                topik = c?.topik?.ifBlank { l?.topik.orEmpty() } ?: l?.topik.orEmpty(),
+                lampiranNama = c?.lampiranNama?.ifBlank { l?.lampiranNama.orEmpty() } ?: l?.lampiranNama.orEmpty(),
+                lampiranUrl = c?.lampiranUrl?.ifBlank { l?.lampiranUrl.orEmpty() } ?: l?.lampiranUrl.orEmpty(),
+                sudahPresensi = c?.sudahPresensi == true || l?.sudahPresensi == true ||
+                    PertemuanPresensi.penuh(this, kelas.id, p.ke)
+            )
+        }
+        Log.d("DEBUG_PERTEMUAN", "Hasil Susun: ${merged.size}")
+        return merged
+    }
+
+    private var lastKelas: Kelas? = null
+
+    override fun onResume() {
+        super.onResume()
+        if (::pertemuanAdapter.isInitialized && viewModel.selectedTab.value == 0) {
+            lastKelas?.let { renderPertemuan(it) }
+        }
     }
 
     private fun showTambahPertemuanDialog() {
@@ -507,22 +546,25 @@ class PengajarDetailKelasActivity : AppCompatActivity() {
             .show()
     }
 
-    private fun showEditDeskripsiDialog() {
-        val kelas = (viewModel.kelasState.value as? PengajarUiState.Success<*>)?.data as? Kelas ?: return
-        val input = android.widget.EditText(this).apply {
-            setText(kelas.deskripsi)
-            setSelection(text.length)
-            minLines = 3
-        }
-        androidx.appcompat.app.AlertDialog.Builder(this)
-            .setTitle("Edit Deskripsi Kelas")
-            .setView(input)
-            .setPositiveButton("Simpan") { _, _ ->
-                viewModel.updateDeskripsi(input.text.toString().trim())
-                Toast.makeText(this, "Deskripsi diperbarui", Toast.LENGTH_SHORT).show()
-            }
-            .setNegativeButton("Batal", null)
-            .show()
+    /** Rincian kelas institusi yang diisi lewat form "Buat Kelas". */
+    private fun detailKelasText(kelas: Kelas): String {
+        val jadwal = if (kelas.jadwalMulai > 0L) {
+            val cal = java.util.Calendar.getInstance().apply { timeInMillis = kelas.jadwalMulai }
+            val hari = arrayOf("Ahad", "Sen", "Sel", "Rab", "Kamis", "Jumat", "Sabtu")[cal.get(java.util.Calendar.DAY_OF_WEEK) - 1]
+            val mulai = android.text.format.DateFormat.format("HH:mm", kelas.jadwalMulai).toString()
+            val selesai = android.text.format.DateFormat.format("HH:mm", kelas.jadwalSelesai).toString()
+            "$hari $mulai - $selesai"
+        } else ""
+        val baris = listOf(
+            "Kelas" to kelas.namaKelas,
+            "Jenjang" to kelas.jenjang,
+            "Prodi/Fakultas" to kelas.prodi,
+            "Ruang" to kelas.ruang,
+            "Jumlah Pertemuan" to if (kelas.jumlahPertemuan > 0) "${kelas.jumlahPertemuan} pertemuan" else "",
+            "Jadwal" to jadwal
+        ).filter { it.second.isNotBlank() }
+        return if (baris.isEmpty()) "Belum ada detail kelas"
+        else baris.joinToString("\n") { "${it.first}: ${it.second}" }
     }
 
     private fun renderTugas(state: PengajarUiState<List<Tugas>>) {

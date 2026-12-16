@@ -139,6 +139,9 @@
             android:name=".ui.pengajar.institusi.PengajarDetailKelasActivity"
             android:exported="false" />
         <activity
+            android:name=".ui.pengajar.institusi.PengajarDetailPertemuanActivity"
+            android:exported="false" />
+        <activity
             android:name=".ui.pengajar.institusi.PengajarDiskusiActivity"
             android:exported="false"
             android:label="Diskusi Kelas"
