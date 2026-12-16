@@ -1,15 +1,27 @@
 package com.example.projectmobile.ui.pengajar.institusi
 
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.PaintDrawable
 import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
+import android.text.Editable
+import android.text.InputFilter
 import android.text.InputType
+import android.text.TextWatcher
+import android.view.Gravity
 import android.widget.EditText
+import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updatePadding
 import androidx.lifecycle.lifecycleScope
 import android.webkit.MimeTypeMap
 import com.example.projectmobile.FirebaseAuthManager
@@ -33,6 +45,7 @@ class PengajarDetailPertemuanActivity : AppCompatActivity() {
     companion object {
         const val EXTRA_KELAS_ID = "extra_detail_pertemuan_kelas_id"
         const val EXTRA_PERTEMUAN = "extra_detail_pertemuan_ke"
+        const val MAX_TOPIK = 200
     }
 
     private var kelasId = ""
@@ -42,7 +55,11 @@ class PengajarDetailPertemuanActivity : AppCompatActivity() {
     private lateinit var etTopik: EditText
     private lateinit var tvFileNama: TextView
     private lateinit var tvPresensi: TextView
-    private lateinit var tvUploadFile: TextView
+    private lateinit var tvDropArea: LinearLayout
+    private lateinit var tvDropLabel: TextView
+    private lateinit var tvDropHint: TextView
+    private lateinit var tvCounter: TextView
+    private lateinit var btnPilihFile: TextView
 
     private var fileUri: Uri? = null
     private var pilihanNamaFile = ""
@@ -73,8 +90,8 @@ class PengajarDetailPertemuanActivity : AppCompatActivity() {
             finish()
             return
         }
-        window.statusBarColor = ContextCompat.getColor(this, R.color.inst_bg)
-        window.navigationBarColor = ContextCompat.getColor(this, R.color.inst_bg)
+        window.statusBarColor = Color.parseColor("#F8FAFC")
+        window.navigationBarColor = Color.parseColor("#F8FAFC")
 
         lifecycleScope.launch {
             val kelas = PengajarRepositoryProvider.provideKelasRepo().kelasById(kelasId).first()
@@ -96,8 +113,11 @@ class PengajarDetailPertemuanActivity : AppCompatActivity() {
             finish()
             return
         }
-        val info = UiKit.card(this).apply { setPadding(px(16), px(14), px(16), px(14)) }
-        info.addView(UiKit.tv(this, "Pertemuan $ke", 16f, UiKit.NAVY, true))
+        val info = UiKit.card(this).apply {
+            background = UiKit.rounded(this@PengajarDetailPertemuanActivity, Color.parseColor("#FAF6EC"), 12, Color.parseColor("#E5E0D5"))
+            setPadding(px(16), px(14), px(16), px(14))
+        }
+        info.addView(UiKit.tv(this, "Pertemuan $ke", 20f, Color.parseColor("#1E293B"), true))
         if (p != null && p.mulai > 0) {
             val fmt = SimpleDateFormat("EEE, d MMM yyyy • HH:mm", Locale("id", "ID"))
             val jam = SimpleDateFormat("HH:mm", Locale("id", "ID"))
@@ -105,35 +125,83 @@ class PengajarDetailPertemuanActivity : AppCompatActivity() {
                 UiKit.tv(
                     this,
                     "${fmt.format(Date(p.mulai))}-${jam.format(Date(p.selesai))}",
-                    12.5f, UiKit.MUTED
+                    12.5f, Color.parseColor("#64748B")
                 ),
                 UiKit.params(this, UiKit.WRAP, UiKit.WRAP, top = 3)
             )
         }
         body.addView(info, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, bottom = 14))
 
-        body.addView(UiKit.fieldLabel(this, "Topik Pertemuan"), UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 20))
-        etTopik = UiKit.input(this, "Masukkan topik pertemuan", p?.topik.orEmpty(), InputType.TYPE_CLASS_TEXT)
-        body.addView(etTopik, UiKit.params(this, UiKit.MATCH, 80, top = 14))
-        etTopik.setTextSize(1, 18f)
+        body.addView(UiKit.fieldLabel(this, "Topik Pertemuan", true), UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 20))
+        etTopik = UiKit.input(this, "Masukkan topik pertemuan...", p?.topik.orEmpty(), InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE).apply {
+            setSingleLine(false)
+            gravity = Gravity.TOP or Gravity.START
+            setMinLines(3)
+            setMaxLines(5)
+            setPadding(px(16), px(14), px(16), px(14))
+            filters = (filters ?: emptyArray()) + InputFilter.LengthFilter(MAX_TOPIK)
+            background = UiKit.rounded(this@PengajarDetailPertemuanActivity, Color.WHITE, 12, Color.parseColor("#E2E8F0"))
+            textSize = 14f
+            setTextColor(Color.parseColor("#1E293B"))
+            setHintTextColor(Color.parseColor("#64748B"))
+        }
+        tvCounter = UiKit.tv(this, "0 / 200", 11f, Color.parseColor("#64748B"))
+        body.addView(tvCounter, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 6))
+        etTopik.addTextChangedListener(object : TextWatcher {
+            override fun afterTextChanged(s: Editable?) { refreshCounter() }
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+        })
+        refreshCounter()
 
-        body.addView(UiKit.fieldLabel(this, "File Lampiran", required = false), UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 16))
-        tvFileNama = UiKit.tv(this, "", 13f, UiKit.MUTED)
+        body.addView(UiKit.fieldLabel(this, "File Lampiran", required = false), UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 24))
+        tvFileNama = UiKit.tv(this, "Belum ada file lampiran", 12f, Color.parseColor("#64748B"))
         body.addView(tvFileNama, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 6))
-        refreshFileLabel()
 
-        tvUploadFile = UiKit.tv(this, "Tap untuk upload file", 14f, UiKit.MUTED)
-        tvUploadFile.setOnClickListener { pilihFile.launch(arrayOf("*/*")) }
-        body.addView(tvUploadFile, UiKit.params(this, UiKit.MATCH, 80, top = 16))
+        val activity = this@PengajarDetailPertemuanActivity
+        tvDropArea = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(px(16), px(18), px(16), px(18))
+            isClickable = true
+            isFocusable = true
+            contentDescription = "Pilih file lampiran"
+            setOnClickListener { pilihFile.launch(arrayOf("*/*")) }
+            // Ikon unggah dengan warna #64748B, latar #EFF6FF
+            addView(UiKit.badge(activity, R.drawable.ic_upload, Color.parseColor("#64748B"), Color.parseColor("#EFF6FF"), 56, 28, 24))
+            // Label
+            tvDropLabel = UiKit.tv(activity, "Upload File Lampiran", 15f, Color.parseColor("#1D4ED8"), true)
+            addView(tvDropLabel, UiKit.params(activity, UiKit.MATCH, UiKit.WRAP, top = 12, bottom = 2))
+            tvDropHint = UiKit.tv(activity, "Pilih file ke sini", 12f, Color.parseColor("#64748B"))
+            addView(tvDropHint, UiKit.params(activity, UiKit.MATCH, UiKit.WRAP))
+            // Tombol Pilih File - warna putih
+            btnPilihFile = UiKit.primaryButton(activity, "Pilih File") { pilihFile.launch(arrayOf("*/*")) }
+            btnPilihFile.background = UiKit.rounded(activity, Color.parseColor("#2563EB"), 0)
+            btnPilihFile.setTextColor(Color.parseColor("#FFFFFF"))
+            btnPilihFile.setTextSize(1, 14f)
+            btnPilihFile.layoutParams = UiKit.params(activity, UiKit.MATCH, 48, top = 14)
+            addView(btnPilihFile)
+        }
+        // Apply border dashed ke drop area
+        tvDropArea.background = dashedDropBackground(false)
+        body.addView(tvDropArea, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 10))
 
-        tvPresensi = UiKit.tv(this, "", 13f, UiKit.NAVY, true)
+        tvPresensi = UiKit.tv(this, "Belum presensi", 13f, Color.parseColor("#1D4ED8"), true)
         refreshPresensi()
-        body.addView(UiKit.infoBox(this, "Status presensi mengikuti Presensi Manual."), UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 16))
         body.addView(tvPresensi, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 8))
 
-        val btnSimpan = UiKit.primaryButton(this, "Simpan") { simpan() }
-        body.addView(btnSimpan, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 32))
-        btnSimpan.setTextSize(1, 15f)
+        // Info box presensi - bg #EFF6FF, icon biru #1D4EDL, radius 8dp
+        body.addView(UiKit.infoBox(this, "Status presensi mengikuti Presensi Manual.").apply {
+            background = UiKit.rounded(this@PengajarDetailPertemuanActivity, Color.parseColor("#EFF6FF"), 8, Color.parseColor("#E5E0D5"))
+        }, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 20))
+
+        val btnSimpan = UiKit.primaryButton(this, "Simpan Perubahan") { simpan() }
+        btnSimpan.background = UiKit.rounded(this, Color.parseColor("#2563EB"), 0)
+        btnSimpan.setMinimumHeight(px(56))
+        btnSimpan.setPadding(px(12), px(0), px(12), px(0))
+        btnSimpan.setTextColor(Color.parseColor("#FFFFFF"))
+        btnSimpan.setTextSize(1, 14f)
+        body.addView(btnSimpan, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 24))
 
         setContentView(root)
         root.addView(scroll, UiKit.scrollParams())
@@ -142,24 +210,47 @@ class PengajarDetailPertemuanActivity : AppCompatActivity() {
     private fun refreshFileLabel() {
         if (!::tvFileNama.isInitialized) return
         val nama = pilihanNamaFile.ifBlank { pertemuan?.lampiranNama.orEmpty() }
+        val adaFile = fileUri != null || nama.isNotBlank()
         tvFileNama.text = if (nama.isBlank()) "Belum ada file lampiran" else "File: $nama"
+        tvDropLabel.text = if (adaFile) "Ganti File" else "Upload File Lampiran"
+        tvDropHint.text = if (adaFile) "Pilih file baru untuk mengganti" else "Pilih file ke sini"
+        btnPilihFile.text = if (adaFile) "Ganti File" else "Pilih File"
+        tvDropArea.background = dashedDropBackground(adaFile)
     }
+
+    private fun refreshCounter() {
+        if (!::tvCounter.isInitialized) return
+        val jumlah = etTopik.text.toString().length
+        tvCounter.text = "$jumlah / $MAX_TOPIK"
+        tvCounter.setTextColor(if (jumlah >= MAX_TOPIK) UiKit.DANGER else UiKit.MUTED)
+    }
+
+    private fun dashedDropBackground(adaFile: Boolean): GradientDrawable =
+        GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = px(12).toFloat()
+            setColor(if (adaFile) Color.parseColor("#EFF6FF") else Color.WHITE)
+            setStroke(px(2), if (adaFile) Color.parseColor("#3B82F6") else Color.parseColor("#E2E8F0"), px(8).toFloat(), px(6).toFloat())
+        }
 
     private fun refreshPresensi() {
         if (!::tvPresensi.isInitialized) return
         val penuh = PertemuanPresensi.penuh(this, kelasId, ke)
         tvPresensi.text = if (penuh) "Sudah presensi" else "Belum presensi"
+        tvPresensi.setTextColor(if (penuh) UiKit.SUCCESS else UiKit.PRIMARY)
     }
 
     private fun simpan() {
         val topik = etTopik.text.toString().trim()
         lifecycleScope.launch {
             val uri = fileUri
+            val namaLama = pertemuan?.lampiranNama?.takeIf { it.isNotBlank() }
+            val urlLama = pertemuan?.lampiranUrl?.takeIf { it.isNotBlank() }
             val namaBaru: String?
             val urlBaru: String?
             if (uri == null) {
-                namaBaru = null
-                urlBaru = null
+                namaBaru = namaLama
+                urlBaru = urlLama
             } else {
                 val token = suspendCoroutine<String> { cont ->
                     FirebaseAuthManager.getIdToken(
