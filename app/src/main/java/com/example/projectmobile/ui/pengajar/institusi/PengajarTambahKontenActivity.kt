@@ -112,30 +112,6 @@ class PengajarTambahKontenActivity : AppCompatActivity() {
                 }
 
                 launch {
-                    viewModel.classList.collectLatest { list ->
-                        if (list.isNotEmpty()) {
-                            val adapter = ArrayAdapter(
-                                this@PengajarTambahKontenActivity,
-                                android.R.layout.simple_spinner_item,
-                                list.map { "${it.namaMataKuliah} (${it.namaKelas})" }
-                            )
-                            adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-                            spinnerKelas.adapter = adapter
-                            val targetId = viewModel.selectedKelasId.value
-                            val index = list.indexOfFirst { it.id == targetId }
-                            if (index >= 0) spinnerKelas.setSelection(index)
-                        } else {
-                            val adapter = ArrayAdapter(
-                                this@PengajarTambahKontenActivity,
-                                android.R.layout.simple_spinner_item,
-                                listOf("Belum ada kelas")
-                            )
-                            spinnerKelas.adapter = adapter
-                        }
-                    }
-                }
-
-                launch {
                     viewModel.errorMessage.collectLatest { err ->
                         if (err != null) {
                             tvError.text = err
@@ -355,13 +331,10 @@ class PengajarTambahKontenActivity : AppCompatActivity() {
     private fun renderForm(tab: Int) {
         containerForm.removeAllViews()
 
-        // 1. Pilih Kelas
-        containerForm.addView(createLabel("Pilih Kelas"))
-        spinnerKelas = Spinner(this).apply {
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(48)).apply { topMargin = dp(4); bottomMargin = dp(16) }
-            background = UiKit.rounded(this@PengajarTambahKontenActivity, ContextCompat.getColor(this@PengajarTambahKontenActivity, R.color.inst_white), 12, ContextCompat.getColor(this@PengajarTambahKontenActivity, R.color.inst_border), 1)
-        }
-        containerForm.addView(spinnerKelas)
+        // 1. Pilih Kelas (diambil dari konteks Detail Kelas via EXTRA_KELAS_ID,
+        //    tidak ada selector untuk kedua tab Materi/Tugas dalam mode institusi)
+        // Kelas tetap disiapkan dari intent extras jika ada, tapi spinner tidak ditampilkan
+        // karena relasi kelas sudah terdefinisi pada aktivitas pemanggil.
 
         // 2. Pertemuan ke-
         containerForm.addView(createLabel("Pertemuan ke-"))

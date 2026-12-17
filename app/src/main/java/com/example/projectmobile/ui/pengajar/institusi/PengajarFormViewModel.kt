@@ -77,6 +77,13 @@ class PengajarFormViewModel(
     }
 
     init {
+    }
+
+    private var kelasListLoaded = false
+
+    fun ensureClassList() {
+        if (kelasListLoaded) return
+        kelasListLoaded = true
         loadKelas()
     }
 
