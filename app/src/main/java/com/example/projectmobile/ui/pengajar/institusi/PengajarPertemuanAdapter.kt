@@ -14,7 +14,8 @@ import java.util.Date
 import java.util.Locale
 
 class PengajarPertemuanAdapter(
-    private val onItemClick: (PertemuanJadwal) -> Unit
+    private val onItemClick: (PertemuanJadwal) -> Unit,
+    private val layoutRes: Int = R.layout.item_pertemuan_pengajar
 ) : ListAdapter<PertemuanJadwal, PengajarPertemuanAdapter.PertemuanViewHolder>(DiffCallback()) {
 
     private class DiffCallback : DiffUtil.ItemCallback<PertemuanJadwal>() {
@@ -26,7 +27,7 @@ class PengajarPertemuanAdapter(
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): PertemuanViewHolder {
-        val view = LayoutInflater.from(parent.context).inflate(R.layout.item_pertemuan_pengajar, parent, false)
+        val view = LayoutInflater.from(parent.context).inflate(layoutRes, parent, false)
         return PertemuanViewHolder(view)
     }
 

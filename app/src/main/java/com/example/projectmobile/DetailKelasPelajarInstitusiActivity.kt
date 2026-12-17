@@ -151,7 +151,10 @@ class DetailKelasPelajarInstitusiActivity : AppCompatActivity() {
 
     private fun setupRecyclerView() {
         rvPertemuan.layoutManager = LinearLayoutManager(this)
-        pertemuanAdapter = PengajarPertemuanAdapter { /* daftar saja, tanpa aksi edit pelajar */ }
+        pertemuanAdapter = PengajarPertemuanAdapter(
+            { /* daftar saja, tanpa aksi edit pelajar */ },
+            R.layout.item_pertemuan_pelajar_institusi
+        )
         rvPertemuan.adapter = pertemuanAdapter
     }
 
