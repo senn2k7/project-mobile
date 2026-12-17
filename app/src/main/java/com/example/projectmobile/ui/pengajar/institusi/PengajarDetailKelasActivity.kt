@@ -1,8 +1,5 @@
 package com.example.projectmobile.ui.pengajar.institusi
 
-import android.app.DatePickerDialog
-import android.app.TimePickerDialog
-import android.app.Activity
 import android.util.Log
 import android.content.Intent
 import android.graphics.Typeface
@@ -39,10 +36,7 @@ import com.example.projectmobile.generatePertemuan
 import com.example.projectmobile.susunPertemuanTampil
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
-import java.text.SimpleDateFormat
 import java.util.Calendar
-import java.util.Date
-import java.util.Locale
 
 class PengajarDetailKelasActivity : AppCompatActivity() {
 
@@ -91,7 +85,6 @@ class PengajarDetailKelasActivity : AppCompatActivity() {
         setupRecyclerView()
 
         lifecycleScope.launch {
-            PertemuanPresensi.seedRosterIfEmpty(this@PengajarDetailKelasActivity, currentKelasId)
             lastKelas?.let { if (viewModel.selectedTab.value == 0) renderPertemuan(it) }
         }
 
@@ -295,13 +288,8 @@ class PengajarDetailKelasActivity : AppCompatActivity() {
     private fun setupRecyclerView() {
         rvDetailKelas.layoutManager = LinearLayoutManager(this)
         pertemuanAdapter = PengajarPertemuanAdapter(
-            onItemClick = { pertemuan ->
-                startActivity(Intent(this, PengajarDetailPertemuanActivity::class.java).apply {
-                    putExtra(PengajarDetailPertemuanActivity.EXTRA_KELAS_ID, currentKelasId)
-                    putExtra(PengajarDetailPertemuanActivity.EXTRA_PERTEMUAN, pertemuan.ke)
-                })
-            }
-        )
+                onItemClick = { }
+            )
         tugasAdapter = PengajarTugasAdapter(
             onItemClick = { tugas ->
                 val intent = Intent(this, PengajarDetailTugasActivity::class.java).apply {
@@ -361,7 +349,6 @@ class PengajarDetailKelasActivity : AppCompatActivity() {
 
         btnBottomAction.setOnClickListener {
             when (viewModel.selectedTab.value) {
-                0 -> showTambahPertemuanDialog()
                 1 -> {
                     val intent = Intent(this, PengajarTambahKontenActivity::class.java).apply {
                         putExtra(PengajarTambahKontenActivity.EXTRA_TAB_INDEX, 1)
@@ -394,8 +381,7 @@ class PengajarDetailKelasActivity : AppCompatActivity() {
 
         if (tab == 0) {
             tvSectionTitle.text = ""
-            btnBottomAction.text = "+ Tambah Pertemuan"
-            btnBottomAction.visibility = View.VISIBLE
+            btnBottomAction.visibility = View.GONE
         } else if (tab == 1) {
             tvSectionTitle.text = "Daftar Tugas"
             btnBottomAction.text = "+ Buat Tugas"
@@ -446,8 +432,7 @@ class PengajarDetailKelasActivity : AppCompatActivity() {
                 topik = c?.topik?.ifBlank { l?.topik.orEmpty() } ?: l?.topik.orEmpty(),
                 lampiranNama = c?.lampiranNama?.ifBlank { l?.lampiranNama.orEmpty() } ?: l?.lampiranNama.orEmpty(),
                 lampiranUrl = c?.lampiranUrl?.ifBlank { l?.lampiranUrl.orEmpty() } ?: l?.lampiranUrl.orEmpty(),
-                sudahPresensi = c?.sudahPresensi == true || l?.sudahPresensi == true ||
-                    PertemuanPresensi.penuh(this, kelas.id, p.ke)
+                sudahPresensi = c?.sudahPresensi == true || l?.sudahPresensi == true
             )
         }
         Log.d("DEBUG_PERTEMUAN", "Hasil Susun: ${merged.size}")
@@ -461,90 +446,6 @@ class PengajarDetailKelasActivity : AppCompatActivity() {
         if (::pertemuanAdapter.isInitialized && viewModel.selectedTab.value == 0) {
             lastKelas?.let { renderPertemuan(it) }
         }
-    }
-
-    private fun showTambahPertemuanDialog() {
-        val kalender = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, 1) }
-        var mulai = kalender.timeInMillis
-        var selesai = mulai + 60 * 60 * 1000L
-
-        val fmt = SimpleDateFormat("EEE, d MMM yyyy HH:mm", Locale("id", "ID"))
-        val container = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(48, 24, 48, 8)
-        }
-        val tvMulai = TextView(this)
-        val tvSelesai = TextView(this)
-
-        fun refresh() {
-            tvMulai.text = "Mulai: ${fmt.format(Date(mulai))}"
-            tvSelesai.text = "Selesai: ${fmt.format(Date(selesai))}"
-        }
-
-        fun pick(target: Long, apply: (Long) -> Unit) {
-            val cal = Calendar.getInstance().apply { timeInMillis = target }
-            DatePickerDialog(
-                this,
-                { _, tahun, bulan, hari ->
-                    val hasil = Calendar.getInstance().apply {
-                        timeInMillis = target
-                        set(Calendar.YEAR, tahun)
-                        set(Calendar.MONTH, bulan)
-                        set(Calendar.DAY_OF_MONTH, hari)
-                    }
-                    TimePickerDialog(
-                        this,
-                        { _, jam, menit ->
-                            hasil.set(Calendar.HOUR_OF_DAY, jam)
-                            hasil.set(Calendar.MINUTE, menit)
-                            hasil.set(Calendar.SECOND, 0)
-                            apply(hasil.timeInMillis)
-                            refresh()
-                        },
-                        cal.get(Calendar.HOUR_OF_DAY),
-                        cal.get(Calendar.MINUTE),
-                        true
-                    ).show()
-                },
-                cal.get(Calendar.YEAR),
-                cal.get(Calendar.MONTH),
-                cal.get(Calendar.DAY_OF_MONTH)
-            ).show()
-        }
-
-        tvMulai.setOnClickListener {
-            pick(mulai) {
-                mulai = it
-                if (selesai <= mulai) selesai = mulai + 60 * 60 * 1000L
-            }
-        }
-        tvSelesai.setOnClickListener { pick(selesai) { selesai = it } }
-
-        container.addView(tvMulai)
-        container.addView(tvSelesai)
-        refresh()
-
-        androidx.appcompat.app.AlertDialog.Builder(this)
-            .setTitle("Tambah Pertemuan")
-            .setView(container)
-            .setPositiveButton("Simpan") { _, _ ->
-                if (selesai <= mulai) {
-                    Toast.makeText(this, "Selesai harus setelah mulai", Toast.LENGTH_SHORT).show()
-                    return@setPositiveButton
-                }
-                viewModel.tambahPertemuan(mulai, selesai) { hasil ->
-                    Toast.makeText(
-                        this,
-                        hasil.fold(
-                                    { "Pertemuan ke-$it ditambahkan" },
-                                    { "Gagal: ${it.message}" }
-),
-                        Toast.LENGTH_SHORT
-                    ).show()
-                }
-            }
-            .setNegativeButton("Batal", null)
-            .show()
     }
 
     /** Rincian kelas institusi yang diisi lewat form "Buat Kelas". */
