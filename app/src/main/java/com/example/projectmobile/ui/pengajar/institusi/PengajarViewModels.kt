@@ -15,15 +15,11 @@ import kotlinx.coroutines.launch
 class DetailKelasViewModel(
     private val kelasId: String,
     private val kelasRepo: KelasRepository = PengajarRepositoryProvider.provideKelasRepo(),
-    private val materiRepo: MateriRepository = PengajarRepositoryProvider.provideMateriRepo(),
     private val tugasRepo: TugasRepository = PengajarRepositoryProvider.provideTugasRepo()
 ) : ViewModel() {
 
     private val _kelasState = MutableStateFlow<PengajarUiState<Kelas>>(PengajarUiState.Loading)
     val kelasState: StateFlow<PengajarUiState<Kelas>> = _kelasState.asStateFlow()
-
-    private val _materiState = MutableStateFlow<PengajarUiState<List<Materi>>>(PengajarUiState.Loading)
-    val materiState: StateFlow<PengajarUiState<List<Materi>>> = _materiState.asStateFlow()
 
     private val _tugasState = MutableStateFlow<PengajarUiState<List<Tugas>>>(PengajarUiState.Loading)
     val tugasState: StateFlow<PengajarUiState<List<Tugas>>> = _tugasState.asStateFlow()
@@ -42,15 +38,6 @@ class DetailKelasViewModel(
                     _kelasState.value = PengajarUiState.Success(kelas)
                 } else {
                     _kelasState.value = PengajarUiState.Empty
-                }
-            }
-        }
-        viewModelScope.launch {
-            materiRepo.materiPerKelas(kelasId).collectLatest { list ->
-                if (list.isEmpty()) {
-                    _materiState.value = PengajarUiState.Empty
-                } else {
-                    _materiState.value = PengajarUiState.Success(list)
                 }
             }
         }

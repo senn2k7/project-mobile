@@ -46,6 +46,7 @@ class PengajarBuatKelasActivity : AppCompatActivity() {
     private lateinit var etRuang: EditText
     private lateinit var etProdi: EditText
     private lateinit var etPertemuan: EditText
+    private lateinit var etMataKulih: EditText
     private lateinit var ddJenjang: UiKit.DropdownHandle
     private lateinit var tvJadwalKelas: TextView
     private lateinit var tvInfoPertemuan: TextView
@@ -106,6 +107,12 @@ form.addView(UiKit.fieldLabel(this, getString(R.string.inst_pengajar_kelas_nama)
         etNamaKelas = UiKit.input(this, getString(R.string.inst_pengajar_kelas_nama_hint), "")
         form.addView(etNamaKelas)
 
+        // Tambah input mata kuliah di atas semester
+        val labelMataKulih = UiKit.fieldLabel(this, getString(R.string.inst_pengajar_kelas_mata_kulih_label), required = true)
+        etMataKulih = UiKit.input(this, getString(R.string.inst_pengajar_kelas_mata_kulih_hint), "")
+        form.addView(labelMataKulih)
+        form.addView(etMataKulih)
+
         form.addView(UiKit.fieldLabel(this, getString(R.string.inst_pengajar_kelas_jenjang), required = true))
         ddJenjang = UiKit.dropdown(this, getString(R.string.inst_pengajar_kelas_jenjang_hint), "", jenjangOptions)
         form.addView(ddJenjang.view)
@@ -153,6 +160,7 @@ form.addView(UiKit.fieldLabel(this, getString(R.string.inst_pengajar_kelas_nama)
         supportActionBar?.hide()
 
         clearErrorOnType(etNamaKelas)
+        clearErrorOnType(etMataKulih)
         clearErrorOnType(etRuang)
         clearErrorOnType(etProdi)
         clearErrorOnType(etPertemuan)
@@ -393,7 +401,8 @@ form.addView(UiKit.fieldLabel(this, getString(R.string.inst_pengajar_kelas_nama)
             pertemuan!!,
             jadwalMulai,
             jadwalSelesai,
-            uid
+            uid,
+            etMataKulih.text.toString().trim()
         )
 
         isSubmitting = true

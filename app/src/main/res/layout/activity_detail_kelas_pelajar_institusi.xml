@@ -48,35 +48,25 @@
             app:tint="@color/inst_navy" />
     </LinearLayout>
 
-    <ScrollView
+    <!-- Main Lesson Card -->
+    <androidx.cardview.widget.CardView
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:clipToPadding="false"
-        android:fillViewport="true">
+        android:layout_marginStart="20dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginEnd="20dp"
+        android:layout_marginBottom="24dp"
+        app:cardBackgroundColor="@color/inst_white"
+        app:cardCornerRadius="@dimen/inst_radius_card"
+        app:cardElevation="0dp">
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="match_parent"
+            android:background="@drawable/inst_bg_card_large"
             android:orientation="vertical"
-            android:paddingHorizontal="20dp"
-            android:paddingTop="8dp"
-            android:paddingBottom="24dp">
-
-            <!-- Main Lesson Card -->
-            <androidx.cardview.widget.CardView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                app:cardBackgroundColor="@color/inst_white"
-                app:cardCornerRadius="@dimen/inst_radius_card"
-                app:cardElevation="0dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/inst_bg_card_large"
-                    android:orientation="vertical"
-                    android:padding="16dp">
+            android:padding="16dp">
 
                     <!-- Lesson Identity Row -->
                     <LinearLayout
@@ -229,42 +219,7 @@
                             android:textSize="12sp" />
                     </LinearLayout>
 
-                    <!-- Section: Pendahuluan -->
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="18dp"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <ImageView
-                            android:layout_width="16dp"
-                            android:layout_height="16dp"
-                            android:contentDescription="@string/app_name"
-                            android:src="@drawable/ic_book"
-                            app:tint="@color/inst_muted" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="8dp"
-                            android:text="Pendahuluan"
-                            android:textColor="@color/inst_navy"
-                            android:textSize="14sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-
-                    <TextView
-                        android:id="@+id/tvPendahuluanDesc"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:lineSpacingExtra="2dp"
-                        android:textColor="@color/inst_muted"
-                        android:textSize="13sp"
-                        tools:text="Android Studio adalah Integrated Development Environment (IDE) resmi dari Google..." />
-
-                    <!-- Section: File Materi -->
+                    <!-- Section: Daftar Pertemuan -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -284,56 +239,33 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="8dp"
-                            android:text="File Materi"
+                            android:text="Daftar Pertemuan"
                             android:textColor="@color/inst_navy"
                             android:textSize="14sp"
                             android:textStyle="bold" />
                     </LinearLayout>
 
-                    <!-- RecyclerView for File Materi -->
                     <androidx.recyclerview.widget.RecyclerView
-                        android:id="@+id/rvFileMateri"
+                        android:id="@+id/rvPertemuan"
+                        android:layout_width="match_parent"
+                        android:layout_height="0dp"
+                        android:layout_weight="1"
+                        android:clipToPadding="false"
+                        android:fadeScrollbars="false"
+                        android:paddingBottom="4dp"
+                        android:scrollbars="vertical" />
+
+                    <TextView
+                        android:id="@+id/tvEmptyPertemuan"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:nestedScrollingEnabled="false"
-                        tools:itemCount="3"
-                        tools:listitem="@layout/item_file_materi_pelajar" />
-
-                </LinearLayout>
-            </androidx.cardview.widget.CardView>
-
-            <!-- Learning Actions Row 1 -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:id="@+id/btnTandaiSelesai"
-                    android:layout_width="match_parent"
-                    android:layout_height="52dp"
-                    android:background="@drawable/inst_bg_btn_success"
-                    android:gravity="center"
-                    android:text="Tandai Selesai"
-                    android:textColor="@color/inst_white"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-
-            <!-- Learning Actions Row 2 -->
-            <TextView
-                android:id="@+id/btnTanyakanAi"
-                android:layout_width="match_parent"
-                android:layout_height="52dp"
-                android:layout_marginTop="12dp"
-                android:background="@drawable/inst_bg_btn_primary"
-                android:gravity="center"
-                android:text="Tanyakan Materi ke AI"
-                android:textColor="@color/inst_white"
-                android:textSize="16sp"
-                android:textStyle="bold" />
+                        android:layout_marginBottom="12dp"
+                        android:gravity="center"
+                        android:text="Belum ada pertemuan"
+                        android:textColor="@color/inst_muted"
+                        android:textSize="12sp"
+                        android:visibility="gone" />
 
         </LinearLayout>
-    </ScrollView>
+    </androidx.cardview.widget.CardView>
 </LinearLayout>

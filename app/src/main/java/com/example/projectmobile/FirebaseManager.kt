@@ -467,6 +467,7 @@ val isInstitusi = teacherClass.mode == "INSTITUSI"
          val isValid = if (isInstitusi) {
              teacherClass.code.isNotBlank() &&
                  teacherClass.name.isNotBlank() &&
+                 teacherClass.mataKulih.isNotBlank() &&
                  teacherClass.jenjang.isNotBlank() &&
                  teacherClass.ruang.isNotBlank() &&
                  teacherClass.capacity == 30 &&
@@ -508,6 +509,7 @@ val isInstitusi = teacherClass.mode == "INSTITUSI"
             "participantCount" to 0,
             "ownerUid" to uid,
             "teacherName" to teacherName.trim(),
+            "mataKulih" to teacherClass.mataKulih,
             "createdAt" to FieldValue.serverTimestamp(),
             "jenjang" to teacherClass.jenjang,
             "ruang" to teacherClass.ruang,
@@ -601,6 +603,7 @@ val isInstitusi = teacherClass.mode == "INSTITUSI"
             updates["jenjang"] = teacherClass.jenjang
             updates["ruang"] = teacherClass.ruang
             updates["prodi"] = teacherClass.prodi
+            updates["mataKulih"] = teacherClass.mataKulih
             updates["mode"] = teacherClass.mode
             updates["jumlahPertemuan"] = teacherClass.jumlahPertemuan
             updates["pertemuan"] = teacherClass.pertemuan

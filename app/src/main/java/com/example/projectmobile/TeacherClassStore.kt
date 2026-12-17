@@ -108,6 +108,8 @@ data class TeacherClass(
  val ruang: String = "",
  /** Prodi atau fakultas (kelas institusi; kosong untuk mandiri). */
  val prodi: String = "",
+ /** Nama mata kuliah (kelas institusi; kosong untuk mandiri). */
+ val mataKulih: String = "",
  /** "MANDIRI" atau "INSTITUSI". Default "MANDIRI" agar pemanggil lama tidak pecah. */
  val mode: String = "MANDIRI",
  /** Jumlah pertemuan otomatis (0 untuk mandiri). */
@@ -168,6 +170,7 @@ object TeacherClassStore {
                         jenjang = o.optString("jenjang"),
                         ruang = o.optString("ruang"),
                         prodi = o.optString("prodi"),
+                        mataKulih = o.optString("mataKulih"),
                         mode = o.optString("mode", "MANDIRI"),
                         jumlahPertemuan = o.optInt("jumlahPertemuan", 0),
                         pertemuan = o.optJSONArray("pertemuan")?.let { arr ->
@@ -216,6 +219,7 @@ object TeacherClassStore {
                     put("jenjang", c.jenjang)
                     put("ruang", c.ruang)
                     put("prodi", c.prodi)
+                    put("mataKulih", c.mataKulih)
                     put("mode", c.mode)
                     put("jumlahPertemuan", c.jumlahPertemuan)
                     put("pertemuan", JSONArray(c.pertemuan))
@@ -336,7 +340,8 @@ object TeacherClassStore {
         jumlahPertemuan: Int,
         jadwalMulai: Long,
         jadwalSelesai: Long,
-        ownerUid: String
+        ownerUid: String,
+        mataKulih: String = ""
     ): TeacherClass {
         require(ownerUid.isNotBlank()) { "UID pemilik kelas wajib tersedia." }
         require(jenjang.isNotBlank()) { "Jenjang wajib dipilih." }
@@ -354,7 +359,8 @@ val pertemuanJadwal = generatePertemuan(jadwalMulai, jadwalSelesai, jumlahPertem
             code = generateCode(ctx, name),
             name = name.trim(),
             description = description.trim(),
-            topic = jenjang, // mapping kompatibilitas
+            topic = jenjang, // mapping kompatibilitas,
+            mataKulih = mataKulih,
             category = "Institusi",
             level = "Reguler",
             capacity = 30, // terkunci 30

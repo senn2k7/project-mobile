@@ -14,13 +14,18 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.example.projectmobile.PertemuanJadwal
 import com.example.projectmobile.ui.pengajar.institusi.DetailKelasViewModel
 import com.example.projectmobile.ui.pengajar.institusi.DetailKelasViewModelFactory
 import com.example.projectmobile.ui.pengajar.institusi.FormatTanggal
 import com.example.projectmobile.ui.pengajar.institusi.Kelas
 import com.example.projectmobile.ui.pengajar.institusi.Materi
 import com.example.projectmobile.ui.pengajar.institusi.NameUtils
+import com.example.projectmobile.ui.pengajar.institusi.PengajarPertemuanAdapter
 import com.example.projectmobile.ui.pengajar.institusi.PengajarUiState
+import com.example.projectmobile.ui.pengajar.institusi.PertemuanPresensi
+import com.example.projectmobile.TeacherClassStore
+import com.example.projectmobile.susunPertemuanTampil
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
@@ -40,16 +45,14 @@ class DetailKelasPelajarInstitusiActivity : AppCompatActivity() {
     private lateinit var tvDosenAvatar: TextView
     private lateinit var tvDosenNama: TextView
     private lateinit var tvTanggal: TextView
-    private lateinit var tvPendahuluanDesc: TextView
-    private lateinit var rvFileMateri: RecyclerView
     private lateinit var tabMateri: TextView
     private lateinit var tabTugas: TextView
     private lateinit var tabKuis: TextView
     private lateinit var tabDiskusi: TextView
-    private lateinit var btnTandaiSelesai: TextView
-    private lateinit var btnTanyakanAi: TextView
+    private lateinit var rvPertemuan: RecyclerView
+    private lateinit var tvEmptyPertemuan: TextView
 
-    private lateinit var materiAdapter: PelajarFileMateriAdapter
+    private lateinit var pertemuanAdapter: PengajarPertemuanAdapter
     private var currentKelasId: String = ""
     private var currentClassName: String = "Pengenalan Android Studio"
 
@@ -84,19 +87,7 @@ class DetailKelasPelajarInstitusiActivity : AppCompatActivity() {
                             tvDosenAvatar.text = NameUtils.getInisial(kelas.dosenPengampu)
                             tvDosenAvatar.background = UiKit.rounded(this@DetailKelasPelajarInstitusiActivity, NameUtils.getWarnaAvatar(this@DetailKelasPelajarInstitusiActivity, kelas.dosenPengampu), 20)
                             tvTanggal.text = FormatTanggal.formatTanpaTahun(kelas.tanggalPertemuan)
-                            tvPendahuluanDesc.text = if (kelas.deskripsi.isNotBlank()) kelas.deskripsi else "Belum ada deskripsi materi."
-                        }
-                    }
-                }
-
-                launch {
-                    viewModel.materiState.collectLatest { state ->
-                        if (state is PengajarUiState.Success<*>) {
-                            @Suppress("UNCHECKED_CAST")
-                            val list = state.data as List<Materi>
-                            materiAdapter.submitList(list)
-                        } else {
-                            materiAdapter.submitList(emptyList())
+                            renderPertemuan(kelas)
                         }
                     }
                 }
@@ -115,24 +106,53 @@ class DetailKelasPelajarInstitusiActivity : AppCompatActivity() {
         tvDosenAvatar = findViewById(R.id.tvDosenAvatar)
         tvDosenNama = findViewById(R.id.tvDosenNama)
         tvTanggal = findViewById(R.id.tvTanggal)
-        tvPendahuluanDesc = findViewById(R.id.tvPendahuluanDesc)
-        rvFileMateri = findViewById(R.id.rvFileMateri)
 
         tabMateri = findViewById(R.id.tabMateri)
         tabTugas = findViewById(R.id.tabTugas)
         tabKuis = findViewById(R.id.tabKuis)
         tabDiskusi = findViewById(R.id.tabDiskusi)
 
-        btnTandaiSelesai = findViewById(R.id.btnTandaiSelesai)
-        btnTanyakanAi = findViewById(R.id.btnTanyakanAi)
+        rvPertemuan = findViewById(R.id.rvPertemuan)
+        tvEmptyPertemuan = findViewById(R.id.tvEmptyPertemuan)
+    }
+
+    private fun renderPertemuan(kelas: Kelas) {
+        val lokal = TeacherClassStore.byCode(this, kelas.kodeKelas.ifBlank { kelas.id })
+            ?.pertemuanJadwal.orEmpty()
+        val list = susunPertemuanTampil(
+            jumlah = kelas.jumlahPertemuan,
+            cloud = kelas.pertemuanJadwal,
+            lokal = lokal,
+            jadwalMulai = kelas.jadwalMulai,
+            jadwalSelesai = kelas.jadwalSelesai
+        )
+        val cloudByKe = kelas.pertemuanJadwal.associateBy { it.ke }
+        val lokalByKe = lokal.associateBy { it.ke }
+        val merged = list.map { p ->
+            val c = cloudByKe[p.ke]
+            val l = lokalByKe[p.ke]
+            p.copy(
+                topik = c?.topik?.ifBlank { l?.topik.orEmpty() } ?: l?.topik.orEmpty(),
+                lampiranNama = c?.lampiranNama?.ifBlank { l?.lampiranNama.orEmpty() } ?: l?.lampiranNama.orEmpty(),
+                lampiranUrl = c?.lampiranUrl?.ifBlank { l?.lampiranUrl.orEmpty() } ?: l?.lampiranUrl.orEmpty(),
+                sudahPresensi = c?.sudahPresensi == true || l?.sudahPresensi == true ||
+                    PertemuanPresensi.penuh(this, kelas.id, p.ke)
+            )
+        }
+        if (merged.isEmpty()) {
+            rvPertemuan.visibility = View.GONE
+            tvEmptyPertemuan.visibility = View.VISIBLE
+        } else {
+            rvPertemuan.visibility = View.VISIBLE
+            tvEmptyPertemuan.visibility = View.GONE
+            pertemuanAdapter.submitList(merged)
+        }
     }
 
     private fun setupRecyclerView() {
-        rvFileMateri.layoutManager = LinearLayoutManager(this)
-        materiAdapter = PelajarFileMateriAdapter { materi ->
-            Toast.makeText(this, "Buka file: ${materi.namaFile.ifBlank { materi.judul }}", Toast.LENGTH_SHORT).show()
-        }
-        rvFileMateri.adapter = materiAdapter
+        rvPertemuan.layoutManager = LinearLayoutManager(this)
+        pertemuanAdapter = PengajarPertemuanAdapter { /* daftar saja, tanpa aksi edit pelajar */ }
+        rvPertemuan.adapter = pertemuanAdapter
     }
 
     private fun setupListeners() {
@@ -159,19 +179,6 @@ class DetailKelasPelajarInstitusiActivity : AppCompatActivity() {
             val mode = intent.getStringExtra(ModePembelajaranActivity.EXTRA_MODE_PEMBELAJARAN) ?: ModePembelajaranActivity.MODE_INSTITUSI
             val intent = UiKit.withProfile(Intent(this, DiskusiPelajarInstitusiActivity::class.java), role, mode).apply {
                 putExtra(DiskusiPelajarInstitusiActivity.EXTRA_KELAS_ID, currentKelasId)
-            }
-            startActivity(intent)
-        }
-
-        btnTandaiSelesai.setOnClickListener {
-            Toast.makeText(this, "Materi ditandai selesai (TODO - belum tersimpan)", Toast.LENGTH_SHORT).show()
-        }
-
-        btnTanyakanAi.setOnClickListener {
-            val role = intent.getStringExtra(PilihPeranActivity.EXTRA_ROLE) ?: PilihPeranActivity.ROLE_PELAJAR
-            val mode = intent.getStringExtra(ModePembelajaranActivity.EXTRA_MODE_PEMBELAJARAN) ?: ModePembelajaranActivity.MODE_INSTITUSI
-            val intent = UiKit.withProfile(Intent(this, KelolaAiAsistenPelajarActivity::class.java), role, mode).apply {
-                putExtra(KelolaAiAsistenPelajarActivity.EXTRA_KELAS_ID, currentKelasId)
             }
             startActivity(intent)
         }

@@ -23,12 +23,15 @@ import java.util.Locale
 data class PelajarKelasUiModel(
     val id: String = "",
     val namaMataKuliah: String = "",
+    val namaKelas: String = "",
+    val ruang: String = "",
     val warna: String = "#1D5EFF",
     val dosen: String = "",
     val pertemuanKe: Int = 0,
     val tanggalPertemuan: Long = 0L,
     val topikPertemuan: String = "",
-    val progresPersen: Int = -1
+    val progresPersen: Int = -1,
+    val jenisInstitusi: String = ""
 )
 
 suspend fun List<PengajarKelas>.keUiModel(
@@ -38,7 +41,7 @@ suspend fun List<PengajarKelas>.keUiModel(
 ): List<PelajarKelasUiModel> {
     return this.map { pengajarKelas ->
         val kelasObj = repo.kelasById(pengajarKelas.id).firstOrNull()
-        
+
         // Progress calculation
         val tugasList = tugasRepo.tugasPerKelas(pengajarKelas.id).firstOrNull() ?: emptyList()
         val totalPelajar = pengajarKelas.jumlahPelajar
@@ -53,17 +56,33 @@ suspend fun List<PengajarKelas>.keUiModel(
         // Topic matching
         val materiList = materiRepo.materiPerKelas(pengajarKelas.id).firstOrNull() ?: emptyList()
         val pKe = kelasObj?.pertemuanKe ?: 0
-        val topik = materiList.find { it.pertemuanKe == pKe }?.judul.orEmpty()
+
+        val now = System.currentTimeMillis()
+        val nextJadwal = kelasObj?.pertemuanJadwal
+            ?.filter { it.mulai > 0L }
+            ?.minByOrNull { p ->
+                when {
+                    p.selesai >= now -> p.mulai                 // sedang/akan datang
+                    else -> Long.MAX_VALUE / 2 + p.mulai        // sudah lewat
+                }
+            }
+        val jadwalTampil = nextJadwal?.mulai ?: (kelasObj?.tanggalPertemuan ?: 0L)
+        val pertemuanLabel = nextJadwal?.ke ?: pKe
+        val topik = nextJadwal?.topik?.ifBlank { null }
+            ?: materiList.find { it.pertemuanKe == pertemuanLabel }?.judul.orEmpty()
 
         PelajarKelasUiModel(
             id = pengajarKelas.id,
             namaMataKuliah = pengajarKelas.namaMataKuliah,
+            namaKelas = pengajarKelas.namaKelas.ifBlank { pengajarKelas.namaMataKuliah },
+            ruang = kelasObj?.ruang.orEmpty().ifBlank { pengajarKelas.ruang },
             warna = pengajarKelas.warna,
             dosen = kelasObj?.dosenPengampu.orEmpty(),
-            pertemuanKe = pKe,
-            tanggalPertemuan = kelasObj?.tanggalPertemuan ?: 0L,
+            pertemuanKe = pertemuanLabel,
+            tanggalPertemuan = jadwalTampil,
             topikPertemuan = topik,
-            progresPersen = progres
+            progresPersen = progres,
+            jenisInstitusi = pengajarKelas.jenisInstitusi
         )
     }
 }
@@ -122,11 +141,18 @@ fun bindPelajarKelasCard(
     val flIconContainer = cardView.findViewById<FrameLayout>(R.id.flIconContainer)
     val ivKelasIcon = cardView.findViewById<ImageView>(R.id.ivKelasIcon)
 
-    tvNamaMataKuliah.text = item.namaMataKuliah
+    tvNamaMataKuliah.text = if (item.jenisInstitusi.isNotBlank() && item.jenisInstitusi != "Mandiri") {
+        "${item.namaMataKuliah} ${item.namaKelas}"
+    } else {
+        item.namaKelas
+    }
 
-    if (item.dosen.isNotBlank()) {
+    val dosenRuang = listOf(item.ruang, item.dosen)
+        .filter { it.isNotBlank() }
+        .joinToString(" • ")
+    if (dosenRuang.isNotBlank()) {
         tvDosen.visibility = View.VISIBLE
-        tvDosen.text = item.dosen
+        tvDosen.text = dosenRuang
     } else {
         tvDosen.visibility = View.GONE
     }
@@ -139,14 +165,17 @@ fun bindPelajarKelasCard(
         layoutProgress?.visibility = View.GONE
     }
 
-    if (item.pertemuanKe > 0) {
-        layoutPertemuan?.visibility = View.VISIBLE
-        val textPertemuan = if (item.topikPertemuan.isNotBlank()) {
+    // Jadwal pertemuan (langsung dari input pengajar di kelas)
+    val jamPertemuan = if (item.tanggalPertemuan > 0L) {
+        if (item.topikPertemuan.isNotBlank()) {
             cardView.context.getString(R.string.pertemuan_topik_format, item.pertemuanKe, item.topikPertemuan)
         } else {
             cardView.context.getString(R.string.pertemuan_format, item.pertemuanKe)
         }
-        tvPertemuan.text = textPertemuan
+    } else ""
+    if (jamPertemuan.isNotBlank()) {
+        layoutPertemuan?.visibility = View.VISIBLE
+        tvPertemuan.text = jamPertemuan
     } else {
         layoutPertemuan?.visibility = View.GONE
     }

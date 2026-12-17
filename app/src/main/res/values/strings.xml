@@ -199,6 +199,9 @@
     <string name="inst_pengajar_kelas_nama">Semester</string>
     <string name="inst_pengajar_kelas_nama_hint">Contoh: 5C (5 = semester, C = kelas)</string>
     <string name="inst_pengajar_kelas_nama_wajib">Semester wajib diisi</string>
+    <string name="inst_pengajar_kelas_mata_kulih_label">Mata Kuliah</string>
+    <string name="inst_pengajar_kelas_mata_kulih_hint">Contoh: Pemrograman Mobile</string>
+    <string name="inst_pengajar_kelas_mata_kulih_wajib">Mata kuliah wajib diisi</string>
     <string name="inst_pengajar_kelas_prodi">Prodi atau Fakultas</string>
     <string name="inst_pengajar_kelas_prodi_hint">Contoh: Teknik Informatika</string>
     <string name="inst_pengajar_kelas_prodi_wajib">Prodi atau fakultas wajib diisi</string>

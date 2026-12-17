@@ -57,7 +57,7 @@ class FirestorePengajarKelasRepository : PengajarKelasRepository {
         }
         return Kelas(
             id = doc.id,
-            namaMataKuliah = str("topic", "name"),
+            namaMataKuliah = str("mataKulih", "topic", "name"),
             namaKelas = str("name"),
             kodeKelas = str("code").ifBlank { doc.id },
             jenisInstitusi = str("category"),
@@ -260,11 +260,27 @@ class FirestorePengajarKelasRepository : PengajarKelasRepository {
             close()
             return@callbackFlow
         }
-        val registration = db.collection("kelas_institusi").document(id)
-            .addSnapshotListener { snapshot, _ ->
-                trySend(if (snapshot != null && snapshot.exists()) mapKelas(snapshot) else null)
+        val paths = listOf("kelas_institusi", "kelas_mandiri")
+        val docsByPath = mutableMapOf<String, DocumentSnapshot>()
+        val livePath = mutableSetOf<String>()
+
+        fun emitResolved() {
+            val doc = docsByPath["kelas_institusi"] ?: docsByPath["kelas_mandiri"]
+            trySend(if (doc != null && doc.exists()) mapKelas(doc) else null)
+        }
+
+        val regs = mutableListOf<ListenerRegistration>()
+        for (path in paths) {
+            val reg = db.collection(path).document(id).addSnapshotListener { snapshot, _ ->
+                if (snapshot != null) {
+                    docsByPath[path] = snapshot
+                    livePath.add(path)
+                    emitResolved()
+                }
             }
-        awaitClose { registration.remove() }
+            regs.add(reg)
+        }
+        awaitClose { regs.forEach { it.remove() } }
     }
 
     override suspend fun tambahPertemuan(kelasId: String, mulaiMillis: Long, selesaiMillis: Long): Result<Int> =
