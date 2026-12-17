@@ -170,18 +170,13 @@ class FakePengajarKelasRepository : PengajarKelasRepository {
         return Result.success(nextKe)
     }
 
-    override suspend fun updatePertemuan(kelasId: String, ke: Int, topik: String?, lampiranNama: String?, lampiranUrl: String?, sudahPresensi: Boolean?): Result<Unit> {
+    override suspend fun updatePertemuan(kelasId: String, ke: Int, sudahPresensi: Boolean): Result<Unit> {
         val current = allKelasFlow.value
         val idx = current.indexOfFirst { it.id == kelasId }
         if (idx == -1) return Result.failure(Exception("Kelas tidak ditemukan"))
         val kelas = current[idx]
         val updatedPertemuan = kelas.pertemuanJadwal.map {
-            if (it.ke != ke) it else it.copy(
-                topik = topik ?: it.topik,
-                lampiranNama = lampiranNama ?: it.lampiranNama,
-                lampiranUrl = lampiranUrl ?: it.lampiranUrl,
-                sudahPresensi = sudahPresensi ?: it.sudahPresensi
-            )
+            if (it.ke != ke) it else it.copy(sudahPresensi = sudahPresensi)
         }
         val updated = current.toMutableList()
         updated[idx] = kelas.copy(pertemuanJadwal = updatedPertemuan)

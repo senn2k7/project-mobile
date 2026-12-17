@@ -321,10 +321,7 @@ class FirestorePengajarKelasRepository : PengajarKelasRepository {
     override suspend fun updatePertemuan(
         kelasId: String,
         ke: Int,
-        topik: String?,
-        lampiranNama: String?,
-        lampiranUrl: String?,
-        sudahPresensi: Boolean?
+        sudahPresensi: Boolean
     ): Result<Unit> = suspendCancellableCoroutine { c ->
         if (kelasId.isBlank()) {
             if (c.isActive) c.resume(Result.failure(Exception("Kode kelas kosong")))
@@ -344,10 +341,7 @@ class FirestorePengajarKelasRepository : PengajarKelasRepository {
                 else {
                     val mutable = HashMap<String, Any?>()
                     for ((k, v) in item) mutable[k.toString()] = v
-                    if (topik != null) mutable["topik"] = topik
-                    if (lampiranNama != null) mutable["lampiranNama"] = lampiranNama
-                    if (lampiranUrl != null) mutable["lampiranUrl"] = lampiranUrl
-                    if (sudahPresensi != null) mutable["sudahPresensi"] = sudahPresensi
+                    mutable["sudahPresensi"] = sudahPresensi
                     mutable
                 }
             }
@@ -356,6 +350,7 @@ class FirestorePengajarKelasRepository : PengajarKelasRepository {
         }.addOnSuccessListener { if (c.isActive) c.resume(Result.success(Unit)) }
          .addOnFailureListener { e -> if (c.isActive) c.resume(Result.failure(e)) }
     }
+
 }
 
 /**

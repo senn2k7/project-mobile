@@ -64,14 +64,11 @@ class DetailKelasViewModel(
 
     fun updatePertemuan(
         ke: Int,
-        topik: String? = null,
-        lampiranNama: String? = null,
-        lampiranUrl: String? = null,
-        sudahPresensi: Boolean? = null,
+        sudahPresensi: Boolean,
         onResult: (Result<Unit>) -> Unit = {}
     ) {
         viewModelScope.launch {
-            onResult(kelasRepo.updatePertemuan(kelasId, ke, topik, lampiranNama, lampiranUrl, sudahPresensi))
+            onResult(kelasRepo.updatePertemuan(kelasId, ke, sudahPresensi))
         }
     }
 }

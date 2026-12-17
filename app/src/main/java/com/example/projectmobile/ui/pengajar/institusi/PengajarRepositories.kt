@@ -32,8 +32,12 @@ interface PengajarKelasRepository {
     fun kelasById(id: String): Flow<Kelas?>
     suspend fun tambahPertemuan(kelasId: String, mulaiMillis: Long, selesaiMillis: Long): Result<Int>
 
-    /** Update sebagian field pertemuan ke-`ke`; parameter null berarti field lama dipertahankan. */
-    // updatePertemuan dihapus
+    /** Update status presensi pertemuan ke-`ke`. */
+    suspend fun updatePertemuan(
+        kelasId: String,
+        ke: Int,
+        sudahPresensi: Boolean
+    ): Result<Unit>
 }
 
 interface MateriRepository {
@@ -142,7 +146,7 @@ class EmptyPengajarKelasRepository : PengajarKelasRepository {
     override fun getKelasDiikuti(searchQuery: String, pelajarId: String): Flow<List<PengajarKelas>> = flowOf(emptyList())
     override fun kelasById(id: String): Flow<Kelas?> = flowOf(null)
     override suspend fun tambahPertemuan(kelasId: String, mulaiMillis: Long, selesaiMillis: Long): Result<Int> = Result.failure(Exception("Belum terhubung ke database"))
-    // updatePertemuan dihapus
+    override suspend fun updatePertemuan(kelasId: String, ke: Int, sudahPresensi: Boolean): Result<Unit> = Result.failure(Exception("Belum terhubung ke database"))
 }
 
 class EmptyMateriRepository : MateriRepository {
