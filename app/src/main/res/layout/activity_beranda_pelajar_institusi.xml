@@ -317,6 +317,25 @@
                     android:textStyle="bold" />
 
                 <TextView
+                    android:id="@+id/btnGabungKelas"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="8dp"
+                    android:minHeight="36dp"
+                    android:background="@drawable/inst_bg_chip_action"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="sans-serif-medium"
+                    android:foreground="?attr/selectableItemBackground"
+                    android:gravity="center"
+                    android:paddingHorizontal="14dp"
+                    android:paddingVertical="6dp"
+                    android:text="Gabung Kelas"
+                    android:textColor="@color/inst_primary"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <TextView
                     android:id="@+id/tvLihatSemuaKelas"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"

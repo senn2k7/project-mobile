@@ -342,23 +342,54 @@ class HomeActivity : AppCompatActivity() {
         }
 
         // 4. Section: Kelas Saya
-        val kelasHeader = createSectionHeader("Kelas Saya", showAction = true, onActionClick = {
-            if (role == PilihPeranActivity.ROLE_PENGAJAR) {
-                val intent = Intent(this, KelasSayaActivity::class.java).apply {
-                    putExtra(ModePembelajaranActivity.EXTRA_MODE_PEMBELAJARAN, mode)
-                    putExtra(PilihPeranActivity.EXTRA_ROLE, role)
+        val kelasHeader = createSectionHeader(
+            title = "Kelas Saya",
+            showAction = true,
+            onActionClick = {
+                if (role == PilihPeranActivity.ROLE_PENGAJAR) {
+                    val intent = Intent(this, KelasSayaActivity::class.java).apply {
+                        putExtra(ModePembelajaranActivity.EXTRA_MODE_PEMBELAJARAN, mode)
+                        putExtra(PilihPeranActivity.EXTRA_ROLE, role)
+                    }
+                    startActivity(intent)
+                } else if (role == PilihPeranActivity.ROLE_PELAJAR && mode == ModePembelajaranActivity.MODE_INSTITUSI) {
+                    val intent = Intent(this, KelasPelajarInstitusiActivity::class.java).apply {
+                        putExtra(ModePembelajaranActivity.EXTRA_MODE_PEMBELAJARAN, mode)
+                        putExtra(PilihPeranActivity.EXTRA_ROLE, role)
+                    }
+                    startActivity(intent)
+                } else if (role == PilihPeranActivity.ROLE_PELAJAR && mode == ModePembelajaranActivity.MODE_MANDIRI) {
+                    UiKit.open(this, DaftarKelasActivity::class.java, role, mode)
                 }
-                startActivity(intent)
-            } else if (role == PilihPeranActivity.ROLE_PELAJAR && mode == ModePembelajaranActivity.MODE_INSTITUSI) {
-                val intent = Intent(this, KelasPelajarInstitusiActivity::class.java).apply {
-                    putExtra(ModePembelajaranActivity.EXTRA_MODE_PEMBELAJARAN, mode)
-                    putExtra(PilihPeranActivity.EXTRA_ROLE, role)
+            },
+            prefixAction = if (role == PilihPeranActivity.ROLE_PELAJAR && mode == ModePembelajaranActivity.MODE_INSTITUSI) {
+                {
+                    val btn = TextView(this).apply {
+                        text = "Gabung Kelas"
+                        textSize = 12f
+                        setTextColor(Color.rgb(29, 94, 255))
+                        setTypeface(null, Typeface.BOLD)
+                        gravity = Gravity.CENTER
+                        setPadding(dp(12), dp(6), dp(12), dp(6))
+                        background = roundedBackground(Color.rgb(232, 242, 255), 18)
+                        isClickable = true
+                        isFocusable = true
+                        setOnClickListener {
+                            val intent = Intent(this@HomeActivity, GabungKelasActivity::class.java).apply {
+                                putExtra(PilihPeranActivity.EXTRA_ROLE, role)
+                                putExtra(ModePembelajaranActivity.EXTRA_MODE_PEMBELAJARAN, mode)
+                                putExtra("EXTRA_TITLE", "Gabung Kelas")
+                            }
+                            startActivity(intent)
+                        }
+                    }
+                    btn.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                        marginEnd = dp(8)
+                    }
+                    btn
                 }
-                startActivity(intent)
-            } else if (role == PilihPeranActivity.ROLE_PELAJAR && mode == ModePembelajaranActivity.MODE_MANDIRI) {
-                UiKit.open(this, DaftarKelasActivity::class.java, role, mode)
-            }
-        })
+            } else null
+        )
         val kelasHeaderParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
             topMargin = dp(24)
         }
@@ -1269,11 +1300,18 @@ class HomeActivity : AppCompatActivity() {
         }
     }
 
-    private fun createSectionHeader(title: String, showAction: Boolean = true, onActionClick: (() -> Unit)? = null): View {
+    private fun createSectionHeader(
+        title: String,
+        showAction: Boolean = true,
+        onActionClick: (() -> Unit)? = null,
+        prefixAction: (() -> View)? = null
+    ): View {
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
+
+        prefixAction?.let { header.addView(it()) }
 
         val titleTv = TextView(this).apply {
             text = title

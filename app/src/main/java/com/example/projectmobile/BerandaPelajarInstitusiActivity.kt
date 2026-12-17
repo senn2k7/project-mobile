@@ -50,6 +50,7 @@ class BerandaPelajarInstitusiActivity : AppCompatActivity() {
     private lateinit var containerKelasPreview: LinearLayout
     private lateinit var containerAgendaPreview: LinearLayout
     private lateinit var tvLihatSemuaKelas: TextView
+    private lateinit var btnGabungKelas: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -92,7 +93,7 @@ class BerandaPelajarInstitusiActivity : AppCompatActivity() {
         containerKelasPreview = findViewById(R.id.containerKelasPreview)
         containerAgendaPreview = findViewById(R.id.containerAgendaPreview)
         tvLihatSemuaKelas = findViewById(R.id.tvLihatSemuaKelas)
-
+        btnGabungKelas = findViewById(R.id.btnGabungKelas)
     }
     private fun setupBottomNav() {
         val bottomNavContainer = findViewById<FrameLayout>(R.id.bottomNavContainer)
@@ -106,6 +107,16 @@ class BerandaPelajarInstitusiActivity : AppCompatActivity() {
                 putExtra(ModePembelajaranActivity.EXTRA_MODE_PEMBELAJARAN, ModePembelajaranActivity.MODE_INSTITUSI)
             }
             startActivity(intent)
+        }
+        btnGabungKelas.setOnClickListener {
+            val role = intent.getStringExtra(PilihPeranActivity.EXTRA_ROLE) ?: PilihPeranActivity.ROLE_PELAJAR
+            val mode = intent.getStringExtra(ModePembelajaranActivity.EXTRA_MODE_PEMBELAJARAN) ?: ModePembelajaranActivity.MODE_INSTITUSI
+            val gabungIntent = Intent(this, GabungKelasActivity::class.java).apply {
+                putExtra(PilihPeranActivity.EXTRA_ROLE, role)
+                putExtra(ModePembelajaranActivity.EXTRA_MODE_PEMBELAJARAN, mode)
+                putExtra("EXTRA_TITLE", "Gabung Kelas")
+            }
+            startActivity(gabungIntent)
         }
         findViewById<ImageView>(R.id.btnNotif).setOnClickListener {
             val role = intent.getStringExtra(PilihPeranActivity.EXTRA_ROLE) ?: PilihPeranActivity.ROLE_PELAJAR

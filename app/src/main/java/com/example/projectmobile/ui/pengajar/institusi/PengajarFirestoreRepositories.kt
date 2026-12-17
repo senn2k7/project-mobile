@@ -2,13 +2,13 @@ package com.example.projectmobile.ui.pengajar.institusi
 
 import com.example.projectmobile.FirebaseAuthManager
 import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 
@@ -141,8 +141,118 @@ class FirestorePengajarKelasRepository : PengajarKelasRepository {
         awaitClose { registration.remove() }
     }
 
-    override fun getKelasDiikuti(searchQuery: String, pelajarId: String): Flow<List<PengajarKelas>> =
-        flowOf(emptyList())
+    private fun toPengajarKelas(doc: DocumentSnapshot, code: String): PengajarKelas {
+        if (doc.reference.path.startsWith("kelas_institusi/")) {
+            val k = mapKelas(doc)
+            return PengajarKelas(
+                id = doc.id,
+                namaMataKuliah = k.namaMataKuliah,
+                namaKelas = k.namaKelas,
+                kodeKelas = k.kodeKelas,
+                jenisInstitusi = k.jenisInstitusi,
+                semester = k.semester,
+                ikon = if (k.jenisInstitusi.contains("data", true)) "ic_database" else "ic_book",
+                jumlahPelajar = k.jumlahPelajar,
+                guruId = k.guruId,
+                arsip = k.arsip,
+                jenjang = k.jenjang,
+                ruang = k.ruang,
+                prodi = k.prodi,
+                jadwalMulai = k.jadwalMulai,
+                jadwalSelesai = k.jadwalSelesai
+            )
+        }
+        val name = doc.getString("name").orEmpty()
+        val topic = doc.getString("topic").orEmpty()
+        return PengajarKelas(
+            id = doc.id,
+            namaMataKuliah = topic.ifBlank { name },
+            namaKelas = name,
+            kodeKelas = doc.getString("code").orEmpty().ifBlank { code },
+            jenisInstitusi = "Mandiri",
+            semester = "",
+            ikon = "ic_book",
+            jumlahPelajar = (doc.getLong("participantCount") ?: 0L).toInt(),
+            guruId = doc.getString("ownerUid").orEmpty(),
+            arsip = false
+        )
+    }
+
+    override fun getKelasDiikuti(searchQuery: String, pelajarId: String): Flow<List<PengajarKelas>> = callbackFlow {
+        val uid = pelajarId.ifBlank { FirebaseAuthManager.currentUser?.uid.orEmpty() }
+        if (uid.isBlank()) {
+            trySend(emptyList())
+            close()
+            return@callbackFlow
+        }
+        val membershipRef = db.collection("pelajar_mandiri").document(uid).collection("kelas_diikuti")
+        val paths = listOf("kelas_institusi", "kelas_mandiri")
+        val docsByCode = mutableMapOf<String, MutableMap<String, DocumentSnapshot>>()
+        val listenersByCode = mutableMapOf<String, MutableList<ListenerRegistration>>()
+        val firedByCode = mutableMapOf<String, Int>()
+        var knownCodes = emptyList<String>()
+        val kelasByCode = mutableMapOf<String, PengajarKelas>()
+
+        fun refresh(code: String) {
+            val docs = docsByCode[code]
+            val doc = docs?.get("kelas_institusi/$code") ?: docs?.get("kelas_mandiri/$code")
+            if (doc != null) kelasByCode[code] = toPengajarKelas(doc, code) else kelasByCode.remove(code)
+        }
+
+        fun emitIfResolved() {
+            if (knownCodes.any { (firedByCode[it] ?: 0) < paths.size }) return
+            val filtered = kelasByCode.values.filter { k ->
+                searchQuery.isBlank() ||
+                    k.namaMataKuliah.contains(searchQuery, true) ||
+                    k.namaKelas.contains(searchQuery, true) ||
+                    k.kodeKelas.contains(searchQuery, true)
+            }
+            trySend(filtered)
+        }
+
+        fun attach(code: String) {
+            if (listenersByCode.containsKey(code)) return
+            val regs = mutableListOf<ListenerRegistration>()
+            for (path in paths) {
+                val reg = db.collection(path).document(code).addSnapshotListener { snapshot, _ ->
+                    firedByCode[code] = (firedByCode[code] ?: 0) + 1
+                    if (snapshot != null) {
+                        val docs = docsByCode.getOrPut(code) { mutableMapOf() }
+                        if (snapshot.exists()) docs["$path/$code"] = snapshot else docs.remove("$path/$code")
+                        refresh(code)
+                    }
+                    emitIfResolved()
+                }
+                regs.add(reg)
+            }
+            listenersByCode[code] = regs
+        }
+
+        val registration = membershipRef.addSnapshotListener { snapshot, _ ->
+            val codes = (snapshot?.documents ?: emptyList())
+                .map { it.getString("classCode") ?: it.id }
+                .distinct()
+            for (code in listenersByCode.keys - codes.toSet()) {
+                listenersByCode[code]?.forEach { it.remove() }
+                listenersByCode.remove(code)
+                docsByCode.remove(code)
+                firedByCode.remove(code)
+                kelasByCode.remove(code)
+            }
+            knownCodes = codes
+            for (code in codes) attach(code)
+            emitIfResolved()
+        }
+
+
+        awaitClose {
+            registration.remove()
+            listenersByCode.values.forEach { list -> list.forEach { it.remove() } }
+            listenersByCode.clear()
+            docsByCode.clear()
+            firedByCode.clear()
+        }
+    }
 
     override fun kelasById(id: String): Flow<Kelas?> = callbackFlow {
         if (id.isBlank()) {
