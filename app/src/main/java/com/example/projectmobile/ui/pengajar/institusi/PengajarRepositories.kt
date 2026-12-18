@@ -74,7 +74,7 @@ interface HasilKuisRepository {
 }
 
 interface PengumpulanRepository {
-    fun statusPengumpulan(tugasId: String, query: String = "", filterStatus: String = "SEMUA"): Flow<DaftarPengumpulan>
+    fun statusPengumpulan(tugasId: String, query: String = "", filterStatus: String = "SEMUA", kelasId: String = ""): Flow<DaftarPengumpulan>
     suspend fun kumpulkanTugas(tugasId: String, pelajarId: String, jawabanText: String, lampiran: FileLampiranInput?): Result<String>
     fun getPengumpulanPelajar(pelajarId: String = ""): Flow<List<Pengumpulan>>
     fun pengumpulanById(id: String): Flow<Pengumpulan?>
@@ -272,7 +272,7 @@ class EmptyHasilKuisRepository : HasilKuisRepository {
 }
 
 class EmptyPengumpulanRepository : PengumpulanRepository {
-    override fun statusPengumpulan(tugasId: String, query: String, filterStatus: String): Flow<DaftarPengumpulan> = flowOf(DaftarPengumpulan())
+    override fun statusPengumpulan(tugasId: String, query: String, filterStatus: String, kelasId: String): Flow<DaftarPengumpulan> = flowOf(DaftarPengumpulan())
     override suspend fun kumpulkanTugas(tugasId: String, pelajarId: String, jawabanText: String, lampiran: FileLampiranInput?): Result<String> = Result.failure(Exception("Belum terhubung ke database"))
     override fun getPengumpulanPelajar(pelajarId: String): Flow<List<Pengumpulan>> = flowOf(emptyList())
     override fun pengumpulanById(id: String): Flow<Pengumpulan?> = flowOf(null)
@@ -498,61 +498,45 @@ class FirestoreTugasRepository : TugasRepository {
 }
 
 object PengajarRepositoryProvider {
-    private val fakeProfilRepo by lazy { FakePengajarProfilRepository() }
-    private val fakeProfilPelajarRepo by lazy { FakeProfilPelajarRepository() }
-    private val fakeKelasRepo by lazy { FakePengajarKelasRepository() }
-    private val fakeMateriRepo by lazy { FakeMateriRepository() }
-    private val fakeTugasRepo by lazy { FakeTugasRepository(fakeKelasRepo) }
-    private val fakeKuisRepo by lazy { FakeKuisRepository(fakeKelasRepo) }
-    private val fakeHasilKuisRepo by lazy { FakeHasilKuisRepository() }
-    private val fakePengumpulanRepo by lazy { FakePengumpulanRepository() }
-    private val fakeStatistikRepo by lazy { FakePengajarStatistikRepository() }
-    private val fakeNotifikasiRepo by lazy { FakePengajarNotifikasiRepository() }
-    private val fakeDiskusiRepo by lazy { FakeDiskusiRepository() }
-    private val fakeChatAiRepo by lazy { FakeChatAiRepository() }
-    private val fakeAktivitasPelajarRepo by lazy { FakeAktivitasPelajarRepository() }
-    private val fakeNotifikasiPelajarRepo by lazy { FakePelajarNotifikasiRepository() }
-
     fun provideProfilRepo(): PengajarProfilRepository =
-        if (PengajarRepoConfig.useFakeData) fakeProfilRepo
-        else FirestorePengajarProfilRepository()
+        FirestorePengajarProfilRepository()
 
     fun provideProfilPelajarRepo(): ProfilPelajarRepository =
-        if (PengajarRepoConfig.useFakeData) fakeProfilPelajarRepo else FirestoreProfilPelajarRepository()
+        FirestoreProfilPelajarRepository()
 
     fun provideKelasRepo(): KelasRepository =
-        if (PengajarRepoConfig.useFakeData) fakeKelasRepo else FirestorePengajarKelasRepository()
+        FirestorePengajarKelasRepository()
 
     fun provideMateriRepo(): MateriRepository =
-        if (PengajarRepoConfig.useFakeData) fakeMateriRepo else FirestoreMateriRepository()
+        FirestoreMateriRepository()
 
     fun provideTugasRepo(): TugasRepository =
-        if (PengajarRepoConfig.useFakeData) fakeTugasRepo else FirestoreTugasRepository()
+        FirestoreTugasRepository()
 
     fun provideKuisRepo(): KuisRepository =
-        if (PengajarRepoConfig.useFakeData) fakeKuisRepo else EmptyKuisRepository()
+        EmptyKuisRepository()
 
     fun provideHasilKuisRepo(): HasilKuisRepository =
-        if (PengajarRepoConfig.useFakeData) fakeHasilKuisRepo else EmptyHasilKuisRepository()
+        EmptyHasilKuisRepository()
 
     fun providePengumpulanRepo(): PengumpulanRepository =
-        if (PengajarRepoConfig.useFakeData) fakePengumpulanRepo else EmptyPengumpulanRepository()
+        FirestorePengumpulanRepository()
 
     fun provideDiskusiRepo(): DiskusiRepository =
-        if (PengajarRepoConfig.useFakeData) fakeDiskusiRepo else EmptyDiskusiRepository()
+        EmptyDiskusiRepository()
 
     fun provideChatAiRepo(): ChatAiRepository =
-        if (PengajarRepoConfig.useFakeData) fakeChatAiRepo else EmptyChatAiRepository()
+        EmptyChatAiRepository()
 
     fun provideStatistikRepo(): PengajarStatistikRepository =
-        if (PengajarRepoConfig.useFakeData) fakeStatistikRepo else FirestorePengajarStatistikRepository()
+        FirestorePengajarStatistikRepository()
 
     fun provideNotifikasiRepo(): PengajarNotifikasiRepository =
-        if (PengajarRepoConfig.useFakeData) fakeNotifikasiRepo else EmptyPengajarNotifikasiRepository()
+        EmptyPengajarNotifikasiRepository()
 
     fun provideAktivitasPelajarRepo(): AktivitasPelajarRepository =
-        if (PengajarRepoConfig.useFakeData) fakeAktivitasPelajarRepo else EmptyAktivitasPelajarRepository()
+        EmptyAktivitasPelajarRepository()
 
     fun provideNotifikasiPelajarRepo(): PelajarNotifikasiRepository =
-        if (PengajarRepoConfig.useFakeData) fakeNotifikasiPelajarRepo else FirestorePelajarNotifikasiRepository()
+        FirestorePelajarNotifikasiRepository()
 }

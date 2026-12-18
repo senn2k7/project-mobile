@@ -119,17 +119,6 @@ class PengajarKelasSayaActivity : AppCompatActivity() {
                             emptyLayout.visibility = View.GONE
                         }
                         is PengajarUiState.Empty -> {
-                            // Fallback demo: repositori kosong, pakai daftar kelas institusi dari Fake.
-                            val fallback = FakePengajarKelasRepository().getKelasList(
-                                searchQuery = etSearch.text.toString(),
-                                semester = viewModel.selectedSemester.value
-                            ).first()
-                            if (fallback.isNotEmpty()) {
-                                adapter.submitList(fallback)
-                                rvKelas.visibility = View.VISIBLE
-                                emptyLayout.visibility = View.GONE
-                                return@collectLatest
-                            }
                             adapter.submitList(emptyList())
                             rvKelas.visibility = View.GONE
                             emptyLayout.visibility = View.VISIBLE

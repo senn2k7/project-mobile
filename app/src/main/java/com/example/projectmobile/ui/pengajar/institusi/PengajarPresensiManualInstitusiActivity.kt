@@ -61,12 +61,8 @@ class PengajarPresensiManualInstitusiActivity : AppCompatActivity() {
         render()
         loadInstitutionRosterIfNeeded()
         lifecycleScope.launch {
-            val providerMateri = PengajarRepositoryProvider.provideMateriRepo()
+            val materi = PengajarRepositoryProvider.provideMateriRepo()
                 .materiPerKelas(kelasId).first()
-            // Fallback demo: bila repositori kosong, pertemuan diambil dari FakeMateriRepository.
-            val materi = providerMateri.ifEmpty {
-                FakeMateriRepository().materiPerKelas(kelasId).first()
-            }
             pertemuanTersedia = (materi.map { it.pertemuanKe } + 1).distinct().sorted()
             if (pertemuanDipilih == 0 || pertemuanDipilih !in pertemuanTersedia) {
                 pertemuanDipilih = pertemuanTersedia.lastOrNull() ?: 1
@@ -89,18 +85,9 @@ class PengajarPresensiManualInstitusiActivity : AppCompatActivity() {
             val tugas = PengajarRepositoryProvider.provideTugasRepo()
                 .tugasPerKelas(kelasId).first()
                 .firstOrNull { it.kelasId == kelasId }
-            val providerData = tugas?.let {
+            val data = tugas?.let {
                 PengajarRepositoryProvider.providePengumpulanRepo().statusPengumpulan(it.id).first()
-            }
-            // Bila provider kosong (useFakeData=false) atau kelas belum punya tugas,
-            // daftar 25 pelajar institusi diambil langsung dari FakePengumpulanRepository.
-            val data = if (providerData == null ||
-                (providerData.sudahMengumpulkan.isEmpty() && providerData.belumMengumpulkan.isEmpty())
-            ) {
-                FakePengumpulanRepository().statusPengumpulan(kelasId).first()
-            } else {
-                providerData
-            }
+            } ?: return@launch
             val students = (data.sudahMengumpulkan.map {
                 RosterStudent(it.pelajarId, it.namaPelajar)
             } + data.belumMengumpulkan.map {

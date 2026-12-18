@@ -38,11 +38,7 @@ object PertemuanPresensi {
         val providerData = tugas?.let {
             PengajarRepositoryProvider.providePengumpulanRepo().statusPengumpulan(it.id).first()
         }
-        val data = if (providerData == null ||
-            (providerData.sudahMengumpulkan.isEmpty() && providerData.belumMengumpulkan.isEmpty())
-        ) {
-            FakePengumpulanRepository().statusPengumpulan(kelasId).first()
-        } else providerData
+        val data = providerData ?: return
         val students = (data.sudahMengumpulkan.map {
             RosterStudent(it.pelajarId, it.namaPelajar)
         } + data.belumMengumpulkan.map {
