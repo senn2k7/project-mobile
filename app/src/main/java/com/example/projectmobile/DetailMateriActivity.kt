@@ -12,6 +12,8 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import androidx.appcompat.app.AppCompatActivity
 import android.content.Intent
+import com.example.projectmobile.ui.pengajar.institusi.Kelas
+import com.example.projectmobile.ui.pengajar.institusi.PengajarUiState
 
 /** Detail materi per pertemuan: pendahuluan, file materi, dan aksi belajar. */
 class DetailMateriActivity : AppCompatActivity() {
@@ -40,9 +42,42 @@ class DetailMateriActivity : AppCompatActivity() {
         mode = UiKit.modeOf(intent)
         val c = intent.getStringExtra(EXTRA_CODE)?.let { ClassStore.byCode(this, it) }
         val number = intent.getIntExtra(EXTRA_NUMBER, 1)
-        info = c
+        
+        // Selalu coba buat synthetic ClassInfo untuk jalur institusi jika EXTRA_CODE ada
+        val extraCode = intent.getStringExtra(EXTRA_CODE).orEmpty()
+        val extraTitle = intent.getStringExtra(EXTRA_TITLE).orEmpty()
+        val extraTeacher = intent.getStringExtra(EXTRA_TEACHER).orEmpty()
+        val extraClassName = intent.getStringExtra(EXTRA_CLASS_NAME).orEmpty()
 
-        if (c == null) {
+        if (c != null) {
+            info = c
+        } else if (extraCode.isNotBlank() && (extraClassName.isNotBlank() || extraTitle.isNotBlank())) {
+            // Kelas institusi dari Firestore: ClassStore tak kenal doc id, pakai data dari intent.
+            val synthetic = ClassInfo(
+                code = extraCode,
+                name = extraClassName,
+                teacher = extraTeacher,
+                field = ClassStore.TYPE_INSTITUSI,
+                participants = 0,
+                type = ClassStore.TYPE_INSTITUSI,
+                description = "",
+                iconRes = R.drawable.ic_book,
+                nextMeeting = "",
+                schedule = ""
+            )
+            info = synthetic
+            val selected = Meeting(
+                number = number,
+                title = extraTitle.ifBlank { "Pertemuan $number" },
+                materials = 1,
+                date = intent.getStringExtra(EXTRA_DATE).orEmpty(),
+                fileName = intent.getStringExtra(EXTRA_FILE_NAME).orEmpty(),
+                custom = true
+            )
+            meeting = selected
+            setContentView(build(synthetic, selected))
+            return
+        } else {
             UiKit.toast(this, "Kelas tidak ditemukan")
             finish()
             return
@@ -67,13 +102,24 @@ class DetailMateriActivity : AppCompatActivity() {
                 }
             )
         } else {
-            meeting = ClassStore.meetings(this, c)
-                .firstOrNull { it.number == number }
-
-            if (meeting == null) {
-                UiKit.toast(this, "Materi tidak ditemukan")
-                finish()
-            }
+            // Instansial materi dari Firestore untuk kelas institusi
+            FirebaseManager.getClassMaterials(
+                classCode = c.code,
+                onSuccess = { meetings ->
+                    val selected = meetings.firstOrNull { it.number == number }
+                    if (selected == null) {
+                        UiKit.toast(this, "Materi tidak ditemukan")
+                        finish()
+                    } else {
+                        meeting = selected
+                        setContentView(build(c, selected))
+                    }
+                },
+                onFailure = { message ->
+                    UiKit.toast(this, message)
+                    finish()
+                }
+            )
         }
     }
 
@@ -310,5 +356,10 @@ class DetailMateriActivity : AppCompatActivity() {
     companion object {
         const val EXTRA_CODE = "extra_materi_class_code"
         const val EXTRA_NUMBER = "extra_materi_number"
+        const val EXTRA_TITLE = "extra_materi_title"
+        const val EXTRA_DATE = "extra_materi_date"
+        const val EXTRA_CLASS_NAME = "extra_materi_class_name"
+        const val EXTRA_TEACHER = "extra_materi_teacher"
+        const val EXTRA_FILE_NAME = "extra_materi_file_name"
     }
 }

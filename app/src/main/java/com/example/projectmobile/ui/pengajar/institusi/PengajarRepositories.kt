@@ -47,10 +47,10 @@ interface MateriRepository {
 }
 
 interface TugasRepository {
-    fun tugasPerKelas(kelasId: String, filter: String = "SEMUA"): Flow<List<Tugas>>
-    fun tugasById(id: String): Flow<Tugas?>
-    fun lampiran(tugasId: String): Flow<List<LampiranTugas>>
-    suspend fun buatTugas(input: InputTugas): Result<String>
+ fun tugasPerKelas(kelasId: String, filter: String = "SEMUA"): Flow<List<Tugas>>
+ fun tugasById(id: String, classCode: String = ""): Flow<Tugas?>
+ fun lampiran(tugasId: String, classCode: String = ""): Flow<List<LampiranTugas>>
+ suspend fun buatTugas(input: InputTugas): Result<String>
     suspend fun updateTugas(tugasId: String, input: InputTugas): Result<Unit>
     fun tugasMendatang(pelajarId: String = ""): Flow<List<Tugas>>
     fun tugasUntukPelajar(pelajarId: String = ""): Flow<List<Tugas>>
@@ -149,16 +149,105 @@ class EmptyPengajarKelasRepository : PengajarKelasRepository {
     override suspend fun updatePertemuan(kelasId: String, ke: Int, sudahPresensi: Boolean): Result<Unit> = Result.failure(Exception("Belum terhubung ke database"))
 }
 
-class EmptyMateriRepository : MateriRepository {
-    override fun materiPerKelas(kelasId: String): Flow<List<Materi>> = flowOf(emptyList())
-    override fun materiById(kelasId: String, materiId: String): Flow<Materi?> = flowOf(null)
-    override suspend fun buatMateri(input: InputMateri): Result<String> = Result.failure(Exception("Belum terhubung ke database"))
+private fun filesPayload(uploads: List<FileUpload>): List<Map<String, Any>> =
+    uploads.filter { it.filePath.isNotBlank() }.map {
+        mapOf(
+            "fileName" to it.fileName,
+            "filePath" to it.filePath,
+            "mimeType" to it.mimeType,
+            "fileSize" to it.fileSize
+        )
+    }
+
+class FirestoreMateriRepository : MateriRepository {
+    private val db = FirebaseFirestore.getInstance()
+
+    override fun materiPerKelas(kelasId: String): Flow<List<Materi>> = callbackFlow {
+        val ref = db.collection("kelas_institusi").document(kelasId).collection("materi")
+        ref.get().addOnSuccessListener { snapshot ->
+            val list = snapshot?.documents?.map { doc ->
+                Materi(
+                    id = doc.id,
+                    kelasId = kelasId,
+                    pertemuanKe = (doc.get("meeting") as? Number)?.toInt() ?: 1,
+                    judul = doc.get("title")?.toString() ?: "",
+                    deskripsi = doc.get("instructions")?.toString() ?: "",
+                    namaFile = doc.get("attachmentName")?.toString() ?: "",
+                    url = doc.get("url")?.toString() ?: "",
+                    createdAt = (doc.get("createdAt") as? Timestamp)?.toDate()?.time ?: 0L
+                )
+            } ?: emptyList()
+            trySend(list)
+        }
+        val registration = ref.addSnapshotListener { snapshot, _ ->
+            val list = snapshot?.documents?.map { doc ->
+                Materi(
+                    id = doc.id,
+                    kelasId = kelasId,
+                    pertemuanKe = (doc.get("meeting") as? Number)?.toInt() ?: 1,
+                    judul = doc.get("title")?.toString() ?: "",
+                    deskripsi = doc.get("instructions")?.toString() ?: "",
+                    namaFile = doc.get("attachmentName")?.toString() ?: "",
+                    url = doc.get("url")?.toString() ?: "",
+                    createdAt = (doc.get("createdAt") as? Timestamp)?.toDate()?.time ?: 0L
+                )
+            } ?: emptyList()
+            trySend(list)
+        }
+        awaitClose { registration.remove() }
+    }
+
+    override fun materiById(kelasId: String, materiId: String): Flow<Materi?> = callbackFlow {
+        val ref = db.collection("kelas_institusi").document(kelasId).collection("materi").document(materiId)
+        ref.get().addOnSuccessListener { doc ->
+            if (doc != null && doc.exists()) {
+                trySend(
+                    Materi(
+                        id = doc.id,
+                        kelasId = kelasId,
+                        pertemuanKe = (doc.get("meeting") as? Number)?.toInt() ?: 1,
+                        judul = doc.get("title")?.toString() ?: "",
+                        deskripsi = doc.get("instructions")?.toString() ?: "",
+                        namaFile = doc.get("attachmentName")?.toString() ?: "",
+                        url = doc.get("url")?.toString() ?: "",
+                        createdAt = (doc.get("createdAt") as? Timestamp)?.toDate()?.time ?: 0L
+                    )
+                )
+            } else {
+                trySend(null)
+            }
+        }
+        awaitClose {}
+    }
+
+    override suspend fun buatMateri(input: InputMateri): Result<String> = suspendCancellableCoroutine { c ->
+        val ref = db.collection("kelas_institusi").document(input.kelasId).collection("materi").document()
+        val first = input.uploads.firstOrNull()
+        val payload = mapOf(
+            "title" to input.judul,
+            "instructions" to input.deskripsi,
+            "meeting" to input.pertemuanKe,
+            "classCode" to input.kelasId,
+            "attachmentName" to (first?.fileName ?: input.file?.nama ?: ""),
+            "url" to (first?.filePath ?: ""),
+            "mimeType" to (first?.mimeType ?: input.file?.tipeFile ?: ""),
+            "fileSize" to (first?.fileSize ?: input.file?.ukuranByte ?: 0L),
+            "files" to filesPayload(input.uploads),
+            "ownerUid" to (FirebaseAuthManager.currentUser?.uid ?: ""),
+            "createdAt" to FieldValue.serverTimestamp()
+        )
+        ref.set(payload).addOnSuccessListener {
+            if (c.isActive) c.resume(Result.success(ref.id))
+        }.addOnFailureListener { e ->
+            if (c.isActive) c.resume(Result.failure(e))
+        }
+    }
 }
 
 class EmptyTugasRepository : TugasRepository {
     override fun tugasPerKelas(kelasId: String, filter: String): Flow<List<Tugas>> = flowOf(emptyList())
-    override fun tugasById(id: String): Flow<Tugas?> = flowOf(null)
-    override fun lampiran(tugasId: String): Flow<List<LampiranTugas>> = flowOf(emptyList())
+    override fun tugasById(id: String, classCode: String): Flow<Tugas?> = flowOf(null)
+    override fun lampiran(tugasId: String, classCode: String): Flow<List<LampiranTugas>> = flowOf(emptyList())
     override suspend fun buatTugas(input: InputTugas): Result<String> = Result.failure(Exception("Belum terhubung ke database"))
     override suspend fun updateTugas(tugasId: String, input: InputTugas): Result<Unit> = Result.failure(Exception("Belum terhubung ke database"))
     override fun tugasMendatang(pelajarId: String): Flow<List<Tugas>> = flowOf(emptyList())
@@ -222,7 +311,6 @@ class FirestoreTugasRepository : TugasRepository {
             deskripsi = data["instructions"]?.toString() ?: "",
             pertemuanKe = (data["meeting"] as? Number)?.toInt() ?: 1,
             ikon = "ic_assignment_check",
-            tipe = data["tipe"]?.toString() ?: "individu",
             tenggat = (data["deadlineMillis"] as? Number)?.toLong() ?: 0L,
             totalPelajar = 0,
             jumlahMengumpulkan = 0,
@@ -256,25 +344,20 @@ class FirestoreTugasRepository : TugasRepository {
         awaitClose { registration.remove() }
     }
 
-    override fun tugasById(id: String): Flow<Tugas?> = callbackFlow {
-        val ref = db.collectionGroup("tugas").whereEqualTo(com.google.firebase.firestore.FieldPath.documentId(), id)
+    override fun tugasById(id: String, classCode: String): Flow<Tugas?> = callbackFlow {
+        val ref = db.collection("kelas_institusi").document(classCode).collection("tugas").document(id)
 
-        ref.get().addOnSuccessListener { snapshot ->
-            val doc = snapshot.documents.firstOrNull()
-            if (doc != null) {
-                val data = doc.data
-                val kelasId = data?.get("classCode")?.toString() ?: ""
-                trySend(mapTugas(doc, kelasId))
+        ref.get().addOnSuccessListener { doc ->
+            if (doc != null && doc.exists()) {
+                trySend(mapTugas(doc, classCode))
             } else {
                 trySend(null)
             }
         }
 
-        val registration = ref.addSnapshotListener { snapshot, _ ->
-            val doc = snapshot?.documents?.firstOrNull()
-            if (doc != null) {
-                val kelasId = doc.data?.get("classCode")?.toString() ?: ""
-                trySend(mapTugas(doc, kelasId))
+        val registration = ref.addSnapshotListener { doc, _ ->
+            if (doc != null && doc.exists()) {
+                trySend(mapTugas(doc, classCode))
             } else {
                 trySend(null)
             }
@@ -282,27 +365,38 @@ class FirestoreTugasRepository : TugasRepository {
         awaitClose { registration.remove() }
     }
 
-    override fun lampiran(tugasId: String): Flow<List<LampiranTugas>> = callbackFlow {
-        val docRef = db.collectionGroup("tugas").whereEqualTo(com.google.firebase.firestore.FieldPath.documentId(), tugasId)
+    override fun lampiran(tugasId: String, classCode: String): Flow<List<LampiranTugas>> = callbackFlow {
+        val docRef = db.collection("kelas_institusi").document(classCode).collection("tugas").document(tugasId)
+
+        fun map(doc: DocumentSnapshot?): List<LampiranTugas> {
+            if (doc == null || !doc.exists()) return emptyList()
+            val files = doc.get("files") as? List<*>
+            if (!files.isNullOrEmpty()) {
+                return files.mapNotNull { raw ->
+                    val map = raw as? Map<*, *> ?: return@mapNotNull null
+                    val path = map["filePath"]?.toString().orEmpty()
+                    if (path.isBlank()) return@mapNotNull null
+                    LampiranTugas(
+                        id = path,
+                        tugasId = tugasId,
+                        nama = map["fileName"]?.toString().orEmpty(),
+                        tipeFile = map["mimeType"]?.toString().orEmpty(),
+                        ukuranByte = (map["fileSize"] as? Number)?.toLong() ?: 0L,
+                        url = path
+                    )
+                }
+            }
+            val nama = doc.get("attachmentName")?.toString().orEmpty()
+            return if (nama.isEmpty()) emptyList()
+            else listOf(LampiranTugas(id = tugasId, tugasId = tugasId, nama = nama))
+        }
 
         docRef.get().addOnSuccessListener { snapshot ->
-            val doc = snapshot.documents.firstOrNull()
-            val nama = doc?.get("attachmentName")?.toString().orEmpty()
-            if (nama.isNotEmpty()) {
-                trySend(listOf(LampiranTugas(id = tugasId, tugasId = tugasId, nama = nama)))
-            } else {
-                trySend(emptyList())
-            }
+            trySend(map(snapshot))
         }
 
         val registration = docRef.addSnapshotListener { snapshot, _ ->
-            val doc = snapshot?.documents?.firstOrNull()
-            val nama = doc?.get("attachmentName")?.toString().orEmpty()
-            if (nama.isNotEmpty()) {
-                trySend(listOf(LampiranTugas(id = tugasId, tugasId = tugasId, nama = nama)))
-            } else {
-                trySend(emptyList())
-            }
+            trySend(map(snapshot))
         }
         awaitClose { registration.remove() }
     }
@@ -315,9 +409,10 @@ class FirestoreTugasRepository : TugasRepository {
             "title" to input.judul,
             "instructions" to input.deskripsi,
             "meeting" to input.pertemuanKe,
-            "tipe" to input.tipe,
             "deadlineMillis" to input.tenggat,
             "classCode" to input.kelasId,
+            "attachmentName" to input.uploads.firstOrNull()?.fileName.orEmpty(),
+            "files" to filesPayload(input.uploads),
             "ownerUid" to (FirebaseAuthManager.currentUser?.uid ?: ""),
             "createdAt" to FieldValue.serverTimestamp()
         )
@@ -337,9 +432,10 @@ class FirestoreTugasRepository : TugasRepository {
             "title" to input.judul,
             "instructions" to input.deskripsi,
             "meeting" to input.pertemuanKe,
-            "tipe" to input.tipe,
             "deadlineMillis" to input.tenggat,
-            "classCode" to input.kelasId
+            "classCode" to input.kelasId,
+            "attachmentName" to input.uploads.firstOrNull()?.fileName.orEmpty(),
+            "files" to filesPayload(input.uploads)
         )
 
         ref.set(payload, SetOptions.merge()).addOnSuccessListener {
@@ -350,7 +446,55 @@ class FirestoreTugasRepository : TugasRepository {
     }
 
     override fun tugasMendatang(pelajarId: String): Flow<List<Tugas>> = flowOf(emptyList())
-    override fun tugasUntukPelajar(pelajarId: String): Flow<List<Tugas>> = flowOf(emptyList())
+    override fun tugasUntukPelajar(pelajarId: String): Flow<List<Tugas>> = callbackFlow {
+        val uid = pelajarId.ifBlank { FirebaseAuthManager.currentUser?.uid.orEmpty() }
+        if (uid.isBlank()) {
+            trySend(emptyList())
+            close()
+            return@callbackFlow
+        }
+
+        val kelasRef = db.collection("pelajar_mandiri").document(uid).collection("kelas_diikuti")
+        val allTugas = mutableListOf<Tugas>()
+        var sent = false
+
+        val kelasReg = kelasRef.addSnapshotListener { snapshot, _ ->
+            val codes = (snapshot?.documents ?: emptyList())
+                .map { it.getString("classCode") ?: it.id }
+                .distinct()
+
+            if (codes.isEmpty()) {
+                if (!sent) { trySend(emptyList()); sent = true }
+                return@addSnapshotListener
+            }
+
+            var completed = 0
+            for (code in codes) {
+                val tugasRef = db.collection("kelas_institusi").document(code).collection("tugas")
+                tugasRef.get().addOnSuccessListener { snapshot ->
+                    val daftar = snapshot?.documents
+                        ?.map { mapTugas(it, code) }
+                        ?: emptyList()
+                    allTugas.addAll(daftar)
+                    completed++
+                    if (completed == codes.size && !sent) {
+                        trySend(allTugas)
+                        sent = true
+                    }
+                }.addOnFailureListener { e ->
+                    completed++
+                    if (completed == codes.size && !sent) {
+                        trySend(emptyList())
+                        sent = true
+                    }
+                }
+            }
+        }
+
+        awaitClose {
+            kelasReg.remove()
+        }
+    }
 }
 
 object PengajarRepositoryProvider {
@@ -380,7 +524,7 @@ object PengajarRepositoryProvider {
         if (PengajarRepoConfig.useFakeData) fakeKelasRepo else FirestorePengajarKelasRepository()
 
     fun provideMateriRepo(): MateriRepository =
-        if (PengajarRepoConfig.useFakeData) fakeMateriRepo else EmptyMateriRepository()
+        if (PengajarRepoConfig.useFakeData) fakeMateriRepo else FirestoreMateriRepository()
 
     fun provideTugasRepo(): TugasRepository =
         if (PengajarRepoConfig.useFakeData) fakeTugasRepo else FirestoreTugasRepository()

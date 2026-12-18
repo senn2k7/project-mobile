@@ -26,6 +26,7 @@ import com.example.projectmobile.ui.pengajar.institusi.PengajarUiState
 import com.example.projectmobile.ui.pengajar.institusi.PertemuanPresensi
 import com.example.projectmobile.TeacherClassStore
 import com.example.projectmobile.susunPertemuanTampil
+
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
@@ -54,6 +55,7 @@ class DetailKelasPelajarInstitusiActivity : AppCompatActivity() {
 
     private lateinit var pertemuanAdapter: PengajarPertemuanAdapter
     private var currentKelasId: String = ""
+    private var currentKelas: Kelas? = null
     private var currentClassName: String = "Pengenalan Android Studio"
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -80,9 +82,10 @@ class DetailKelasPelajarInstitusiActivity : AppCompatActivity() {
                     viewModel.kelasState.collectLatest { state ->
                         if (state is PengajarUiState.Success<*>) {
                             val kelas = state.data as Kelas
+                            currentKelas = kelas
                             currentClassName = kelas.namaMataKuliah
                             tvJudulMateri.text = kelas.namaMataKuliah
-                            tvChipPertemuan.text = "Pertemuan ${kelas.pertemuanKe}"
+                            tvChipPertemuan.text = "Pertemuan ${kelas.pertemuanJadwal.size.takeIf { it > 0 } ?: kelas.jumlahPertemuan}"
                             tvDosenNama.text = kelas.dosenPengampu
                             tvDosenAvatar.text = NameUtils.getInisial(kelas.dosenPengampu)
                             tvDosenAvatar.background = UiKit.rounded(this@DetailKelasPelajarInstitusiActivity, NameUtils.getWarnaAvatar(this@DetailKelasPelajarInstitusiActivity, kelas.dosenPengampu), 20)
@@ -145,6 +148,7 @@ class DetailKelasPelajarInstitusiActivity : AppCompatActivity() {
         } else {
             rvPertemuan.visibility = View.VISIBLE
             tvEmptyPertemuan.visibility = View.GONE
+            tvChipPertemuan.text = "Pertemuan ${merged.size}"
             pertemuanAdapter.submitList(merged)
         }
     }
@@ -152,7 +156,19 @@ class DetailKelasPelajarInstitusiActivity : AppCompatActivity() {
     private fun setupRecyclerView() {
         rvPertemuan.layoutManager = LinearLayoutManager(this)
         pertemuanAdapter = PengajarPertemuanAdapter(
-            { /* daftar saja, tanpa aksi edit pelajar */ },
+            { p -> 
+                val kelas = currentKelas
+                val intent = Intent(this, DetailMateriActivity::class.java).apply {
+                    putExtra(DetailMateriActivity.EXTRA_CODE, kelas?.kodeKelas?.ifBlank { currentKelasId } ?: currentKelasId)
+                    putExtra(DetailMateriActivity.EXTRA_NUMBER, p.ke)
+                    putExtra(DetailMateriActivity.EXTRA_TITLE, p.topik.ifBlank { "Pertemuan ${p.ke}" })
+                    putExtra(DetailMateriActivity.EXTRA_DATE, if (p.mulai > 0L) TeacherClassStore.formatDate(p.mulai) else "")
+                    putExtra(DetailMateriActivity.EXTRA_CLASS_NAME, kelas?.namaMataKuliah.orEmpty())
+                    putExtra(DetailMateriActivity.EXTRA_TEACHER, kelas?.dosenPengampu.orEmpty())
+                    putExtra(DetailMateriActivity.EXTRA_FILE_NAME, p.lampiranNama)
+                }
+                startActivity(intent)
+            },
             R.layout.item_pertemuan_pelajar_institusi
         )
         rvPertemuan.adapter = pertemuanAdapter

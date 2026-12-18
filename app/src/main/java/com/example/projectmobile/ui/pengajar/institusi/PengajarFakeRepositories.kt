@@ -250,7 +250,6 @@ class FakeTugasRepository(
             deskripsi = "Buat antarmuka login menggunakan ConstraintLayout dan Material Components.",
             pertemuanKe = 2,
             ikon = "ic_assignment_check",
-            tipe = "individu",
             tenggat = currentTime + 86400000L * 2, // 2 days later (pending)
             totalPelajar = 28,
             jumlahMengumpulkan = 18,
@@ -264,7 +263,6 @@ class FakeTugasRepository(
             deskripsi = "Analisis logika.",
             pertemuanKe = 1,
             ikon = "ic_assignment_check",
-            tipe = "individu",
             tenggat = currentTime - 86400000L * 1, // Past (completed) -> ~40% (13/32)
             totalPelajar = 32,
             jumlahMengumpulkan = 13,
@@ -278,7 +276,6 @@ class FakeTugasRepository(
             deskripsi = "Query SQL.",
             pertemuanKe = 2,
             ikon = "ic_assignment_check",
-            tipe = "individu",
             tenggat = currentTime - 86400000L * 1, // Past (completed) -> ~75% (19/26)
             totalPelajar = 26,
             jumlahMengumpulkan = 19,
@@ -334,11 +331,11 @@ class FakeTugasRepository(
         }
     }
 
-    override fun tugasById(id: String): Flow<Tugas?> {
+    override fun tugasById(id: String, classCode: String): Flow<Tugas?> {
         return tugasListFlow.map { list -> list.find { it.id == id } ?: list.firstOrNull() }
     }
 
-    override fun lampiran(tugasId: String): Flow<List<LampiranTugas>> {
+    override fun lampiran(tugasId: String, classCode: String): Flow<List<LampiranTugas>> {
         return flowOf(lampiranList.filter { it.tugasId == tugasId })
     }
 
@@ -357,7 +354,6 @@ class FakeTugasRepository(
             judul = input.judul,
             deskripsi = input.deskripsi,
             tenggat = input.tenggat,
-            tipe = input.tipe
         )
         tugasListFlow.value = updated
         return Result.success(Unit)

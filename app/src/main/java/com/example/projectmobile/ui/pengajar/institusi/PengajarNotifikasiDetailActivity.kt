@@ -126,6 +126,7 @@ class PengajarNotifikasiDetailActivity : AppCompatActivity() {
                     startActivity(
                         Intent(this, PengajarDetailTugasActivity::class.java).apply {
                             putExtra(PengajarDetailTugasActivity.EXTRA_TUGAS_ID, sumberId)
+                            putExtra(PengajarDetailTugasActivity.EXTRA_KELAS_ID, kelasId)
                         }
                     )
                 }

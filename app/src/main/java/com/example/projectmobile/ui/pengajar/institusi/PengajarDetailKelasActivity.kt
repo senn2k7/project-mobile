@@ -294,6 +294,7 @@ class PengajarDetailKelasActivity : AppCompatActivity() {
             onItemClick = { tugas ->
                 val intent = Intent(this, PengajarDetailTugasActivity::class.java).apply {
                     putExtra(PengajarDetailTugasActivity.EXTRA_TUGAS_ID, tugas.id)
+                    putExtra(PengajarDetailTugasActivity.EXTRA_KELAS_ID, currentKelasId)
                 }
                 startActivity(intent)
             },

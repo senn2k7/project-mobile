@@ -21,6 +21,8 @@ import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
 import com.example.projectmobile.R
+import com.example.projectmobile.FirebaseAuthManager
+import com.example.projectmobile.MateriStorageApi
 import androidx.core.content.ContextCompat
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
@@ -58,8 +60,6 @@ class PengajarTambahKontenActivity : AppCompatActivity() {
 
     // Tugas specific views
     private lateinit var tvBatasVal: TextView
-    private lateinit var radioIndividu: TextView
-    private lateinit var radioKelompok: TextView
     private lateinit var lampiranTugasContainer: LinearLayout
 
     private val filePickerLauncher = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
@@ -72,9 +72,9 @@ class PengajarTambahKontenActivity : AppCompatActivity() {
                 ukuranByte = fileInfo.second
             )
             if (viewModel.selectedTab.value == 0) {
-                viewModel.setFileLampiran(input)
+                viewModel.setFileLampiran(input, uri)
             } else {
-                viewModel.addLampiran(input)
+                viewModel.addLampiran(input, uri)
             }
         }
     }
@@ -93,7 +93,7 @@ class PengajarTambahKontenActivity : AppCompatActivity() {
         }
         viewModel.setSelectedTab(initialTab)
         if (!editTugasId.isNullOrBlank()) {
-            viewModel.loadTugasForEdit(editTugasId)
+            viewModel.loadTugasForEdit(editTugasId, initialKelasId)
         }
 
         setContentView(createScreen())
@@ -141,7 +141,7 @@ class PengajarTambahKontenActivity : AppCompatActivity() {
                         if (tugas != null) {
                             etJudul.setText(tugas.judul)
                             etDeskripsi.setText(tugas.deskripsi)
-                            if (tugas.pertemuanKe in 1..14) {
+                            if (tugas.pertemuanKe in 1..16) {
                                 spinnerPertemuan.setSelection(tugas.pertemuanKe - 1)
                             }
                         }
@@ -297,12 +297,66 @@ class PengajarTambahKontenActivity : AppCompatActivity() {
             background = UiKit.rounded(this@PengajarTambahKontenActivity, ContextCompat.getColor(this@PengajarTambahKontenActivity, R.color.inst_primary), 14)
             setPadding(dp(16), dp(14), dp(16), dp(14))
             setTypeface(null, Typeface.BOLD)
-            setOnClickListener { viewModel.unggah() }
+            setOnClickListener { unggahDenganUpload() }
         }
         bottomBar.addView(btnUnggah, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         rootLayout.addView(bottomBar)
 
         return rootLayout
+    }
+
+    private fun unggahDenganUpload() {
+        val tab = viewModel.selectedTab.value
+        val uris: List<Uri> = if (tab == 0) {
+            viewModel.fileUri.value?.let { listOf(it) } ?: emptyList()
+        } else {
+            viewModel.lampiranUris.value
+        }
+        if (uris.isEmpty()) {
+            viewModel.unggah()
+            return
+        }
+        if (viewModel.isLoading.value) return
+        FirebaseAuthManager.getIdToken(
+            onSuccess = { token ->
+                Thread {
+                    try {
+                        val uploads = uris.mapIndexed { i, uri ->
+                            val info = getFileInfo(uri)
+                            val mime = contentResolver.getType(uri) ?: "application/octet-stream"
+                            val uploaded = MateriStorageApi.upload(
+                                this@PengajarTambahKontenActivity,
+                                uri,
+                                token,
+                                viewModel.selectedKelasId.value,
+                                info.first,
+                                mime,
+                                info.second
+                            )
+                            FileUpload(
+                                fileName = uploaded.fileName.ifBlank { info.first },
+                                filePath = uploaded.filePath,
+                                mimeType = uploaded.mimeType,
+                                fileSize = uploaded.fileSize
+                            ).also { _ ->
+                                runOnUiThread { tvError.visibility = View.GONE }
+                            }
+                        }
+                        runOnUiThread {
+                            viewModel.setUploads(uploads)
+                            viewModel.unggah()
+                        }
+                    } catch (error: Exception) {
+                        runOnUiThread {
+                            viewModel.showError(error.message ?: "Gagal mengunggah file ke penyimpanan.")
+                        }
+                    }
+                }.start()
+            },
+            onFailure = { message ->
+                viewModel.showError(message)
+            }
+        )
     }
 
     private fun updateTabStyles(tab: Int) {
@@ -356,7 +410,7 @@ class PengajarTambahKontenActivity : AppCompatActivity() {
                 setPadding(dp(12), dp(12), dp(12), dp(12))
                 background = UiKit.rounded(this@PengajarTambahKontenActivity, ContextCompat.getColor(this@PengajarTambahKontenActivity, R.color.inst_white), 12, ContextCompat.getColor(this@PengajarTambahKontenActivity, R.color.inst_border), 1)
                 layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(4); bottomMargin = dp(16) }
-                setText(viewModel.judul.value)
+                setText(if (tab == 0) viewModel.materiJudul.value else viewModel.tugasJudul.value)
                 addTextChangedListener(object : TextWatcher {
                     override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
                     override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
@@ -376,7 +430,7 @@ class PengajarTambahKontenActivity : AppCompatActivity() {
                 setPadding(dp(12), dp(12), dp(12), dp(12))
                 background = UiKit.rounded(this@PengajarTambahKontenActivity, ContextCompat.getColor(this@PengajarTambahKontenActivity, R.color.inst_white), 12, ContextCompat.getColor(this@PengajarTambahKontenActivity, R.color.inst_border), 1)
                 layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(100)).apply { topMargin = dp(4); bottomMargin = dp(4) }
-                setText(viewModel.deskripsi.value)
+                setText(if (tab == 0) viewModel.materiDeskripsi.value else viewModel.tugasDeskripsi.value)
                 addTextChangedListener(object : TextWatcher {
                     override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
                     override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
@@ -390,7 +444,7 @@ class PengajarTambahKontenActivity : AppCompatActivity() {
             containerForm.addView(etDeskripsi)
 
             tvCharCount = TextView(this).apply {
-                text = "${viewModel.deskripsi.value.length}/500"
+                text = "${viewModel.materiDeskripsi.value.length}/500"
                 textSize = 11f
                 setTextColor(ContextCompat.getColor(this@PengajarTambahKontenActivity, R.color.inst_muted))
                 gravity = Gravity.END
@@ -449,7 +503,7 @@ class PengajarTambahKontenActivity : AppCompatActivity() {
                 setPadding(dp(12), dp(12), dp(12), dp(12))
                 background = UiKit.rounded(this@PengajarTambahKontenActivity, ContextCompat.getColor(this@PengajarTambahKontenActivity, R.color.inst_white), 12, ContextCompat.getColor(this@PengajarTambahKontenActivity, R.color.inst_border), 1)
                 layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(4); bottomMargin = dp(16) }
-                setText(viewModel.judul.value)
+                setText(if (tab == 0) viewModel.materiJudul.value else viewModel.tugasJudul.value)
                 addTextChangedListener(object : TextWatcher {
                     override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
                     override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
@@ -469,7 +523,7 @@ class PengajarTambahKontenActivity : AppCompatActivity() {
                 setPadding(dp(12), dp(12), dp(12), dp(12))
                 background = UiKit.rounded(this@PengajarTambahKontenActivity, ContextCompat.getColor(this@PengajarTambahKontenActivity, R.color.inst_white), 12, ContextCompat.getColor(this@PengajarTambahKontenActivity, R.color.inst_border), 1)
                 layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(100)).apply { topMargin = dp(4); bottomMargin = dp(16) }
-                setText(viewModel.deskripsi.value)
+                setText(if (tab == 0) viewModel.materiDeskripsi.value else viewModel.tugasDeskripsi.value)
                 addTextChangedListener(object : TextWatcher {
                     override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
                     override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
@@ -493,31 +547,6 @@ class PengajarTambahKontenActivity : AppCompatActivity() {
             }
             containerForm.addView(tvBatasVal)
 
-            // Tipe Tugas Radio (Individu / Kelompok)
-            containerForm.addView(createLabel("Tipe Tugas"))
-            val tipeRow = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(4); bottomMargin = dp(16) }
-            }
-            radioIndividu = TextView(this).apply {
-                text = "Individu"
-                textSize = 13f
-                gravity = Gravity.CENTER
-                setPadding(dp(16), dp(10), dp(16), dp(10))
-                setOnClickListener { viewModel.setTipeTugas("individu") }
-            }
-            radioKelompok = TextView(this).apply {
-                text = "Kelompok"
-                textSize = 13f
-                gravity = Gravity.CENTER
-                setPadding(dp(16), dp(10), dp(16), dp(10))
-                setOnClickListener { viewModel.setTipeTugas("kelompok") }
-            }
-            tipeRow.addView(radioIndividu, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = dp(4) })
-            tipeRow.addView(radioKelompok, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(4) })
-            containerForm.addView(tipeRow)
-            updateTipeStyles(viewModel.tipeTugas.value)
-
             // Lampiran Tugas Section
             containerForm.addView(createLabel("Lampiran Tugas"))
             lampiranTugasContainer = LinearLayout(this).apply {
@@ -535,18 +564,6 @@ class PengajarTambahKontenActivity : AppCompatActivity() {
                 setOnClickListener { filePickerLauncher.launch("*/*") }
             }
             containerForm.addView(btnAddLampiran)
-        }
-    }
-
-    private fun updateTipeStyles(tipe: String) {
-        val activeBg = UiKit.rounded(this, ContextCompat.getColor(this@PengajarTambahKontenActivity, R.color.inst_primary), 10)
-        val inactiveBg = UiKit.rounded(this, ContextCompat.getColor(this@PengajarTambahKontenActivity, R.color.inst_white), 10, ContextCompat.getColor(this@PengajarTambahKontenActivity, R.color.inst_border), 1)
-        if (tipe == "individu") {
-            radioIndividu.background = activeBg; radioIndividu.setTextColor(ContextCompat.getColor(this@PengajarTambahKontenActivity, R.color.inst_white)); radioIndividu.setTypeface(null, Typeface.BOLD)
-            radioKelompok.background = inactiveBg; radioKelompok.setTextColor(ContextCompat.getColor(this@PengajarTambahKontenActivity, R.color.inst_muted)); radioKelompok.setTypeface(null, Typeface.NORMAL)
-        } else {
-            radioKelompok.background = activeBg; radioKelompok.setTextColor(ContextCompat.getColor(this@PengajarTambahKontenActivity, R.color.inst_white)); radioKelompok.setTypeface(null, Typeface.BOLD)
-            radioIndividu.background = inactiveBg; radioIndividu.setTextColor(ContextCompat.getColor(this@PengajarTambahKontenActivity, R.color.inst_muted)); radioIndividu.setTypeface(null, Typeface.NORMAL)
         }
     }
 

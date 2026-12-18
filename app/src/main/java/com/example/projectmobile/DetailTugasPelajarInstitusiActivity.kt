@@ -3,11 +3,14 @@ package com.example.projectmobile
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
+import android.provider.OpenableColumns
 import android.view.View
 import android.widget.EditText
 import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
@@ -38,6 +41,26 @@ class DetailTugasPelajarInstitusiActivity : AppCompatActivity() {
     private var tugasId: String = ""
     private var taskTitle: String = ""
     private var attachedFile: FileLampiranInput? = null
+
+    private val pickFile = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri == null) return@registerForActivityResult
+        val name = contentResolver.query(uri, null, null, null, null)?.use { c ->
+            val idx = c.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+            if (idx >= 0 && c.moveToFirst()) c.getString(idx) else null
+        } ?: uri.lastPathSegment?.substringAfterLast('/') ?: "File"
+        val size = contentResolver.query(uri, null, null, null, null)?.use { c ->
+            val idx = c.getColumnIndex(OpenableColumns.SIZE)
+            if (idx >= 0 && c.moveToFirst()) c.getLong(idx) else 0L
+        } ?: 0L
+        attachedFile = FileLampiranInput(
+            uriString = uri.toString(),
+            nama = name,
+            tipeFile = contentResolver.getType(uri) ?: "application/octet-stream",
+            ukuranByte = size
+        )
+        tvFileInfo.visibility = View.VISIBLE
+        tvFileInfo.text = "Terlampir: $name"
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -80,17 +103,7 @@ class DetailTugasPelajarInstitusiActivity : AppCompatActivity() {
     }
 
     private fun setupListeners() {
-        btnLampirkanFile.setOnClickListener {
-            attachedFile = FileLampiranInput(
-                uriString = "content://file_sample.pdf",
-                nama = "Jawaban_Tugas_$taskTitle.pdf",
-                tipeFile = "application/pdf",
-                ukuranByte = 1500000L
-            )
-            tvFileInfo.visibility = View.VISIBLE
-            tvFileInfo.text = "Terlampir: ${attachedFile?.nama}"
-            Toast.makeText(this, "File berhasil dilampirkan", Toast.LENGTH_SHORT).show()
-        }
+        btnLampirkanFile.setOnClickListener { pickFile.launch("*/*") }
 
         btnKumpulkanTugas.setOnClickListener {
             val jawabanText = etJawaban.text.toString().trim()

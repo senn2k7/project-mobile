@@ -2,6 +2,7 @@ package com.example.projectmobile.ui.pengajar.institusi
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import android.net.Uri
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -27,11 +28,18 @@ class PengajarFormViewModel(
     private val _pertemuanKe = MutableStateFlow(1)
     val pertemuanKe: StateFlow<Int> = _pertemuanKe.asStateFlow()
 
-    private val _judul = MutableStateFlow("")
-    val judul: StateFlow<String> = _judul.asStateFlow()
+    // State dipisah agar Materi dan Tugas tidak tercampur (Sesuai permintaan pengguna)
+    private val _materiJudul = MutableStateFlow("")
+    val materiJudul: StateFlow<String> = _materiJudul.asStateFlow()
 
-    private val _deskripsi = MutableStateFlow("")
-    val deskripsi: StateFlow<String> = _deskripsi.asStateFlow()
+    private val _materiDeskripsi = MutableStateFlow("")
+    val materiDeskripsi: StateFlow<String> = _materiDeskripsi.asStateFlow()
+
+    private val _tugasJudul = MutableStateFlow("")
+    val tugasJudul: StateFlow<String> = _tugasJudul.asStateFlow()
+
+    private val _tugasDeskripsi = MutableStateFlow("")
+    val tugasDeskripsi: StateFlow<String> = _tugasDeskripsi.asStateFlow()
 
     private val _fileLampiran = MutableStateFlow<FileLampiranInput?>(null)
     val fileLampiran: StateFlow<FileLampiranInput?> = _fileLampiran.asStateFlow()
@@ -39,11 +47,25 @@ class PengajarFormViewModel(
     private val _lampiranList = MutableStateFlow<List<FileLampiranInput>>(emptyList())
     val lampiranList: StateFlow<List<FileLampiranInput>> = _lampiranList.asStateFlow()
 
+    private val _lampiranUris = MutableStateFlow<List<Uri>>(emptyList())
+    val lampiranUris: StateFlow<List<Uri>> = _lampiranUris.asStateFlow()
+
+    private val _fileUri = MutableStateFlow<Uri?>(null)
+    val fileUri: StateFlow<Uri?> = _fileUri.asStateFlow()
+
+    private val _uploads = MutableStateFlow<List<FileUpload>>(emptyList())
+    val uploads: StateFlow<List<FileUpload>> = _uploads.asStateFlow()
+
+    fun showError(message: String) {
+        _errorMessage.value = message
+    }
+
+    fun setUploads(uploads: List<FileUpload>) {
+        _uploads.value = uploads
+    }
+
     private val _tenggat = MutableStateFlow(System.currentTimeMillis() + 86400000L * 3)
     val tenggat: StateFlow<Long> = _tenggat.asStateFlow()
-
-    private val _tipeTugas = MutableStateFlow("individu")
-    val tipeTugas: StateFlow<String> = _tipeTugas.asStateFlow()
 
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
@@ -60,23 +82,20 @@ class PengajarFormViewModel(
     private val _editLoaded = MutableStateFlow<Tugas?>(null)
     val editLoaded: StateFlow<Tugas?> = _editLoaded.asStateFlow()
 
-    fun loadTugasForEdit(tugasId: String) {
+    fun loadTugasForEdit(tugasId: String, kelasId: String?) {
         if (tugasId.isBlank() || _editingTugasId.value == tugasId) return
         _editingTugasId.value = tugasId
         viewModelScope.launch {
-            val tugas = tugasRepo.tugasById(tugasId).firstOrNull() ?: return@launch
+            val kelas = kelasId ?: ""
+            val tugas = tugasRepo.tugasById(tugasId, kelas).firstOrNull() ?: return@launch
             _selectedTab.value = 1
             _selectedKelasId.value = tugas.kelasId
             _pertemuanKe.value = tugas.pertemuanKe
-            _judul.value = tugas.judul
-            _deskripsi.value = tugas.deskripsi
+            _tugasJudul.value = tugas.judul
+            _tugasDeskripsi.value = tugas.deskripsi
             _tenggat.value = tugas.tenggat
-            _tipeTugas.value = tugas.tipe
             _editLoaded.value = tugas
         }
-    }
-
-    init {
     }
 
     private var kelasListLoaded = false
@@ -112,16 +131,24 @@ class PengajarFormViewModel(
     }
 
     fun setJudul(j: String) {
-        _judul.value = j
+        if (_selectedTab.value == 0) {
+            _materiJudul.value = j
+        } else {
+            _tugasJudul.value = j
+        }
     }
 
     fun setDeskripsi(d: String) {
         if (d.length <= 500) {
-            _deskripsi.value = d
+            if (_selectedTab.value == 0) {
+                _materiDeskripsi.value = d
+            } else {
+                _tugasDeskripsi.value = d
+            }
         }
     }
 
-    fun setFileLampiran(file: FileLampiranInput?) {
+    fun setFileLampiran(file: FileLampiranInput?, uri: Uri? = null) {
         if (file != null) {
             val ext = file.nama.substringAfterLast('.', "").lowercase()
             val allowed = listOf("pdf", "docx", "pptx", "zip")
@@ -136,9 +163,10 @@ class PengajarFormViewModel(
             _errorMessage.value = null
         }
         _fileLampiran.value = file
+        _fileUri.value = uri
     }
 
-    fun addLampiran(file: FileLampiranInput) {
+    fun addLampiran(file: FileLampiranInput, uri: Uri) {
         val ext = file.nama.substringAfterLast('.', "").lowercase()
         val allowed = listOf("pdf", "docx", "pptx", "zip")
         if (!allowed.contains(ext)) {
@@ -151,13 +179,17 @@ class PengajarFormViewModel(
         }
         _errorMessage.value = null
         _lampiranList.value = _lampiranList.value + file
+        _lampiranUris.value = _lampiranUris.value + uri
     }
 
     fun removeLampiran(index: Int) {
         val list = _lampiranList.value.toMutableList()
+        val uris = _lampiranUris.value.toMutableList()
         if (index in list.indices) {
             list.removeAt(index)
+            uris.removeAt(index)
             _lampiranList.value = list
+            _lampiranUris.value = uris
         }
     }
 
@@ -165,16 +197,14 @@ class PengajarFormViewModel(
         _tenggat.value = t
     }
 
-    fun setTipeTugas(tipe: String) {
-        _tipeTugas.value = tipe
-    }
-
     fun unggah() {
         if (_selectedKelasId.value.isBlank()) {
             _errorMessage.value = "Silakan pilih kelas terlebih dahulu."
             return
         }
-        if (_judul.value.isBlank()) {
+        
+        val activeJudul = if (_selectedTab.value == 0) _materiJudul.value else _tugasJudul.value
+        if (activeJudul.isBlank()) {
             _errorMessage.value = "Judul tidak boleh kosong."
             return
         }
@@ -188,9 +218,10 @@ class PengajarFormViewModel(
                 val input = InputMateri(
                     kelasId = _selectedKelasId.value,
                     pertemuanKe = _pertemuanKe.value,
-                    judul = _judul.value,
-                    deskripsi = _deskripsi.value,
-                    file = _fileLampiran.value
+                    judul = _materiJudul.value,
+                    deskripsi = _materiDeskripsi.value,
+                    file = _fileLampiran.value,
+                    uploads = _uploads.value
                 )
                 val result = materiRepo.buatMateri(input)
                 _isLoading.value = false
@@ -204,11 +235,11 @@ class PengajarFormViewModel(
                 val input = InputTugas(
                     kelasId = _selectedKelasId.value,
                     pertemuanKe = _pertemuanKe.value,
-                    judul = _judul.value,
-                    deskripsi = _deskripsi.value,
+                    judul = _tugasJudul.value,
+                    deskripsi = _tugasDeskripsi.value,
                     tenggat = _tenggat.value,
-                    tipe = _tipeTugas.value,
-                    lampiranList = _lampiranList.value
+                    lampiranList = _lampiranList.value,
+                    uploads = _uploads.value
                 )
                 val editId = _editingTugasId.value
                 if (editId != null) {

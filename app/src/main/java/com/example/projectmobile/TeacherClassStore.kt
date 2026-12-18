@@ -70,26 +70,28 @@ fun generatePertemuan(mulai: Long, selesai: Long, jumlah: Int): List<PertemuanJa
  * 1) cloud Firestore, 2) cache lokal SharedPreferences, 3) regenerate dari jadwal kelas.
  */
 fun susunPertemuanTampil(
-    jumlah: Int,
-    cloud: List<PertemuanJadwal>,
-    lokal: List<PertemuanJadwal>,
-    jadwalMulai: Long,
-    jadwalSelesai: Long
-): List<PertemuanJadwal> {
-    if (jumlah <= 0) return emptyList()
-    fun rapikan(list: List<PertemuanJadwal>) = list
-        .filter { it.ke in 1..jumlah && it.selesai > it.mulai }
-        .distinctBy { it.ke }
-        .sortedBy { it.ke }
-    val dariCloud = rapikan(cloud)
-    if (dariCloud.size == jumlah) return dariCloud
-    val dariLokal = rapikan(lokal)
-    if (dariLokal.size == jumlah) return dariLokal
-    if (jadwalMulai > 0 && jadwalSelesai > jadwalMulai) {
-        return generatePertemuan(jadwalMulai, jadwalSelesai, jumlah)
-    }
-    return (1..jumlah).map { PertemuanJadwal(ke = it, mulai = 0L, selesai = 0L) }
-}
+     jumlah: Int,
+     cloud: List<PertemuanJadwal>,
+     lokal: List<PertemuanJadwal>,
+     jadwalMulai: Long,
+     jadwalSelesai: Long
+ ): List<PertemuanJadwal> {
+     fun rapikan(list: List<PertemuanJadwal>) = list
+         .filter { it.ke in 1..jumlah && it.selesai > it.mulai }
+         .distinctBy { it.ke }
+         .sortedBy { it.ke }
+     // Prioritize cloud data terlepas dari nilai jumlah (perbaikan: jika cloud punya data, gunakan meskipun jumlah=0)
+     val dariCloud = rapikan(cloud)
+     if (dariCloud.isNotEmpty()) return dariCloud
+     if (jumlah <= 0) return emptyList()
+     if (dariCloud.size == jumlah) return dariCloud
+     val dariLokal = rapikan(lokal)
+     if (dariLokal.size == jumlah) return dariLokal
+     if (jadwalMulai > 0 && jadwalSelesai > jadwalMulai) {
+         return generatePertemuan(jadwalMulai, jadwalSelesai, jumlah)
+     }
+     return (1..jumlah).map { PertemuanJadwal(ke = it, mulai = 0L, selesai = 0L) }
+ }
 
 data class TeacherClass(
  val code: String,

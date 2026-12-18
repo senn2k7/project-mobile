@@ -103,7 +103,6 @@ data class Tugas(
     val deskripsi: String = "",
     val pertemuanKe: Int = 1,
     val ikon: String = "ic_assignment_check",
-    val tipe: String = "individu", // "individu" atau "kelompok"
     val tenggat: Long = 0L,
     val totalPelajar: Int = 0,
     val jumlahMengumpulkan: Int = 0,
@@ -230,12 +229,20 @@ data class FileLampiranInput(
     val ukuranByte: Long = 0L
 )
 
+data class FileUpload(
+    val fileName: String = "",
+    val filePath: String = "",
+    val mimeType: String = "",
+    val fileSize: Long = 0L
+)
+
 data class InputMateri(
     val kelasId: String = "",
     val pertemuanKe: Int = 1,
     val judul: String = "",
     val deskripsi: String = "",
-    val file: FileLampiranInput? = null
+    val file: FileLampiranInput? = null,
+    val uploads: List<FileUpload> = emptyList()
 )
 
 data class InputTugas(
@@ -243,9 +250,9 @@ data class InputTugas(
     val judul: String = "",
     val deskripsi: String = "",
     val pertemuanKe: Int = 1,
-    val tipe: String = "individu",
     val tenggat: Long = 0L,
-    val lampiranList: List<FileLampiranInput> = emptyList()
+    val lampiranList: List<FileLampiranInput> = emptyList(),
+    val uploads: List<FileUpload> = emptyList()
 )
 
 data class InputKuis(

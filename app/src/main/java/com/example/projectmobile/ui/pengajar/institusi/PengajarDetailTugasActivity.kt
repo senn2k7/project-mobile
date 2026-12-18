@@ -24,11 +24,13 @@ class PengajarDetailTugasActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_TUGAS_ID = "extra_tugas_id"
+        const val EXTRA_KELAS_ID = "extra_kelas_id"
     }
 
     private val viewModel: DetailTugasViewModel by viewModels {
         val tugasId = intent.getStringExtra(EXTRA_TUGAS_ID) ?: ""
-        DetailTugasViewModelFactory(tugasId)
+        val kelasId = intent.getStringExtra(EXTRA_KELAS_ID) ?: ""
+        DetailTugasViewModelFactory(tugasId, kelasId)
     }
 
     private lateinit var tvJudulTugas: TextView
@@ -36,7 +38,6 @@ class PengajarDetailTugasActivity : AppCompatActivity() {
     private lateinit var tvBadgeTugas: TextView
     private lateinit var tvDeskripsiTugas: TextView
     private lateinit var tvBatasTugas: TextView
-    private lateinit var tvTipeTugas: TextView
     private lateinit var rvLampiran: RecyclerView
     private lateinit var tvEmptyLampiran: TextView
     private lateinit var tvStatSudah: TextView
@@ -71,7 +72,6 @@ class PengajarDetailTugasActivity : AppCompatActivity() {
                                 tvSubtitleTugas.text = "Pemrograman Mobile • Pertemuan ${tugas.pertemuanKe}"
                                 tvDeskripsiTugas.text = if (tugas.deskripsi.isNotBlank()) tugas.deskripsi else "Belum ada deskripsi"
                                 tvBatasTugas.text = FormatTanggal.formatLengkap(tugas.tenggat)
-                                tvTipeTugas.text = tugas.tipe.replaceFirstChar { it.uppercase() }
 
                                 val isBerlangsung = TaskStatusUtils.hitungStatus(tugas.tenggat) == "Berlangsung"
                                 tvBadgeTugas.text = if (isBerlangsung) "Tugas Berlangsung" else "Tugas Selesai"
@@ -124,7 +124,6 @@ class PengajarDetailTugasActivity : AppCompatActivity() {
         tvBadgeTugas = findViewById(R.id.tvBadgeTugas)
         tvDeskripsiTugas = findViewById(R.id.tvDeskripsiTugas)
         tvBatasTugas = findViewById(R.id.tvBatasTugas)
-        tvTipeTugas = findViewById(R.id.tvTipeTugas)
         rvLampiran = findViewById(R.id.rvLampiran)
         tvEmptyLampiran = findViewById(R.id.tvEmptyLampiran)
         tvStatSudah = findViewById(R.id.tvStatSudah)
@@ -155,6 +154,7 @@ class PengajarDetailTugasActivity : AppCompatActivity() {
             val intent = Intent(this, PengajarTambahKontenActivity::class.java).apply {
                 putExtra(PengajarTambahKontenActivity.EXTRA_TAB_INDEX, 1)
                 putExtra(PengajarTambahKontenActivity.EXTRA_TUGAS_ID, currentTugasId)
+                putExtra(PengajarTambahKontenActivity.EXTRA_KELAS_ID, intent.getStringExtra(EXTRA_KELAS_ID) ?: "")
             }
             startActivity(intent)
         }

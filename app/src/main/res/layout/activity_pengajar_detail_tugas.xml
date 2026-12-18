@@ -200,18 +200,6 @@
                             app:drawableTint="@color/inst_muted"
                             tools:text="20 Jun 2025, 23.59" />
 
-                        <TextView
-                            android:id="@+id/tvTipeTugas"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:drawablePadding="6dp"
-                            android:text="@string/inst_pengajar_individu"
-                            android:textColor="@color/inst_navy"
-                            android:textSize="12sp"
-                            android:textStyle="bold"
-                            app:drawableStartCompat="@drawable/ic_check_circle"
-                            app:drawableTint="@color/inst_muted"
-                            tools:text="Individu" />
                     </LinearLayout>
 
                 </LinearLayout>

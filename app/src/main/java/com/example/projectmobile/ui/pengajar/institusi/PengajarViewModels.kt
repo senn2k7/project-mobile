@@ -154,6 +154,7 @@ class TugasViewModel(
 
 class DetailTugasViewModel(
     private val tugasId: String,
+    private val classCode: String,
     private val tugasRepo: TugasRepository = PengajarRepositoryProvider.provideTugasRepo()
 ) : ViewModel() {
 
@@ -169,12 +170,12 @@ class DetailTugasViewModel(
 
     fun loadData() {
         viewModelScope.launch {
-            if (tugasId.isBlank()) {
+            if (tugasId.isBlank() || classCode.isBlank()) {
                 _tugasState.value = PengajarUiState.Error("Tugas tidak ditemukan")
                 _lampiranState.value = PengajarUiState.Empty
                 return@launch
             }
-            tugasRepo.tugasById(tugasId).collectLatest { tugas ->
+            tugasRepo.tugasById(tugasId, classCode).collectLatest { tugas ->
                 if (tugas != null) {
                     _tugasState.value = PengajarUiState.Success(tugas)
                 } else {
@@ -183,8 +184,8 @@ class DetailTugasViewModel(
             }
         }
         viewModelScope.launch {
-            if (tugasId.isBlank()) return@launch
-            tugasRepo.lampiran(tugasId).collectLatest { list ->
+            if (tugasId.isBlank() || classCode.isBlank()) return@launch
+            tugasRepo.lampiran(tugasId, classCode).collectLatest { list ->
                 if (list.isEmpty()) {
                     _lampiranState.value = PengajarUiState.Empty
                 } else {
@@ -294,11 +295,11 @@ class TugasViewModelFactory(private val kelasId: String) : ViewModelProvider.Fac
     }
 }
 
-class DetailTugasViewModelFactory(private val tugasId: String) : ViewModelProvider.Factory {
+class DetailTugasViewModelFactory(private val tugasId: String, private val classCode: String) : ViewModelProvider.Factory {
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         if (modelClass.isAssignableFrom(DetailTugasViewModel::class.java)) {
             @Suppress("UNCHECKED_CAST")
-            return DetailTugasViewModel(tugasId) as T
+            return DetailTugasViewModel(tugasId, classCode) as T
         }
         throw IllegalArgumentException("Unknown ViewModel class")
     }

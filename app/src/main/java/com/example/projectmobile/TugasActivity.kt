@@ -125,10 +125,12 @@ class TugasActivity : AppCompatActivity() {
 
     private fun setupRecyclerView() {
         rvTugas.layoutManager = LinearLayoutManager(this)
+        val kelasId = intent.getStringExtra("extra_kelas_id") ?: intent.getStringExtra(EXTRA_CLASS_CODE) ?: ""
         tugasAdapter = PengajarTugasAdapter(
             onItemClick = { task ->
                 val intent = Intent(this, PengajarDetailTugasActivity::class.java).apply {
                     putExtra(PengajarDetailTugasActivity.EXTRA_TUGAS_ID, task.id)
+                    putExtra(PengajarDetailTugasActivity.EXTRA_KELAS_ID, kelasId)
                 }
                 startActivity(intent)
             },
