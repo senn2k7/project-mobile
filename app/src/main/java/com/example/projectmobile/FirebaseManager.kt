@@ -1613,6 +1613,60 @@ val isInstitusi = teacherClass.mode == "INSTITUSI"
     }
 
 
+    /**
+     * Materi kelas institusi tersimpan di `kelas_institusi/{kelasId}/materi`
+     * (dokumen dibuat FirestoreMateriRepository.buatMateri: title, instructions,
+     * meeting, attachmentName, url, mimeType, fileSize).
+     */
+    fun getInstitutionMaterials(
+        kelasId: String,
+        onSuccess: (List<Meeting>) -> Unit,
+        onFailure: (String) -> Unit
+    ) {
+        val id = kelasId.trim()
+        if (id.isBlank()) {
+            onFailure("Kelas tidak ditemukan.")
+            return
+        }
+
+        db.collection("kelas_institusi")
+            .document(id)
+            .collection("materi")
+            .get()
+            .addOnSuccessListener { snapshot ->
+                val meetings = snapshot.documents.mapNotNull { document ->
+                    val number = (document.get("meeting") as? Number)?.toInt() ?: return@mapNotNull null
+                    val title = document.getString("title").orEmpty()
+                    if (number <= 0 || title.isBlank()) {
+                        return@mapNotNull null
+                    }
+                    val createdAt = document.getTimestamp("createdAt")?.toDate()?.time
+                        ?: (document.get("createdAt") as? Number)?.toLong()
+                        ?: 0L
+                    Meeting(
+                        number = number,
+                        title = title,
+                        materials = 1,
+                        date = if (createdAt > 0L) TeacherClassStore.formatDate(createdAt) else "",
+                        description = document.getString("instructions").orEmpty(),
+                        fileName = document.getString("attachmentName").orEmpty()
+                            .ifBlank { document.getString("fileName").orEmpty() },
+                        custom = true,
+                        materialId = document.id,
+                        filePath = document.getString("url").orEmpty()
+                            .ifBlank { document.getString("filePath").orEmpty() },
+                        mimeType = document.getString("mimeType").orEmpty(),
+                        fileSize = (document.get("fileSize") as? Number)?.toLong() ?: 0L
+                    )
+                }.sortedBy { it.number }
+
+                onSuccess(meetings)
+            }
+            .addOnFailureListener { error ->
+                onFailure(error.message ?: "Gagal mengambil materi kelas.")
+            }
+    }
+
     /** Menyimpan presensi manual pengajar ke database: satu dokumen per pelajar. */
     data class ManualPresence(val status: String, val markedAt: Long)
 

@@ -23,6 +23,7 @@ class DetailMateriActivity : AppCompatActivity() {
     private var info: ClassInfo? = null
     private var meeting: Meeting? = null
 
+
     override fun finish() {
         super.finish()
         if (UiKit.isStudentMandiriScreen(this)) UiKit.slideTransition(this, opening = false)
@@ -45,9 +46,55 @@ class DetailMateriActivity : AppCompatActivity() {
         
         // Selalu coba buat synthetic ClassInfo untuk jalur institusi jika EXTRA_CODE ada
         val extraCode = intent.getStringExtra(EXTRA_CODE).orEmpty()
+        val extraKelasId = intent.getStringExtra(EXTRA_KELAS_ID).orEmpty()
         val extraTitle = intent.getStringExtra(EXTRA_TITLE).orEmpty()
         val extraTeacher = intent.getStringExtra(EXTRA_TEACHER).orEmpty()
         val extraClassName = intent.getStringExtra(EXTRA_CLASS_NAME).orEmpty()
+
+        // Jalur institusi: materi ada di kelas_institusi/{kelasId}/materi, bukan kelas_mandiri.
+        if (extraKelasId.isNotBlank() || mode == ModePembelajaranActivity.MODE_INSTITUSI) {
+            val synthetic = ClassInfo(
+                code = extraKelasId.ifBlank { extraCode },
+                name = extraClassName,
+                teacher = extraTeacher,
+                field = ClassStore.TYPE_INSTITUSI,
+                participants = 0,
+                type = ClassStore.TYPE_INSTITUSI,
+                description = "",
+                iconRes = R.drawable.ic_book,
+                nextMeeting = "",
+                schedule = ""
+            )
+            val fromJadwal = Meeting(
+                number = number,
+                title = extraTitle.ifBlank { "Pertemuan $number" },
+                materials = 1,
+                date = intent.getStringExtra(EXTRA_DATE).orEmpty(),
+                fileName = intent.getStringExtra(EXTRA_FILE_NAME).orEmpty(),
+                custom = true
+            )
+            info = synthetic
+            meeting = fromJadwal
+            setContentView(build(synthetic, fromJadwal))
+
+            if (extraKelasId.isBlank()) return
+
+            FirebaseManager.getInstitutionMaterials(
+                kelasId = extraKelasId,
+                onSuccess = { meetings ->
+                    val selected = meetings.firstOrNull { it.number == number } ?: return@getInstitutionMaterials
+                    val shown = selected.copy(
+                        title = selected.title.ifBlank { fromJadwal.title },
+                        date = selected.date.ifBlank { fromJadwal.date },
+                        fileName = selected.fileName.ifBlank { fromJadwal.fileName }
+                    )
+                    meeting = shown
+                    if (!isFinishing && !isDestroyed) setContentView(build(synthetic, shown))
+                },
+                onFailure = { /* tetap tampilkan data jadwal pertemuan */ }
+            )
+            return
+        }
 
         if (c != null) {
             info = c
@@ -103,8 +150,8 @@ class DetailMateriActivity : AppCompatActivity() {
             )
         } else {
             // Instansial materi dari Firestore untuk kelas institusi
-            FirebaseManager.getClassMaterials(
-                classCode = c.code,
+            FirebaseManager.getInstitutionMaterials(
+                kelasId = extraKelasId.ifBlank { c.code },
                 onSuccess = { meetings ->
                     val selected = meetings.firstOrNull { it.number == number }
                     if (selected == null) {
@@ -172,17 +219,11 @@ class DetailMateriActivity : AppCompatActivity() {
             background = UiKit.rounded(this@DetailMateriActivity, UiKit.SOFT, 12)
             setPadding(px(4), px(4), px(4), px(4))
         }
-        for (label in listOf("Materi", "Tugas", "Kuis", "Diskusi", "Presensi")) {
-            val on = label == "Materi"
-            val t = UiKit.tv(this, label, 12f, if (on) Color.WHITE else UiKit.MUTED, on).apply {
-                gravity = Gravity.CENTER
-                if (on) background = UiKit.rounded(this@DetailMateriActivity, UiKit.PRIMARY, 10)
-                isClickable = true
-                isFocusable = true
-                setOnClickListener { onTab(label, c) }
-            }
-            tabs.addView(t, UiKit.params(this, 0, px(34), weight = 1f))
+        val t = UiKit.tv(this, "Materi", 12f, Color.WHITE, true).apply {
+            gravity = Gravity.CENTER
+            background = UiKit.rounded(this@DetailMateriActivity, UiKit.PRIMARY, 10)
         }
+        tabs.addView(t, UiKit.params(this, UiKit.MATCH, px(34)))
         card.addView(tabs, UiKit.params(this, UiKit.MATCH, UiKit.WRAP, top = 16))
 
         // Pendahuluan
@@ -355,6 +396,7 @@ class DetailMateriActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_CODE = "extra_materi_class_code"
+        const val EXTRA_KELAS_ID = "extra_materi_kelas_id"
         const val EXTRA_NUMBER = "extra_materi_number"
         const val EXTRA_TITLE = "extra_materi_title"
         const val EXTRA_DATE = "extra_materi_date"

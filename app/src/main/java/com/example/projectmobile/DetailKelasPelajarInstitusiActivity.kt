@@ -159,6 +159,9 @@ class DetailKelasPelajarInstitusiActivity : AppCompatActivity() {
             { p -> 
                 val kelas = currentKelas
                 val intent = Intent(this, DetailMateriActivity::class.java).apply {
+                    putExtra(PilihPeranActivity.EXTRA_ROLE, PilihPeranActivity.ROLE_PELAJAR)
+                    putExtra(ModePembelajaranActivity.EXTRA_MODE_PEMBELAJARAN, ModePembelajaranActivity.MODE_INSTITUSI)
+                    putExtra(DetailMateriActivity.EXTRA_KELAS_ID, kelas?.id ?: currentKelasId)
                     putExtra(DetailMateriActivity.EXTRA_CODE, kelas?.kodeKelas?.ifBlank { currentKelasId } ?: currentKelasId)
                     putExtra(DetailMateriActivity.EXTRA_NUMBER, p.ke)
                     putExtra(DetailMateriActivity.EXTRA_TITLE, p.topik.ifBlank { "Pertemuan ${p.ke}" })
