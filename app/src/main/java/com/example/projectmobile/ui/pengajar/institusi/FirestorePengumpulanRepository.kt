@@ -112,6 +112,10 @@ class FirestorePengumpulanRepository : PengumpulanRepository {
         lampiran: FileLampiranInput?
     ): Result<String> = try {
         if (tugasId.isBlank() || pelajarId.isBlank()) throw Exception("Tugas atau pelajar tidak valid")
+        val url = lampiran?.let {
+            if (it.filePath.isNotBlank()) it.filePath
+            else it.uriString
+        } ?: ""
         val (nama, foto) = profil(pelajarId)
         val id = "${tugasId}_$pelajarId"
         val payload = mapOf(
@@ -123,7 +127,7 @@ class FirestorePengumpulanRepository : PengumpulanRepository {
             "namaFile" to (lampiran?.nama ?: ""),
             "tipeFile" to (lampiran?.tipeFile ?: ""),
             "ukuranByte" to (lampiran?.ukuranByte ?: 0L),
-            "url" to (lampiran?.uriString ?: ""),
+            "url" to url,
             "jawabanText" to jawabanText,
             "nilai" to null,
             "catatanPengajar" to ""

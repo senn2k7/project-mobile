@@ -226,7 +226,8 @@ data class FileLampiranInput(
     val uriString: String = "",
     val nama: String = "",
     val tipeFile: String = "",
-    val ukuranByte: Long = 0L
+    val ukuranByte: Long = 0L,
+    val filePath: String = ""
 )
 
 data class FileUpload(
